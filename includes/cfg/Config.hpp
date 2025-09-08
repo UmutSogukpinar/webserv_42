@@ -1,0 +1,32 @@
+#ifndef CONFIG_HPP
+# define CONFIG_HPP
+
+# include "vector"
+# include "../includes/cfg/Server.hpp"
+
+class Config
+{
+    private:
+
+        std::vector<cfg::Server> servers_;
+
+    public:
+
+        // ========= Constructors & Destructor =========
+
+        Config();
+        ~Config();
+
+
+        // ============= Getters =============
+
+        const std::vector<cfg::Server>& getServers() const;
+
+
+        // ============= Methods =============
+
+        void addServer(const cfg::Server& server);
+};
+
+
+#endif
