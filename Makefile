@@ -22,8 +22,8 @@ SRV_DIR		:=	server
 SRC_FILES	:=	main.cpp					\
 				$(SRV_DIR)/Server.cpp		\
 
-SRCS 		:= $(addprefix $(SRC_DIR)/,$(SRC_FILES))
-OBJS 		:= $(addprefix $(OBJ_DIR)/,$(SRC_FILES:.cpp=.o))
+OBJ_FILES	=	$(SRC_FILES:.cpp=.o)
+OBJS 		:=	$(addprefix $(OBJ_DIR)/,$(OBJ_FILES))
 
 # Colors
 RED			:= \033[0;31m
@@ -53,12 +53,20 @@ $(OBJ_DIR):
 
 # Clean targets
 clean:
-	@echo "$(YELLOW)Cleaning object files...$(RESET)"
-	@rm -rf $(OBJ_DIR)
+	@if [ -d $(OBJ_DIR) ]; then \
+		echo "$(YELLOW)Cleaning object files...$(RESET)"; \
+		rm -rf $(OBJ_DIR); \
+	else \
+		echo "$(RED)Object directory does not exist.$(RESET)"; \
+	fi
 
 fclean: clean
-	@echo "$(YELLOW)Removing binary...$(RESET)"
-	@rm -f $(NAME)
+	@if [ -f $(NAME) ]; then \
+		echo "$(YELLOW)Removing binary...$(RESET)"; \
+		rm -f $(NAME); \
+	else \
+		echo "$(RED)Binary $(NAME) does not exist.$(RESET)"; \
+	fi
 
 re: fclean all
 
