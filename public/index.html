@@ -6,12 +6,36 @@
 </head>
 <body>
 	<h1>Welcome to Webserv!</h1>
-	<p>If you see this page, the server is running correctly, hopefully...</p>
+	<p>If you see this page, the server is running correctly. (Hopefully...)</p>
 
-	<form action="/cgi-bin/script.py" method="post">
-		<label for="name">Enter your name:</label>
-		<input type="text" id="name" name="name">
-		<input type="submit" value="Submit">
+	<h2>Test CGI scripts:</h2>
+
+	<form action="/cgi-bin/cgi_python.py" method="get">
+		<label for="name_python">Python name:</label>
+		<input type="text" id="name_python" name="name">
+		<input type="submit" value="Run Python CGI">
 	</form>
+	<br>
+
+	<form action="/cgi-bin/cgi_c.cgi" method="get">
+		<label for="name_c">C name:</label>
+		<input type="text" id="name_c" name="name">
+		<input type="submit" value="Run C CGI">
+	</form>
+	<br>
+
+	<form action="/cgi-bin/cgi_cpp.cgi" method="get">
+		<label for="name_cpp">C++ name:</label>
+		<input type="text" id="name_cpp" name="name">
+		<input type="submit" value="Run C++ CGI">
+	</form>
+	<br>
+
+	<form action="/cgi-bin/cgi_js.js" method="get">
+		<label for="name_js">Node.js name:</label>
+		<input type="text" id="name_js" name="name">
+		<input type="submit" value="Run Node.js CGI">
+	</form>
+
 </body>
 </html>
