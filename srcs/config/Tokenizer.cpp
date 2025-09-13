@@ -107,7 +107,7 @@ Token Tokenizer::getNextToken()
 
         // Handle identifiers (keywords, directives)
         if (std::isalpha(static_cast<unsigned char>(currentChar))
-            || currentChar == '_')
+            || currentChar == '_' || currentChar == '/' || currentChar == '.')
         {
             std::string identifier = parseIdentifier();
             return (Token(TOKEN_IDENTIFIER, identifier,
@@ -191,8 +191,8 @@ void Tokenizer::skipComment()
 std::string Tokenizer::parseIdentifier()
 {
     size_t start = pos_;
-    while (hasNext() && (std::isalnum(static_cast<unsigned char>(input_[pos_]))
-        || input_[pos_] == '_'))
+    while (hasNext() && ((std::isalnum(static_cast<unsigned char>(input_[pos_]))
+        || input_[pos_] == '_') || input_[pos_] == '/' || input_[pos_] == '.'))
     {
         pos_++;
         column_++;
@@ -223,14 +223,17 @@ std::string Tokenizer::parseNumber()
 
     return (input_.substr(start, pos_ - start));
 }
-#include "iostream" // ! for debugging
+
 /**
 * @brief Parse a string enclosed in double quotes.
 *
 * @details
 * - Handles escaped quotes within the string.
 * - Advances the position past the closing quote.
-* 
+*
+* @throws
+* - std::runtime_error if the string is unterminated or contains a newline.
+*
 * @return (std::string): The parsed string without quotes.
 **/
 std::string Tokenizer::parseString()
