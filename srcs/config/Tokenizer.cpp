@@ -38,6 +38,19 @@ Tokenizer& Tokenizer::operator=(const Tokenizer& other)
     return (*this);
 }
 
+// toString method for debugging
+std::string Tokenizer::toString() const
+{
+    std::string result;
+
+    for (size_t i = 0; i < tokens_.size(); i++)
+    {
+        result += tokens_[i].toString() + "\n";
+    }
+
+    return (result);
+}
+
 // ============= Getters =============
 
 const std::vector<Token>& Tokenizer::getTokens() const
@@ -62,7 +75,8 @@ bool Tokenizer::hasNext() const
 *
 * @details
 * - Skips whitespace and comments.
-* - Identifies and returns tokens for identifiers, numbers, strings, and symbols.
+* - Identifies and returns tokens for identifiers,
+*   numbers, strings, and symbols.
 * - Updates line and column counters for accurate token positioning.
 * 
 * @return (Token): The next token.
@@ -260,22 +274,23 @@ std::string Tokenizer::parseString()
  **/ 
 Token Tokenizer::tokenizeSymbols(char currentChar)
 {
-        pos_++;
-        column_++;
-        switch (currentChar)
-        {
-            case '{':
-                return (Token(TOKEN_LBRACE, "{", line_, column_ - 1));
-            case '}':
-                return (Token(TOKEN_RBRACE, "}", line_, column_ - 1));
-            case ';':
-                return (Token(TOKEN_SEMICOLON, ";", line_, column_ - 1));
-            case '=':
-                return (Token(TOKEN_EQUAL, "=", line_, column_ - 1));
-            case ',':
-                return (Token(TOKEN_COMMA, ",", line_, column_ - 1));
-            default:
-                return (Token(TOKEN_UNKNOWN,
-                        std::string(1, currentChar), line_, column_ - 1));
-        }
+    pos_++;
+    column_++;
+
+    switch (currentChar)
+    {
+        case '{':
+            return (Token(TOKEN_LBRACE, "{", line_, column_ - 1));
+        case '}':
+            return (Token(TOKEN_RBRACE, "}", line_, column_ - 1));
+        case ';':
+            return (Token(TOKEN_SEMICOLON, ";", line_, column_ - 1));
+        case '=':
+            return (Token(TOKEN_EQUAL, "=", line_, column_ - 1));
+        case ',':
+            return (Token(TOKEN_COMMA, ",", line_, column_ - 1));
+        default:
+            return (Token(TOKEN_UNKNOWN,
+                    std::string(1, currentChar), line_, column_ - 1));
+    }
 }

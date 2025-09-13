@@ -41,6 +41,9 @@ class Tokenizer
         // Assignment operator
         Tokenizer& operator=(const Tokenizer& other);
 
+        // toString method for debugging
+        std::string toString() const;
+
         // ============= Getters =============
 
         const std::vector<Token>& getTokens() const;
