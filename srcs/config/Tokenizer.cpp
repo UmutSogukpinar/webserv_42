@@ -1,4 +1,9 @@
+// ===== Standard includes =====
+#include <stdexcept>
+
+// ===== Custom includes =====
 #include "Tokenizer.hpp"
+#include "utils.hpp"
 
 // ========= Constructors & Destructor =========
 
@@ -218,7 +223,7 @@ std::string Tokenizer::parseNumber()
 
     return (input_.substr(start, pos_ - start));
 }
-
+#include "iostream" // ! for debugging
 /**
 * @brief Parse a string enclosed in double quotes.
 *
@@ -236,6 +241,14 @@ std::string Tokenizer::parseString()
 
     while (hasNext() && input_[pos_] != '"')
     {
+        if (input_[pos_] == '\n')
+        {
+            throw std::runtime_error(
+                std::string(ERROR) + SPACE +
+                "Newline in string literal starting at line" +
+                SPACE + toStr(line_) + ", column " + toStr(column_));
+        }
+
         // Handle escaped quotes
         if (input_[pos_] == '\\' && pos_ + 1 < input_.size()
             && input_[pos_ + 1] == '"')
@@ -248,6 +261,15 @@ std::string Tokenizer::parseString()
         pos_++;
         column_++;
     }
+
+    if (!hasNext() || input_[pos_] != '"')
+    {
+        throw std::runtime_error(
+            std::string(ERROR) +
+            " Unterminated string starting at line " + toStr(line_) +
+            ", column " + toStr(column_));
+    }
+
 
     std::string str = input_.substr(start, pos_ - start);
 

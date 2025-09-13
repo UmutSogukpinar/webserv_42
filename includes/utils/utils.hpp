@@ -1,6 +1,10 @@
 #ifndef UTILS_HPP
 # define UTILS_HPP
 
+// ============= Includes ==============
+#include <sstream>
+#include <string>  
+
 // ============== Color codes for terminal output ==============
 
 # define RED     "\033[0;31m"
@@ -45,6 +49,14 @@
 // ============== Functions ==============
 
 int ft_stoi(const std::string& input);
+
+template <typename T>
+std::string toStr(const T& value)
+{
+    std::ostringstream oss;
+    oss << value;
+    return (oss.str());
+}
 
 
 #endif
