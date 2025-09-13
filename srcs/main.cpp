@@ -18,8 +18,8 @@ int	main(int argc, char **argv)
 	if (argc != 2)
 	{
 		std::cerr	<< RED << ERROR << RESET << SPACE
-					<< "Usage: " << YELLOW << argv[0]
-					<< " <config_file>" << RESET << std::endl;
+					<< "Usage: " << YELLOW << argv[0] << SPACE
+					<< "<config_file>" << RESET << std::endl;
 		return (1);
 	}
 

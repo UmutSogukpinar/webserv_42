@@ -68,7 +68,6 @@ const std::vector<Location>& cfg::Server::getLocations() const
     return (locations_);
 }
 
-
 // =========================== Methods ===========================
 
 /**

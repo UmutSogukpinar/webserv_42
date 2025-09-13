@@ -9,7 +9,7 @@ NAME		:= webserv
 CXX			:=	c++
 STD			:=	-std=c++98
 CXXFLAGS	:=	-Wall -Wextra -Werror $(STD)
-INCLUDES	:=	-I includes -I includes/server -I includes/utils
+INCLUDES	:=	-I includes -I includes/cfg -I includes/utils
 
 # Directories
 SRC_DIR		:=	srcs

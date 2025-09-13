@@ -1,0 +1,281 @@
+#include "Tokenizer.hpp"
+
+// ========= Constructors & Destructor =========
+
+// Default constructor
+Tokenizer::Tokenizer() : tokens_(), input_(""),
+                    pos_(0), line_(1), column_(1) {}
+
+// Parameterized constructor
+Tokenizer::Tokenizer(const std::string& input)
+    : tokens_(), input_(input),
+        pos_(0), line_(1), column_(1)
+{
+    while (hasNext())
+        tokens_.push_back(getNextToken());
+}
+
+// Copy constructor
+Tokenizer::Tokenizer(const Tokenizer& other)
+    : tokens_(other.tokens_), input_(other.input_),
+        pos_(other.pos_), line_(other.line_), column_(other.column_) {}
+
+// Destructor
+Tokenizer::~Tokenizer() {}
+
+// Assignment operator
+Tokenizer& Tokenizer::operator=(const Tokenizer& other)
+{
+    if (this != &other)
+    {
+        tokens_ = other.tokens_;
+        input_ = other.input_;
+        pos_ = other.pos_;
+        line_ = other.line_;
+        column_ = other.column_;
+    }
+
+    return (*this);
+}
+
+// ============= Getters =============
+
+const std::vector<Token>& Tokenizer::getTokens() const
+{
+    return (tokens_);
+}
+
+// ============= Methods =============
+
+/**
+* @brief Check if there are more tokens to process.
+*
+* @return (bool) True if more tokens are available, false otherwise.     
+**/
+bool Tokenizer::hasNext() const
+{
+    return (pos_ < input_.size());
+}
+
+/**
+* @brief Get the next token from the input string.
+*
+* @details
+* - Skips whitespace and comments.
+* - Identifies and returns tokens for identifiers, numbers, strings, and symbols.
+* - Updates line and column counters for accurate token positioning.
+* 
+* @return (Token): The next token.
+**/
+Token Tokenizer::getNextToken()
+{
+    while (hasNext())
+    {
+        char currentChar = input_[pos_];
+
+        if (std::isspace(static_cast<unsigned char>(currentChar)))
+        {
+            skipWhitespace();
+            continue;
+        }
+
+        // Handle comments
+        if (currentChar == '#')
+        {
+            skipComment();
+            continue;
+        }
+
+        // Handle identifiers (keywords, directives)
+        if (std::isalpha(static_cast<unsigned char>(currentChar))
+            || currentChar == '_')
+        {
+            std::string identifier = parseIdentifier();
+            return (Token(TOKEN_IDENTIFIER, identifier,
+                            line_, column_ - identifier.size()));
+        }
+
+        // Handle numbers
+        if (std::isdigit(static_cast<unsigned char>(currentChar))   
+            || currentChar == '-' || currentChar == '+')
+        {
+            std::string number = parseNumber();
+            return (Token(TOKEN_NUMBER, number, line_, column_ - number.size()));
+        }
+
+        // Handle strings
+        if (currentChar == '"')
+        {
+            std::string str = parseString();
+            return Token(TOKEN_STRING, str,
+                            line_, column_ - str.size() - 2); // -2 for quotes
+        }
+
+        // Handle symbols
+        return (tokenizeSymbols(currentChar));
+    }
+
+    return (Token(TOKEN_EOF, "", line_, column_));
+}
+
+
+// ============= Private Methods =============
+
+/**
+* @brief Skip whitespace characters and update line/column counters.
+*
+* @return void
+**/
+void Tokenizer::skipWhitespace()
+{
+    while (hasNext() && std::isspace(static_cast<unsigned char>(input_[pos_])))
+    {
+        if (input_[pos_] == '\n')
+        {
+            line_++;
+            column_ = 1;
+        }
+        else
+        {
+            column_++;
+        }
+        pos_++;
+    }
+}
+
+/**
+* @brief Skip comments starting with '#' until the end of the line.
+*
+* @return void
+**/
+void Tokenizer::skipComment()
+{
+    while (hasNext() && input_[pos_] != '\n')
+    {
+        pos_++;
+        column_++;
+    }
+
+    if (hasNext() && input_[pos_] == '\n')
+    {
+        pos_++;
+        line_++;
+        column_ = 1;
+    }
+}
+
+/**
+* @brief Parse an identifier (keyword or directive name).
+*
+* @return (std::string): The parsed identifier.
+**/
+std::string Tokenizer::parseIdentifier()
+{
+    size_t start = pos_;
+    while (hasNext() && (std::isalnum(static_cast<unsigned char>(input_[pos_]))
+        || input_[pos_] == '_'))
+    {
+        pos_++;
+        column_++;
+    }
+
+    return (input_.substr(start, pos_ - start));
+}
+
+/**
+* @brief Parse a number (integer).
+*
+* @return (std::string): The parsed number.
+**/
+std::string Tokenizer::parseNumber()
+{
+    size_t start = pos_;
+    if (input_[pos_] == '-' || input_[pos_] == '+')
+    {
+        pos_++;
+        column_++;
+    }
+
+    while (hasNext() && std::isdigit(static_cast<unsigned char>(input_[pos_])))
+    {
+        pos_++;
+        column_++;
+    }
+
+    return (input_.substr(start, pos_ - start));
+}
+
+/**
+* @brief Parse a string enclosed in double quotes.
+*
+* @details
+* - Handles escaped quotes within the string.
+* - Advances the position past the closing quote.
+* 
+* @return (std::string): The parsed string without quotes.
+**/
+std::string Tokenizer::parseString()
+{
+    pos_++;
+    column_++;
+    size_t start = pos_;
+
+    while (hasNext() && input_[pos_] != '"')
+    {
+        // Handle escaped quotes
+        if (input_[pos_] == '\\' && pos_ + 1 < input_.size()
+            && input_[pos_ + 1] == '"')
+        {
+            pos_ += 2;
+            column_ += 2;
+            continue;
+        }
+
+        pos_++;
+        column_++;
+    }
+
+    std::string str = input_.substr(start, pos_ - start);
+
+    if (hasNext() && input_[pos_] == '"')
+    {
+        pos_++;
+        column_++;
+    }
+
+    return (str);
+}
+
+/**
+ * @brief Tokenize single-character symbols.
+ * 
+ * @details
+ * - Recognizes symbols like '{', '}', ';', '=', and ','.
+ * - Advances the position and column counters.
+ * 
+ * @param currentChar The current character to tokenize.
+ * 
+ * @return (Token): The corresponding token for
+ * the symbol, or TOKEN_UNKNOWN for unrecognized characters.
+ **/ 
+Token Tokenizer::tokenizeSymbols(char currentChar)
+{
+        pos_++;
+        column_++;
+        switch (currentChar)
+        {
+            case '{':
+                return (Token(TOKEN_LBRACE, "{", line_, column_ - 1));
+            case '}':
+                return (Token(TOKEN_RBRACE, "}", line_, column_ - 1));
+            case ';':
+                return (Token(TOKEN_SEMICOLON, ";", line_, column_ - 1));
+            case '=':
+                return (Token(TOKEN_EQUAL, "=", line_, column_ - 1));
+            case ',':
+                return (Token(TOKEN_COMMA, ",", line_, column_ - 1));
+            default:
+                return (Token(TOKEN_UNKNOWN,
+                        std::string(1, currentChar), line_, column_ - 1));
+        }
+}
