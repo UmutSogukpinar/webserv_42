@@ -6,106 +6,90 @@
 
 // ================== Constructors & Destructor ==================
 
-/**
- * @brief Construct a new Server object with default values.
- *
- * @details
- * - Initializes listenPort_ with DEFAULT_PORT (80).
- * - Initializes serverName_ with DEFAULT_SERVER_NAME ("localhost").
- * - Logs creation to standard output.
- */
-cfg::Server::Server() 
-    : listenPort_(DEFAULT_PORT), serverName_(DEFAULT_SERVER_NAME)
-{
-    std::cout << "[Server] Created with default values (port=" 
-              << listenPort_ << ", name=\"" << serverName_ << "\")" 
-              << std::endl;
-}
+// Default constructor
+cfg::Server::Server() {}
 
-/**
- * @brief Destroy the Server object.
- *
- * @details
- * - Cleans up resources owned by Server (if any).
- * - Logs destruction to standard output.
- */
-cfg::Server::~Server()
-{
-    std::cout << "[Server] Destroyed (name=\"" << serverName_ << "\")" 
-              << std::endl;
-}
+// Destructor
+cfg::Server::~Server() {}
 
 
 // ========================== Getters ===========================
 
-/**
-* @brief Get the listen port of the server.
-*
-* @return (int) Listen port number.
-*/
-int cfg::Server::getListenPort() const 
+
+const std::vector<std::pair<std::string, uint16_t> >& cfg::Server::getListen() const
 {
-    return (listenPort_);
+    return (listen_);
 }
 
-/**
-* @brief Get the server name.
-*
-* @return (const std::string &) Server name.
-*/
 const std::string& cfg::Server::getServerName() const
 {
     return (serverName_);
 }
 
-/**
-* @brief Get the list of locations.
-*
-* @return (const std::vector<Location> &): List of locations.
-*/
-const std::vector<Location>& cfg::Server::getLocations() const
+const std::vector<cfg::Location>& cfg::Server::getLocations() const
 {
     return (locations_);
 }
 
-// =========================== Methods ===========================
-
-/**
- * @brief Add a directive (configuration key-value pair) to the server.
- *
- * @details
- * - Stores the directive in the directives_ map.
- * - If the key is "listen", updates the server listen port.
- * - If the key is "server_name", updates the server name.
- *
- * @param key Directive name (e.g., "listen", "server_name").
- * @param values Directive values (list of strings).
- *
- * @return void
- */
-void cfg::Server::addDirective(const std::string& key,
-                                const std::vector<std::string>& values)
+const std::string& cfg::Server::getRoot() const
 {
-    directives_[key] = values;
-
-    if (key == "listen" && !values.empty()) 
-        listenPort_ = ft_stoi(values[0]);  // ? potentioal exception
-    else if (key == "server_name" && !values.empty())
-        serverName_ = values[0];
+    return (root_);
 }
 
-/**
- * @brief Add a new location block to the server configuration.
- *
- * @details
- * - Appends the given Location object to the internal locations_ list.
- *
- * @param location Location object containing path and directives.
- *
- * @return void
- */
-void cfg::Server::addLocation(const Location& location)
+const std::string& cfg::Server::getIndex() const
+{
+    return (index_);
+}
+
+std::size_t cfg::Server::getClientMaxBodySize() const
+{
+    return (clientMaxBodySize_);
+}
+
+const std::map<uint16_t, std::string>& cfg::Server::getErrorPages() const
+{
+    return (errorPages_);
+}
+
+// ========================== Setters ===========================
+
+void cfg::Server::setServerName(const std::string& serverName)
+{
+    serverName_ = serverName;
+}
+
+void cfg::Server::setRoot(const std::string& root)
+{
+    root_ = root;
+}
+
+void cfg::Server::setIndex(const std::string& index)
+{
+    index_ = index;
+}
+
+void cfg::Server::setClientMaxBodySize(std::size_t size)
+{
+    clientMaxBodySize_ = size;
+}
+
+
+// =========================== Adders ===========================
+
+void cfg::Server::addListen(const std::string& ip, uint16_t port)
+{
+    listen_.push_back(std::make_pair(ip, port));
+}
+
+void cfg::Server::addErrorPage(uint16_t code, const std::string& path)
+{
+    errorPages_[code] = path;
+}
+
+void cfg::Server::addLocation(const cfg::Location& location)
 {
     locations_.push_back(location);
 }
+
+// =========================== Methods ===========================
 

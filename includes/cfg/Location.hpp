@@ -7,35 +7,75 @@
 # include "map"
 # include "vector"
 
-// ========= Defines =========
 
-# define DEFAULT_LOCATION_PATH "/"
+// ========= namespace cfg =========
 
-class Location
+namespace cfg
 {
-    private:
 
-        std::string path_;
-        std::map<std::string, std::vector<std::string>> directives_;
+    class Location
+    {
+        private:
+            // ===== Attributes =====
 
-    public:
+            std::map<std::string, std::string> cgi_;
+            std::vector<std::string> acceptedMethods_;
+            std::string path_;
+            std::string redirectUrl_;
+            std::string root_;
+            std::string index_;
+            std::string uploadPath_;
+            int redirectCode_;
+            bool autoindex_;
+            bool uploadEnabled_;
+            bool hasRedirect_;
 
-        // ========= Constructors & Destructor =========
-        Location();
-        ~Location();
-        Location(const std::string& path);
+
+        public:
+
+            // ========= Constructors & Destructor =========
+
+            Location();
+            ~Location();
 
 
-        // ============= Getters =============
+            // ============= Getters =============
 
-        const std::string& getPath() const;
-        const std::map<std::string, std::vector<std::string>>& getDirectives() const;
+            const std::string& getPath() const;
+            const std::string& getRoot() const;
+            const std::string& getIndex() const;
+            const std::string& getUploadPath() const;
+            const std::string& getRedirectUrl() const;
+            const std::vector<std::string>& getAcceptedMethods() const;
+            const std::map<std::string, std::string>& getCgi() const;
+            int  getRedirectCode() const;
+            bool isAutoindex() const;
+            bool hasRedirect() const;
+            bool isUploadEnabled() const;
+
+            // ============ Setters =============
+
+            void setPath(const std::string& path);
+            void setRoot(const std::string& root);
+            void setIndex(const std::string& index);
+            void setUploadPath(const std::string& uploadPath);
+            void setRedirectUrl(const std::string& redirectUrl);
+            void setRedirectCode(int code);
+            void setHasRedirect(bool hasRedirect);
+            void setAutoindex(bool autoindex);
+            void setUploadEnabled(bool enabled);
+
+            // ============ Adders =============
+
+            void addAcceptedMethod(const std::string& method);
+            void addCgi(const std::string& extension, const std::string& path);
 
 
-        // ============= Methods =============
+            // ============= Methods =============
 
-        void addDirective(const std::string& key, const std::vector<std::string>& values);
+    };
+}
 
-};
+
 
 #endif

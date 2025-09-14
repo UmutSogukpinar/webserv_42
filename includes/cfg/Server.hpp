@@ -1,17 +1,20 @@
 #ifndef CFG_SERVER_HPP
 # define CFG_SERVER_HPP
 
-# include "string"
-# include "vector"
-# include "map"
+// ========= Includes =========
 
-
-// Forward declaration
-class Location;
+# include <string>
+# include <vector>
+# include <map>
+# include <cstdint>
 
 // ========= namespace cfg =========
 
-namespace cfg {
+namespace cfg
+{
+
+    // Forward declaration
+    class Location;
 
     // ========= Defines =========
 
@@ -25,11 +28,15 @@ namespace cfg {
     class Server
     {
         private:
+            // ===== Attributes =====
 
-            int listenPort_;
+            std::vector<std::pair<std::string, uint16_t> > listen_;
+            std::vector<cfg::Location> locations_;
+            std::map<uint16_t, std::string> errorPages_;
             std::string serverName_;
-            std::map<std::string, std::vector<std::string>> directives_;
-            std::vector<Location> locations_;
+            std::string index_;
+            std::string root_;
+            std::size_t clientMaxBodySize_;
 
         public:
 
@@ -41,15 +48,31 @@ namespace cfg {
 
             // ============= Getters =============
             
-            int getListenPort() const;
             const std::string& getServerName() const;
-            const std::vector<Location>& getLocations() const;
+            const std::vector<cfg::Location>& getLocations() const;
+            const std::string& getRoot() const;
+            const std::string& getIndex() const;
+            std::size_t getClientMaxBodySize() const;
+            const std::map<uint16_t, std::string>& getErrorPages() const;
+            const std::vector<std::pair<std::string, uint16_t> >& getListen() const;
 
+            // ============ Setters =============
+
+            void setServerName(const std::string& serverName);
+            void setRoot(const std::string& root);
+            void setIndex(const std::string& index);
+            void setClientMaxBodySize(std::size_t size);
+
+
+            // ============ Adders =============
+
+            void addListen(const std::string& ip, uint16_t port);
+            void addErrorPage(uint16_t code, const std::string& path);
+            void addLocation(const cfg::Location& location);
 
             // ============= Methods =============
 
-            void addDirective(const std::string& key, const std::vector<std::string>& values);
-            void addLocation(const Location& location);
+            
 
     };
 

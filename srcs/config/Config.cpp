@@ -9,13 +9,10 @@ Config::~Config() {}
 
 // ========================== Getters ===========================
 
-
-
 const std::vector<cfg::Server>& Config::getServers() const
 {
     return (servers_);
 }
-
 
 // =========================== Methods ===========================
 

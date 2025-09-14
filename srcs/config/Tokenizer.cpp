@@ -48,9 +48,9 @@ std::string Tokenizer::toString() const
 {
     std::string result;
 
-    for (size_t i = 0; i < tokens_.size(); i++)
+    for (std::vector<Token>::const_iterator it = tokens_.begin(); it != tokens_.end(); ++it)
     {
-        result += tokens_[i].toString() + "\n";
+        result += it->toString() + "\n";
     }
 
     return (result);
@@ -267,10 +267,10 @@ std::string Tokenizer::parseString()
 
     if (!hasNext() || input_[pos_] != '"')
     {
-        throw std::runtime_error(
+        throw (std::runtime_error(
             std::string(ERROR) +
             " Unterminated string starting at line " + toStr(line_) +
-            ", column " + toStr(column_));
+            ", column " + toStr(column_)));
     }
 
 
