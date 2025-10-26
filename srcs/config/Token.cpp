@@ -28,6 +28,7 @@ Token& Token::operator=(const Token& other)
         column_ = other.column_;
         type_   = other.type_;
     }
+
     return (*this);
 }
 

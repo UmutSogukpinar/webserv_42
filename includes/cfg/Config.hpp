@@ -4,29 +4,31 @@
 # include "vector"
 # include "../includes/cfg/Server.hpp"
 
-class Config
+namespace cfg
 {
-    private:
+    class Config
+    {
+        private:
 
-        std::vector<cfg::Server> servers_;
+            std::vector<cfg::Server> servers_;
 
-    public:
+        public:
 
-        // ========= Constructors & Destructor =========
+            // ========= Constructors & Destructor =========
 
-        Config();
-        ~Config();
+            Config();
+            ~Config();
 
+            // ============= Getters =============
 
-        // ============= Getters =============
+            const std::vector<cfg::Server>& getServers() const;
 
-        const std::vector<cfg::Server>& getServers() const;
+            // ============= Methods =============
 
+            void addServer(const cfg::Server& server);
+    };
+}
 
-        // ============= Methods =============
-
-        void addServer(const cfg::Server& server);
-};
 
 
 #endif

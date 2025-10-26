@@ -1,7 +1,7 @@
 #include "iostream"
 
-#include "../includes/cfg/Server.hpp"
-#include "../includes/cfg/Location.hpp"
+#include "Server.hpp"
+#include "Location.hpp"
 #include "utils.hpp"
 
 // ================== Constructors & Destructor ==================

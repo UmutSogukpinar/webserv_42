@@ -1,6 +1,10 @@
 # Program name
 webserv
 
+# Log files
+*.log
+/logs
+
 # VSCode settings
 .vscode
 

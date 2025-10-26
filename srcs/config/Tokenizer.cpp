@@ -1,9 +1,14 @@
 // ===== Standard includes =====
 #include <stdexcept>
+#include <fstream>
 
 // ===== Custom includes =====
 #include "Tokenizer.hpp"
 #include "utils.hpp"
+
+// External log stream declarations
+extern std::ofstream g_accessLog;
+extern std::ofstream g_errorLog;
 
 // ========= Constructors & Destructor =========
 
@@ -16,8 +21,11 @@ Tokenizer::Tokenizer(const std::string& input)
     : tokens_(), input_(input),
         pos_(0), line_(1), column_(1)
 {
+    g_accessLog << "Starting tokenization of input" << std::endl;
     while (hasNext())
         tokens_.push_back(getNextToken());
+    g_accessLog << "Tokenization completed. Total tokens: " << tokens_.size() << std::endl;
+    g_accessLog << this->toString();
 }
 
 // Copy constructor
@@ -88,6 +96,7 @@ bool Tokenizer::hasNext() const
 **/
 Token Tokenizer::getNextToken()
 {
+    g_accessLog << "Processing token at line " << line_ << ", column " << column_ << std::endl;
     while (hasNext())
     {
         char currentChar = input_[pos_];
@@ -126,8 +135,8 @@ Token Tokenizer::getNextToken()
         if (currentChar == '"')
         {
             std::string str = parseString();
-            return Token(TOKEN_STRING, str,
-                            line_, column_ - str.size() - 2); // -2 for quotes
+            return (Token(TOKEN_STRING, str,
+                            line_, column_ - str.size() - 2)); // -2 for quotes
         }
 
         // Handle symbols
@@ -246,10 +255,11 @@ std::string Tokenizer::parseString()
     {
         if (input_[pos_] == '\n')
         {
-            throw std::runtime_error(
-                std::string(ERROR) + SPACE +
+            std::string error_msg = std::string(ERROR) + SPACE +
                 "Newline in string literal starting at line" +
-                SPACE + toStr(line_) + ", column " + toStr(column_));
+                SPACE + toStr(line_) + ", column " + toStr(column_);
+            g_errorLog << error_msg << std::endl;
+            throw std::runtime_error(error_msg);
         }
 
         // Handle escaped quotes
@@ -267,10 +277,11 @@ std::string Tokenizer::parseString()
 
     if (!hasNext() || input_[pos_] != '"')
     {
-        throw (std::runtime_error(
-            std::string(ERROR) +
+        std::string error_msg = std::string(ERROR) +
             " Unterminated string starting at line " + toStr(line_) +
-            ", column " + toStr(column_)));
+            ", column " + toStr(column_);
+        g_errorLog << error_msg << std::endl;
+        throw std::runtime_error(error_msg);
     }
 
 
