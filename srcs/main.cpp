@@ -86,7 +86,7 @@ int main(int argc, char **argv)
         std::string source = loadFile(argv[1]);
 
         // Initialize tokenizer with the configuration source
-        Tokenizer lexer(source);
+        Tokenizer lexer(source, argv[1]);
 
         // Parse tokens and initialize server
         

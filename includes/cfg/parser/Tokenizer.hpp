@@ -16,6 +16,7 @@ class Tokenizer
 
         std::vector<Token>  tokens_;
         std::string         input_;
+        std::string         filename_;
         size_t              pos_;
         int                 line_;
         int                 column_;
@@ -34,7 +35,7 @@ class Tokenizer
         // ========= Constructors & Destructor =========
 
         Tokenizer();
-        Tokenizer(const std::string& input);
+        Tokenizer(const std::string& input, const std::string& filename);
         Tokenizer(const Tokenizer& other);
         ~Tokenizer();
 
@@ -47,6 +48,7 @@ class Tokenizer
         // ============= Getters =============
 
         const std::vector<Token>& getTokens() const;
+        const std::string& getFileName() const;
 
         // ============= Methods =============
         bool hasNext() const;

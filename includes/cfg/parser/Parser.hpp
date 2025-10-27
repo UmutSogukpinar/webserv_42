@@ -5,6 +5,8 @@
 # include <string>
 # include <vector>
 
+// ===== Custom includes =====
+# include "Token.hpp"
 
 // ===== Forward declarations =====
 namespace cfg
@@ -13,8 +15,14 @@ namespace cfg
     class Server;
 }
 
-class Token;
 class Tokenizer;
+
+# define KYWD_SERVER "server"
+# define KYWD_LISTEN "listen"
+# define KYWD_SERVER_NAME "server_name"
+# define KYWD_ROOT "root"
+# define KYWD_INDEX "index"
+# define KYWD_ERROR_PAGE "error_page"
 
 namespace cfg
 {
@@ -30,11 +38,9 @@ namespace cfg
             Parser(cfg::Config& config, const Tokenizer& tokenizer);
             ~Parser();
 
-            void parse();
-
         private:
             // Core
-            void parseTopLevel();
+            void parse();
             void parseServerBlock();
             void parseServerDirective(cfg::Server& srv);
 
@@ -48,13 +54,14 @@ namespace cfg
             // Helpers
             const Token& current() const;
             const Token& peek(size_t offset) const;
-            bool match(int type);
-            void expect(int type, const char* what);
-            void consume(int type, const char* what);
-            void consumeSemicolon();
+            bool match(TokenType type);
+            void expect(TokenType expectedType, const char* const what);
+            void consume(TokenType type, const char* const what);
+            void consumeSemicolon(const char* directive_name);
             void skipTrivials(); // comments, EOF checks are handled by loop logic
 
-
+            // Error handling
+            void errorAt(const Token& t, const std::string& msg) const;
     };
 }
 

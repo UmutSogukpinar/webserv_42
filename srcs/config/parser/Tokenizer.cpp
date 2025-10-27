@@ -17,11 +17,11 @@ Tokenizer::Tokenizer() : tokens_(), input_(""),
                     pos_(0), line_(1), column_(1) {}
 
 // Parameterized constructor
-Tokenizer::Tokenizer(const std::string& input)
-    : tokens_(), input_(input),
+Tokenizer::Tokenizer(const std::string& input, const std::string& filename)
+    : tokens_(), input_(input), filename_(filename),
         pos_(0), line_(1), column_(1)
 {
-    g_accessLog << "Starting tokenization of input" << std::endl;
+    g_accessLog << "\nStarting tokenization of input\n" << std::endl;
     while (hasNext())
         tokens_.push_back(getNextToken());
     g_accessLog << "Tokenization completed. Total tokens: " << tokens_.size() << std::endl;
@@ -41,6 +41,7 @@ Tokenizer& Tokenizer::operator=(const Tokenizer& other)
 {
     if (this != &other)
     {
+        filename_ = other.filename_;
         tokens_ = other.tokens_;
         input_ = other.input_;
         pos_ = other.pos_;
@@ -69,6 +70,11 @@ std::string Tokenizer::toString() const
 const std::vector<Token>& Tokenizer::getTokens() const
 {
     return (tokens_);
+}
+
+const std::string& Tokenizer::getFileName() const
+{
+    return (filename_);
 }
 
 // ============= Methods =============

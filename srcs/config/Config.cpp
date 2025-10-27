@@ -2,21 +2,21 @@
 
 // ================== Constructors & Destructor ==================
 
-Config::Config() {}
+cfg::Config::Config() {}
 
-Config::~Config() {}
+cfg::Config::~Config() {}
 
 
 // ========================== Getters ===========================
 
-const std::vector<cfg::Server>& Config::getServers() const
+const std::vector<cfg::Server>& cfg::Config::getServers() const
 {
     return (servers_);
 }
 
 // =========================== Methods ===========================
 
-void Config::addServer(const cfg::Server& srv)
+void cfg::Config::addServer(const cfg::Server& srv)
 {
     servers_.push_back(srv);
 }

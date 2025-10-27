@@ -22,9 +22,9 @@ UTILS_DIR	:=	$(SRC_DIR)/utils
 
 
 # Source and object files
-SRC_FILES	:=	main.cpp						\
-				$(CFG_DIR)/Token.cpp			\
-				$(CFG_DIR)/Tokenizer.cpp
+SRC_FILES	:=	main.cpp							\
+				$(CFG_DIR)/parser/Token.cpp			\
+				$(CFG_DIR)/parser/Tokenizer.cpp
 
 OBJ_FILES	=	$(SRC_FILES:.cpp=.o)
 OBJS 		:=	$(addprefix $(OBJ_DIR)/,$(OBJ_FILES))

@@ -58,5 +58,7 @@ std::string toStr(const T& value)
     return (oss.str());
 }
 
+std::string quote(const std::string& text);
+
 
 #endif
