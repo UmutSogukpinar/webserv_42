@@ -8,18 +8,33 @@
 
 // ===== Constructors & Destructor =====
 
-cfg::Parser::Parser(cfg::Config& config, const Tokenizer& tokenizer)
-    : tokenizer_(tokenizer), config_(config), toks_(0), pos_(0)
+cfg::Parser::Parser(const Tokenizer& tokenizer)
+    : tokenizer_(tokenizer), toks_(0), pos_(0)
 {
     parse();
 }
 
-cfg::Parser::~Parser()
+cfg::Parser::~Parser() {}
+
+// ===== Getters =====
+
+const cfg::Config& cfg::Parser::getConfig() const
 {
+    return (config_);
 }
 
 // ===== Core parsing logic =====
 
+/**
+    * @brief Main parsing loop.
+    *
+    * @details
+    * - Iterates through tokens from the tokenizer.
+    * - Identifies and processes server blocks.
+    * - Handles comments and unexpected tokens.
+    *
+    * @throws std::runtime_error on syntax errors.
+**/
 void cfg::Parser::parse()
 {
     toks_ = &tokenizer_.getTokens();
@@ -30,28 +45,34 @@ void cfg::Parser::parse()
         if (current().getType() == TOKEN_COMMENT)
         {
             ++pos_;
-            continue; 
+            continue;
         }
-        if (current().getType() == TOKEN_IDENTIFIER &&
+
+        if (current().getType() == TOKEN_STRING &&
             current().getValue() == KYWD_SERVER)
         {
             parseServerBlock();
             continue;
         }
-        if (current().getType() == TOKEN_IDENTIFIER)
-        {
-            errorAt(current(), std::string("unknown directive ") + quote(current().getValue()));
-        }
-        else
-        {
-            errorAt(current(), std::string("unexpected ") + quote(current().getValue()));
-        }
+
+        errorAt(current(), std::string("unexpected token ") + quote(current().getValue()));
     }
 }
 
+/**
+ * @brief Parse a 'server' block.
+ * 
+ * @details
+ * - Expects the 'server' keyword followed by '{'.
+ * - Parses directives within the server block.
+ * - Expects the closing '}'.
+ * - Adds the parsed server to the configuration.
+ * 
+ * @throws std::runtime_error on syntax errors.
+ **/
 void cfg::Parser::parseServerBlock()
 {
-    consume(TOKEN_IDENTIFIER, "\"server\"");
+    consume(TOKEN_STRING, "\"server\"");
     consume(TOKEN_LBRACE, "\"{\"");
 
     cfg::Server srv;
@@ -66,8 +87,9 @@ void cfg::Parser::parseServerBlock()
             ++pos_;
             continue;
         }
-        if (current().getType() != TOKEN_IDENTIFIER)
-            errorAt(current(), "unexpected token, expecting a directive");
+
+        if (current().getType() != TOKEN_STRING)
+            errorAt(current(), "expected directive name inside 'server' block");
 
         parseServerDirective(srv);
     }
@@ -78,127 +100,112 @@ void cfg::Parser::parseServerBlock()
 
 // ===== Directive dispatch =====
 
+/**
+ * @brief Parse a server directive.
+ * 
+ * @details
+ * - Identifies the directive by its name.
+ * - Collects all arguments until the terminating semicolon.
+ * - Dispatches to the appropriate directive parser.
+ * 
+ * @param srv (cfg::Server&): The server object to configure.
+ * 
+ * @throws std::runtime_error on syntax errors or unknown directives.
+ **/
 void cfg::Parser::parseServerDirective(cfg::Server& srv)
 {
-    const std::string name = current().getValue();
+    const std::string key = current().getValue();
+    ++pos_; // consume directive name
 
-    if (name == KYWD_LISTEN)
+    std::vector<std::string> values;
+
+    while (current().getType() != TOKEN_SEMICOLON)
     {
-        parseListen(srv);
-        return ;
-    }
-    if (name == KYWD_SERVER_NAME)
-    {
-        parseServerName(srv);
-        return ;
-    }
-    if (name == KYWD_ROOT)
-    {
-        parseRoot(srv);
-        return ;
-    }
-    if (name == KYWD_INDEX)
-    {
-        parseIndex(srv);
-        return ;
-    }
-    if (name == KYWD_ERROR_PAGE)
-    {
-        parseErrorPage(srv);
-        return ;
-    }
-    if (name == "location")
-    {
-        // TODO: Implement location parsing
-        errorAt(current(), std::string("directive ") + quote("location") + " is not implemented yet");
-    }
+        if (current().getType() == TOKEN_EOF)
+            errorAt(current(), "unexpected end of file while parsing directive");
 
-    errorAt(current(), std::string("unknown directive ") + quote(name));
-}
+        if (current().getType() == TOKEN_LBRACE)
+            errorAt(current(), "unexpected '{' inside directive (missing ';'?)");
 
-// ===== Individual directive parsers =====
+        if (current().getType() == TOKEN_RBRACE)
+            errorAt(current(), "missing ';' before '}'");
 
-void cfg::Parser::parseListen(cfg::Server& srv)
-{
-    consume(TOKEN_IDENTIFIER, "\"listen\"");
-
-    if (current().getType() != TOKEN_NUMBER)
-        errorAt(current(), "invalid number of arguments in \"listen\" directive");
-
-    const int port = std::atoi(current().getValue().c_str());
-    if (port < 0 || port > 65535)
-        errorAt(current(), "invalid port in \"listen\" directive");
-
-    ++pos_;
-    srv.addListen("0.0.0.0", static_cast<unsigned short>(port));
-    consumeSemicolon("listen");
-}
-
-void cfg::Parser::parseServerName(cfg::Server& srv)
-{
-    consume(TOKEN_IDENTIFIER, "\"server_name\"");
-
-    bool seen = false;
-    while (current().getType() == TOKEN_STRING || current().getType() == TOKEN_IDENTIFIER)
-    {
-        srv.setServerName(current().getValue());
+        values.push_back(current().getValue());
         ++pos_;
-        seen = true;
     }
-    if (!seen)
-        errorAt(current(), "invalid number of arguments in \"server_name\" directive");
 
-    consumeSemicolon("server_name");
+    consume(TOKEN_SEMICOLON, "';' to terminate directive");
+
+    // ===== Dispatch by directive name =====
+    if (key == KYWD_LISTEN)
+        parseListen(srv, values);
+    else if (key == KYWD_SERVER_NAME)
+        srv.setServerNames(values);
+    else if (key == KYWD_ROOT)
+        parseRoot(srv, values);
+    else if (key == KYWD_INDEX)
+        srv.setIndexes(values);
+    else if (key == KYWD_ERROR_PAGE)
+        parseErrorPage(srv, values);
+    else if (key == "location")
+        errorAt(current(), "location directive not yet implemented");
+    else
+        srv.addDirective(key, values);
 }
 
-void cfg::Parser::parseRoot(cfg::Server& srv)
+// ===== Individual directive handlers =====
+
+/**
+ * @brief Parse the 'listen' directive.
+ * 
+ * @details
+ * - Expects one argument in the form [ip:]port.
+ * - Validates the port number.
+ * - Adds the listen address to the server.
+ * 
+ * @param srv (cfg::Server&): The server object to configure.
+ * @param values (const std::vector<std::string>&): The directive arguments.
+ * 
+ * @throws std::runtime_error on syntax errors or invalid arguments.
+ **/
+void cfg::Parser::parseListen(cfg::Server& srv, const std::vector<std::string>& values)
 {
-    consume(TOKEN_IDENTIFIER, "\"root\"");
+    if (values.empty())
+        errorSimple("missing argument in 'listen' directive");
 
-    if (current().getType() != TOKEN_STRING)
-        errorAt(current(), "invalid number of arguments in \"root\" directive");
+    std::string ip = "0.0.0.0";
+    std::string portStr = values[0];
+    size_t colon = values[0].find(':');
 
-    srv.setRoot(current().getValue());
-    ++pos_;
-    consumeSemicolon("root");
-}
-
-void cfg::Parser::parseIndex(cfg::Server& srv)
-{
-    consume(TOKEN_IDENTIFIER, "\"index\"");
-
-    bool seen = false;
-    while (current().getType() == TOKEN_STRING || current().getType() == TOKEN_IDENTIFIER)
+    if (colon != std::string::npos)
     {
-        srv.setIndex(current().getValue());
-        ++pos_;
-        seen = true;
+        ip = values[0].substr(0, colon);
+        portStr = values[0].substr(colon + 1);
     }
-    if (!seen)
-        errorAt(current(), "invalid number of arguments in \"index\" directive");
 
-    consumeSemicolon("index");
+    int port = std::atoi(portStr.c_str());
+    if (port <= 0 || port > 65535)
+        errorSimple("invalid port in 'listen' directive");
+
+    srv.addListen(ip, static_cast<unsigned short>(port));
 }
 
-void cfg::Parser::parseErrorPage(cfg::Server& srv)
+void cfg::Parser::parseRoot(cfg::Server& srv, const std::vector<std::string>& values)
 {
-    consume(TOKEN_IDENTIFIER, "\"error_page\"");
+    if (values.size() != 1)
+        errorSimple("invalid number of arguments in 'root' directive");
 
-    if (current().getType() != TOKEN_NUMBER)
-        errorAt(current(), "invalid number of arguments in \"error_page\" directive");
+    srv.setRoot(values[0]);
+}
 
-    const int code = std::atoi(current().getValue().c_str());
+void cfg::Parser::parseErrorPage(cfg::Server& srv, const std::vector<std::string>& values)
+{
+    if (values.size() != 2)
+        errorSimple("invalid number of arguments in 'error_page' directive");
+
+    int code = std::atoi(values[0].c_str());
     if (code < 100 || code > 599)
-        errorAt(current(), "invalid status code in \"error_page\" directive");
+        errorSimple("invalid status code in 'error_page' directive");
 
-    ++pos_;
-
-    if (current().getType() != TOKEN_STRING)
-        errorAt(current(), "invalid number of arguments in \"error_page\" directive");
-
-    const std::string path = current().getValue();
-    ++pos_;
-
-    srv.addErrorPage(static_cast<unsigned short>(code), path);
-    consumeSemicolon("error_page");
+    srv.addErrorPage(static_cast<unsigned short>(code), values[1]);
 }

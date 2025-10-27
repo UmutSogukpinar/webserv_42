@@ -1,4 +1,5 @@
 #include <stdexcept>
+#include <sstream>
 
 #include "../../includes/cfg/parser/Parser.hpp"
 #include "../../includes/cfg/parser/Tokenizer.hpp"
@@ -39,24 +40,18 @@ bool cfg::Parser::match(TokenType type)
     return (false);
 }
 
-void cfg::Parser::expect(TokenType expectedType, const char* const what)
-{
-    if (current().getType() != expectedType)
-        throw std::runtime_error(std::string("Expected ") + what + ".");
-}
-
-void cfg::Parser::consume(TokenType type, const char* expecting_quoted)
+void cfg::Parser::consume(TokenType type, const std::string& what)
 {
     if (current().getType() != type)
-        errorAt(current(), std::string("expecting ") + expecting_quoted);
+        errorAt(current(), std::string("expecting ") + what);
     ++pos_;
 }
 
-void cfg::Parser::consumeSemicolon(const char* directive_name)
+void cfg::Parser::consumeSemicolon(const std::string& directive)
 {
     if (current().getType() != TOKEN_SEMICOLON)
-        errorAt(current(), std::string("directive ")
-            + quote(directive_name)
+        errorAt(current(),
+            std::string("directive ") + quote(directive)
             + " is not terminated by \";\"");
     ++pos_;
 }

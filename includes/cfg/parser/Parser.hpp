@@ -7,60 +7,62 @@
 
 // ===== Custom includes =====
 # include "Token.hpp"
+# include "cfg/Config.hpp"
 
 // ===== Forward declarations =====
 namespace cfg
 {
-    class Config;
     class Server;
 }
 
 class Tokenizer;
 
-# define KYWD_SERVER "server"
-# define KYWD_LISTEN "listen"
-# define KYWD_SERVER_NAME "server_name"
-# define KYWD_ROOT "root"
-# define KYWD_INDEX "index"
-# define KYWD_ERROR_PAGE "error_page"
+// ===== Directive keywords =====
+# define KYWD_SERVER         "server"
+# define KYWD_LISTEN         "listen"
+# define KYWD_SERVER_NAME    "server_name"
+# define KYWD_ROOT           "root"
+# define KYWD_INDEX          "index"
+# define KYWD_ERROR_PAGE     "error_page"
 
 namespace cfg
 {
     class Parser
     {
-		private:
-            const Tokenizer& tokenizer_;
-            cfg::Config&     config_;
-            const std::vector<Token>* toks_;
-            size_t           pos_;
+        private:
+            const Tokenizer&              tokenizer_;
+            cfg::Config                   config_;
+            const std::vector<Token>*     toks_;
+            size_t                        pos_;
 
         public:
-            Parser(cfg::Config& config, const Tokenizer& tokenizer);
+            // ===== Constructors & Destructor =====
+            Parser(const Tokenizer& tokenizer);
             ~Parser();
 
+            // ===== Getters =====
+            const cfg::Config& getConfig() const;
+
         private:
-            // Core
+            // ===== Core parsing logic =====
             void parse();
             void parseServerBlock();
             void parseServerDirective(cfg::Server& srv);
 
-            // Directives
-            void parseListen(cfg::Server& srv);
-            void parseServerName(cfg::Server& srv);
-            void parseRoot(cfg::Server& srv);
-            void parseIndex(cfg::Server& srv);
-            void parseErrorPage(cfg::Server& srv);
+            // ===== Directive handlers =====
+            void parseListen(cfg::Server& srv, const std::vector<std::string>& values);
+            void parseRoot(cfg::Server& srv, const std::vector<std::string>& values);
+            void parseErrorPage(cfg::Server& srv, const std::vector<std::string>& values);
 
-            // Helpers
+            // ===== Helpers =====
             const Token& current() const;
             const Token& peek(size_t offset) const;
             bool match(TokenType type);
-            void expect(TokenType expectedType, const char* const what);
-            void consume(TokenType type, const char* const what);
-            void consumeSemicolon(const char* directive_name);
-            void skipTrivials(); // comments, EOF checks are handled by loop logic
+            void consume(TokenType type, const std::string& what);
+            void consumeSemicolon(const std::string& directive);
+            void skipTrivials();
 
-            // Error handling
+            // ===== Error handling =====
             void errorAt(const Token& t, const std::string& msg) const;
     };
 }
