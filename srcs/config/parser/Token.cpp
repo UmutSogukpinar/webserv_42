@@ -2,7 +2,7 @@
 #include <sstream>
 
 // ===== Custom includes =====
-#include "Token.hpp"
+#include "cfg/parser/Token.hpp"
 
 // ========= Constructors & Destructor =========
 
@@ -61,12 +61,6 @@ std::string Token::toString() const
     std::string typeStr;
     switch (type_)
     {
-        case TOKEN_IDENTIFIER:
-            typeStr = "IDENTIFIER";
-            break;
-        case TOKEN_NUMBER:
-            typeStr = "NUMBER";
-            break;
         case TOKEN_STRING:
             typeStr = "STRING";
             break;

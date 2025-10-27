@@ -28,6 +28,7 @@ class Tokenizer
         std::string parseIdentifier();
         std::string parseNumber();
         std::string parseString();
+        std::string parseWord();
         Token tokenizeSymbols(char currentChar);
 
     public:

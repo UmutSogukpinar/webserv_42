@@ -3,7 +3,7 @@
 #include <fstream>
 
 // ===== Custom includes =====
-#include "Tokenizer.hpp"
+#include "cfg/parser/Tokenizer.hpp"
 #include "utils.hpp"
 
 // External log stream declarations
@@ -21,10 +21,11 @@ Tokenizer::Tokenizer(const std::string& input, const std::string& filename)
     : tokens_(), input_(input), filename_(filename),
         pos_(0), line_(1), column_(1)
 {
-    g_accessLog << "\nStarting tokenization of input\n" << std::endl;
+    g_accessLog << "Starting tokenization of input" << std::endl;
     while (hasNext())
         tokens_.push_back(getNextToken());
-    g_accessLog << "Tokenization completed. Total tokens: " << tokens_.size() << std::endl;
+    g_accessLog << "Tokenization completed. Total tokens: " << tokens_.size()
+                << '\n' << std::endl;
     g_accessLog << this->toString();
 }
 
@@ -103,57 +104,91 @@ bool Tokenizer::hasNext() const
 Token Tokenizer::getNextToken()
 {
     g_accessLog << "Processing token at line " << line_ << ", column " << column_ << std::endl;
+
     while (hasNext())
     {
         char currentChar = input_[pos_];
 
+        // ===== Skip whitespace =====
         if (std::isspace(static_cast<unsigned char>(currentChar)))
         {
             skipWhitespace();
             continue;
         }
 
-        // Handle comments
+        // ===== Handle comments =====
         if (currentChar == '#')
         {
             skipComment();
             continue;
         }
 
-        // Handle identifiers (keywords, directives)
-        if (std::isalpha(static_cast<unsigned char>(currentChar))
-            || currentChar == '_' || currentChar == '/' || currentChar == '.')
-        {
-            std::string identifier = parseIdentifier();
-            return (Token(TOKEN_IDENTIFIER, identifier,
-                            line_, column_ - identifier.size()));
-        }
-
-        // Handle numbers
-        if (std::isdigit(static_cast<unsigned char>(currentChar))   
-            || currentChar == '-' || currentChar == '+')
-        {
-            std::string number = parseNumber();
-            return (Token(TOKEN_NUMBER, number, line_, column_ - number.size()));
-        }
-
-        // Handle strings
+        // ===== Handle quoted strings =====
         if (currentChar == '"')
         {
             std::string str = parseString();
-            return (Token(TOKEN_STRING, str,
-                            line_, column_ - str.size() - 2)); // -2 for quotes
+            return (Token(TOKEN_STRING, str, line_, column_ - str.size() - 2)); // exclude quotes
         }
 
-        // Handle symbols
-        return (tokenizeSymbols(currentChar));
+        // ===== Handle symbols =====
+        if (currentChar == '{' || currentChar == '}' ||
+            currentChar == ';' || currentChar == '=' || currentChar == ',')
+        {
+            return (tokenizeSymbols(currentChar));
+        }
+
+        // ===== Handle generic words =====
+        // Includes directives, paths, numbers, filenames, etc.
+        if (!std::isspace(static_cast<unsigned char>(currentChar)) &&
+            currentChar != '{' && currentChar != '}' &&
+            currentChar != ';' && currentChar != '#' &&
+            currentChar != '"' && currentChar != '=' && currentChar != ',')
+        {
+            std::string word = parseWord();
+            return (Token(TOKEN_STRING, word, line_, column_ - word.size()));
+        }
+
+        // ===== Unknown character =====
+        pos_++;
+        column_++;
+        return (Token(TOKEN_UNKNOWN, std::string(1, currentChar),
+                      line_, column_ - 1));
     }
 
     return (Token(TOKEN_EOF, "", line_, column_));
 }
 
-
 // ============= Private Methods =============
+
+/**
+ * @brief Parse a generic word (directive name, argument, path, or number).
+ *
+ * @details
+ * - Stops at whitespace, symbols, or comment start.
+ * - Treats all characters as part of the same token
+ *   until a separator is found.
+ *
+ * @return (std::string): Parsed word.
+ **/
+std::string Tokenizer::parseWord()
+{
+    size_t start = pos_;
+
+    while (hasNext())
+    {
+        char c = input_[pos_];
+        if (std::isspace(static_cast<unsigned char>(c)) ||
+            c == '{' || c == '}' || c == ';' || c == '#' ||
+            c == '"' || c == '=' || c == ',')
+        {
+            break;
+        }
+        pos_++;
+        column_++;
+    }
+
+    return (input_.substr(start, pos_ - start));
+}
 
 /**
 * @brief Skip whitespace characters and update line/column counters.
@@ -196,47 +231,6 @@ void Tokenizer::skipComment()
         line_++;
         column_ = 1;
     }
-}
-
-/**
-* @brief Parse an identifier (keyword or directive name).
-*
-* @return (std::string): The parsed identifier.
-**/
-std::string Tokenizer::parseIdentifier()
-{
-    size_t start = pos_;
-    while (hasNext() && ((std::isalnum(static_cast<unsigned char>(input_[pos_]))
-        || input_[pos_] == '_') || input_[pos_] == '/' || input_[pos_] == '.'))
-    {
-        pos_++;
-        column_++;
-    }
-
-    return (input_.substr(start, pos_ - start));
-}
-
-/**
-* @brief Parse a number (integer).
-*
-* @return (std::string): The parsed number.
-**/
-std::string Tokenizer::parseNumber()
-{
-    size_t start = pos_;
-    if (input_[pos_] == '-' || input_[pos_] == '+')
-    {
-        pos_++;
-        column_++;
-    }
-
-    while (hasNext() && std::isdigit(static_cast<unsigned char>(input_[pos_])))
-    {
-        pos_++;
-        column_++;
-    }
-
-    return (input_.substr(start, pos_ - start));
 }
 
 /**
