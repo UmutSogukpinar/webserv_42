@@ -1,29 +1,31 @@
-#include "iostream"
-
+#include <iostream>
+#include <fstream>
 #include "Server.hpp"
 #include "Location.hpp"
 #include "utils.hpp"
 
+// ============ Extern global logs ===========
+extern std::ofstream g_accessLog;
+
 // ================== Constructors & Destructor ==================
 
-// Default constructor
-cfg::Server::Server() {}
+cfg::Server::Server()
+    : clientMaxBodySize_(0)
+{
+}
 
-// Destructor
 cfg::Server::~Server() {}
 
-
 // ========================== Getters ===========================
-
 
 const std::vector<std::pair<std::string, uint16_t> >& cfg::Server::getListen() const
 {
     return (listen_);
 }
 
-const std::string& cfg::Server::getServerName() const
+const std::vector<std::string>& cfg::Server::getServerNames() const
 {
-    return (serverName_);
+    return (serverNames_);
 }
 
 const std::vector<cfg::Location>& cfg::Server::getLocations() const
@@ -36,9 +38,9 @@ const std::string& cfg::Server::getRoot() const
     return (root_);
 }
 
-const std::string& cfg::Server::getIndex() const
+const std::vector<std::string>& cfg::Server::getIndexes() const
 {
-    return (index_);
+    return (indexes_);
 }
 
 std::size_t cfg::Server::getClientMaxBodySize() const
@@ -53,9 +55,9 @@ const std::map<uint16_t, std::string>& cfg::Server::getErrorPages() const
 
 // ========================== Setters ===========================
 
-void cfg::Server::setServerName(const std::string& serverName)
+void cfg::Server::setServerNames(const std::vector<std::string>& names)
 {
-    serverName_ = serverName;
+    serverNames_ = names;
 }
 
 void cfg::Server::setRoot(const std::string& root)
@@ -63,16 +65,15 @@ void cfg::Server::setRoot(const std::string& root)
     root_ = root;
 }
 
-void cfg::Server::setIndex(const std::string& index)
+void cfg::Server::setIndexes(const std::vector<std::string>& files)
 {
-    index_ = index;
+    indexes_ = files;
 }
 
 void cfg::Server::setClientMaxBodySize(std::size_t size)
 {
     clientMaxBodySize_ = size;
 }
-
 
 // =========================== Adders ===========================
 
@@ -91,5 +92,50 @@ void cfg::Server::addLocation(const cfg::Location& location)
     locations_.push_back(location);
 }
 
-// =========================== Methods ===========================
+void cfg::Server::addDirective(const std::string& key, const std::vector<std::string>& values)
+{
+    directives_[key] = values;
+}
 
+// =========================== Debug ===========================
+
+void cfg::Server::debugPrint() const
+{
+    g_accessLog << "Server {\n";
+
+    g_accessLog << "  listen: ";
+    for (std::vector<std::pair<std::string, uint16_t> >::const_iterator it = listen_.begin();
+         it != listen_.end(); ++it)
+    {
+        g_accessLog << it->first << ":" << it->second << " ";
+    }
+    g_accessLog << "\n";
+
+    g_accessLog << "  server_name: ";
+    for (std::vector<std::string>::const_iterator it = serverNames_.begin();
+         it != serverNames_.end(); ++it)
+    {
+        g_accessLog << *it << " ";
+    }
+    g_accessLog << "\n";
+
+    g_accessLog << "  root: " << root_ << "\n";
+
+    g_accessLog << "  index: ";
+    for (std::vector<std::string>::const_iterator it = indexes_.begin();
+         it != indexes_.end(); ++it)
+    {
+        g_accessLog << *it << " ";
+    }
+    g_accessLog << "\n";
+
+    g_accessLog << "  error_pages: ";
+    for (std::map<uint16_t, std::string>::const_iterator it = errorPages_.begin();
+         it != errorPages_.end(); ++it)
+    {
+        g_accessLog << it->first << " -> " << it->second << " ";
+    }
+    g_accessLog << "\n";
+
+    g_accessLog << "}\n";
+}

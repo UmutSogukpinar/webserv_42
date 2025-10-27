@@ -59,6 +59,7 @@ std::string toStr(const T& value)
 }
 
 std::string quote(const std::string& text);
+void errorSimple(const std::string& msg);
 
 
 #endif

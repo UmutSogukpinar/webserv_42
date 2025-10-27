@@ -7,9 +7,10 @@
 #include <cstdlib>
 
 // ===== Custom includes =====
-#include "Tokenizer.hpp"
+#include "cfg/parser/Tokenizer.hpp"
 #include "utils.hpp"
-#include "Server.hpp"
+#include "cfg/parser/Parser.hpp"
+#include "cfg/Config.hpp"
 
 // Log file paths
 const char *const ACCESS_LOG_PATH = "logs/access.log";
@@ -19,6 +20,7 @@ const char *const ERROR_LOG_PATH = "logs/error.log";
 std::ofstream g_accessLog;
 std::ofstream g_errorLog;
 
+// ========= Functions =========
 
 /**
  * @brief Load the content of a file into a string.
@@ -46,6 +48,37 @@ std::string loadFile(const std::string &path)
     file.close();
     return (buffer.str());
 }
+
+cfg::Config parseConfig(const std::string& source, const std::string& filename)
+{
+    cfg::Config config;
+    cfg::Parser* parser = NULL;
+    Tokenizer* lexer = NULL;
+
+    try
+    {
+        // Create tokenizer
+        lexer = new Tokenizer(source, filename);
+
+        // Parse configuration
+        cfg::Parser *parser = new cfg::Parser(*lexer);
+        config = parser->getConfig();
+        delete lexer;
+        delete parser;
+        return (config);
+    }
+    catch (const std::exception& e)
+    {
+        if (lexer)
+            delete lexer;
+        if (parser)
+            delete parser;
+
+        // Rethrow same exception
+        throw ;
+    }
+}
+
 
 /**
  * @brief Entry point of the application.
@@ -80,18 +113,16 @@ int main(int argc, char **argv)
         return (EXIT_FAILURE);
     }
 
+    cfg::Config config;
+
     try
     {
         // Load configuration file content into a string
         std::string source = loadFile(argv[1]);
-
-        // Initialize tokenizer with the configuration source
-        Tokenizer lexer(source, argv[1]);
-
-        // Parse tokens and initialize server
         
-
-        
+        // Parse configuration
+        config = parseConfig(source, argv[1]);
+        config.debugPrint();
     }
     catch (const std::exception &e)
     {
