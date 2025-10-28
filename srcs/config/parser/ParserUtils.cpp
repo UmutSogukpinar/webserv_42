@@ -9,14 +9,14 @@
 
 void cfg::Parser::errorAt(const Token& t, const std::string& msg) const
 {
-    std::ostringstream oss;
     const std::string fname = tokenizer_.getFileName();
 
-    oss << "nginx: [emerg] " << msg
-        << " in " << fname
-        << ":" << t.getLine() << ":" << t.getColumn();
-
-    throw std::runtime_error(oss.str());
+    throw std::runtime_error(
+        std::string(ERROR) + SPACE + msg
+        + " in " + fname
+        + ":" + toStr(t.getLine())
+        + ":" + toStr(t.getColumn())
+    );
 }
 
 const Token& cfg::Parser::current() const

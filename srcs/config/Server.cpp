@@ -10,9 +10,7 @@ extern std::ofstream g_accessLog;
 // ================== Constructors & Destructor ==================
 
 cfg::Server::Server()
-    : clientMaxBodySize_(0)
-{
-}
+    : clientMaxBodySize_(0) {}
 
 cfg::Server::~Server() {}
 

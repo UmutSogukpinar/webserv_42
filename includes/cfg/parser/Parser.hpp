@@ -40,6 +40,7 @@ namespace cfg
             Parser(const Tokenizer& tokenizer);
             ~Parser();
 
+
             // ===== Getters =====
             const cfg::Config& getConfig() const;
 

@@ -5,14 +5,14 @@
 #include <stdexcept>
 #include <cstdlib> // std::atoi
 #include "utils.hpp"
-
+#include <iostream> // ! for debug
 // ===== Constructors & Destructor =====
 
 cfg::Parser::Parser(const Tokenizer& tokenizer)
     : tokenizer_(tokenizer), toks_(0), pos_(0)
-{
-    parse();
-}
+    {
+        parse();
+    }
 
 cfg::Parser::~Parser() {}
 
@@ -115,6 +115,7 @@ void cfg::Parser::parseServerBlock()
 void cfg::Parser::parseServerDirective(cfg::Server& srv)
 {
     const std::string key = current().getValue();
+    const int directiveLine = current().getLine(); // store line where directive starts
     ++pos_; // consume directive name
 
     std::vector<std::string> values;
@@ -130,10 +131,14 @@ void cfg::Parser::parseServerDirective(cfg::Server& srv)
         if (current().getType() == TOKEN_RBRACE)
             errorAt(current(), "missing ';' before '}'");
 
+        // ===== Newline / line mismatch check =====
+        if (current().getLine() != directiveLine)
+            errorAt(current(), "directive values cannot span multiple lines");
+
         values.push_back(current().getValue());
         ++pos_;
     }
-
+    
     consume(TOKEN_SEMICOLON, "';' to terminate directive");
 
     // ===== Dispatch by directive name =====
@@ -152,6 +157,7 @@ void cfg::Parser::parseServerDirective(cfg::Server& srv)
     else
         srv.addDirective(key, values);
 }
+
 
 // ===== Individual directive handlers =====
 

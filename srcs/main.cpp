@@ -61,18 +61,19 @@ cfg::Config parseConfig(const std::string& source, const std::string& filename)
         lexer = new Tokenizer(source, filename);
 
         // Parse configuration
-        cfg::Parser *parser = new cfg::Parser(*lexer);
+        parser = new cfg::Parser(*lexer);
         config = parser->getConfig();
-        delete lexer;
         delete parser;
+        delete lexer;
+
         return (config);
     }
     catch (const std::exception& e)
     {
-        if (lexer)
-            delete lexer;
         if (parser)
             delete parser;
+        if (lexer)
+            delete lexer;
 
         // Rethrow same exception
         throw ;

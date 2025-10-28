@@ -8,7 +8,6 @@
 
 // External log stream declarations
 extern std::ofstream g_accessLog;
-extern std::ofstream g_errorLog;
 
 // ========= Constructors & Destructor =========
 
@@ -26,6 +25,7 @@ Tokenizer::Tokenizer(const std::string& input, const std::string& filename)
         tokens_.push_back(getNextToken());
     g_accessLog << "Tokenization completed. Total tokens: " << tokens_.size()
                 << '\n' << std::endl;
+    tokens_.push_back(Token(TOKEN_EOF, "", line_, column_));
     g_accessLog << this->toString();
 }
 
@@ -242,7 +242,7 @@ void Tokenizer::skipComment()
 *
 * @throws
 * - std::runtime_error if the string is unterminated or contains a newline.
-*
+*""
 * @return (std::string): The parsed string without quotes.
 **/
 std::string Tokenizer::parseString()
@@ -258,7 +258,6 @@ std::string Tokenizer::parseString()
             std::string error_msg = std::string(ERROR) + SPACE +
                 "Newline in string literal starting at line" +
                 SPACE + toStr(line_) + ", column " + toStr(column_);
-            g_errorLog << error_msg << std::endl;
             throw std::runtime_error(error_msg);
         }
 
@@ -277,10 +276,9 @@ std::string Tokenizer::parseString()
 
     if (!hasNext() || input_[pos_] != '"')
     {
-        std::string error_msg = std::string(ERROR) +
-            " Unterminated string starting at line " + toStr(line_) +
+        std::string error_msg = std::string(ERROR) + SPACE
+            "Unterminated string starting at line " + toStr(line_) +
             ", column " + toStr(column_);
-        g_errorLog << error_msg << std::endl;
         throw std::runtime_error(error_msg);
     }
 

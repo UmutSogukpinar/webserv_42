@@ -9,9 +9,6 @@
 
 # include "cfg/Location.hpp"
 
-// ========= Typedefs =========
-typedef uint16_t t_status_code;
-
 // ========= Namespace cfg =========
 namespace cfg
 {
@@ -33,7 +30,7 @@ namespace cfg
             std::string root_;
             std::vector<std::string> indexes_;
             std::size_t clientMaxBodySize_;
-            std::map<t_status_code, std::string> errorPages_;
+            std::map<uint16_t, std::string> errorPages_;
             std::vector<cfg::Location> locations_;
             std::map<std::string, std::vector<std::string> > directives_;
 
