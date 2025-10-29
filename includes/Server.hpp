@@ -22,6 +22,7 @@
 
 // ! IMPORTANT REFACTORING NOTE ! //
 // TODO: Move hpp files to their corresponding folders instead of putting everything in includes/
+// TODO: Check if we need the rule of three here
 
 // ========= namespace http =========
 
@@ -32,7 +33,7 @@ namespace http {
 		private:
 			std::string	configFile_;
 
-			// ===== Helper methods (implementation in Server.cpp) =====
+			// ===== Methods =====
 			int		createListeningSocket(int port);
 			void	serveLoop(int server_fd, int port);
 			void	acceptConnections(int server_fd, fd_set &master, int &max_fd, std::vector<int> &clients);
@@ -40,14 +41,11 @@ namespace http {
 			void	closeAll(int server_fd, fd_set &master, std::vector<int> &clients);
 
 		public:
-			// ? Do we need rule of three here?
-			// ========= Constructors & Destructor =========
-
+			// ===== Constructors / Destructors =====
 			Server(const std::string &configFile);
 			~Server();
 
-			// ========= Methods =========
-			
+			// ===== Methods =====
 			void	run();
 	};
 }
