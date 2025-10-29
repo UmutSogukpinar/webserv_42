@@ -2,6 +2,39 @@
 #include "Server.hpp"
 #include "utils.hpp"
 
+// * ================== Constructors & Destructor ==================
+
+/**
+ * @brief Constructor for the Server class.
+ *
+ * Initializes the server with the given configuration file.
+ *
+ * @param configFile (string): The path to the configuration file.
+ */
+http::Server::Server(const std::string &configFile) : configFile_(configFile)
+{
+	std::cout	<< BLUE << INFO << RESET << SPACE
+				<< "Server created with config file: "
+				<< YELLOW << configFile_ << RESET << std::endl;
+
+	// TODO: Initialization code if needed
+}
+
+/**
+ * @brief Destructor for the Server class.
+ *
+ * Cleans up resources used by the server.
+ */
+http::Server::~Server()
+{
+	std::cout	<< RED << SHUTDOWN << RESET << SPACE
+				<< "Server destroyed." << std::endl;
+
+	// TODO: Cleanup resources if needed
+}
+
+// * ========================== Helpers ==========================
+
 // Simple signal flag for graceful stop (Ctrl+C)
 static volatile sig_atomic_t g_running = 1;
 
@@ -33,42 +66,59 @@ static bool set_non_blocking(int fd)
 	return (fcntl(fd, F_SETFL, flags | O_NONBLOCK) != -1);
 }
 
-// ================== Constructors & Destructor ==================
-
 /**
- * @brief Constructor for the Server class.
+ * @brief Reads all available data from a client socket.
  *
- * Initializes the server with the given configuration file.
+ * @param cfd (int): Client file descriptor.
+ * @param request (std::string &): Reference to store received data.
  *
- * @param configFile (string): The path to the configuration file.
+ * @return void
  */
-http::Server::Server(const std::string &configFile) : configFile_(configFile)
+static void readClient(int cfd, std::string &request)
 {
-	std::cout	<< BLUE << INFO << RESET << SPACE
-				<< "Server created with config file: "
-				<< YELLOW << configFile_ << RESET << std::endl;
-	// TODO: Initialization code if needed
+	char buf[BUFFER_SIZE];
+
+	for (;;)
+	{
+		ssize_t n = recv(cfd, buf, sizeof(buf), 0);
+		if (n > 0)
+		{
+			request.append(buf, static_cast<size_t>(n));
+			if (request.find("\r\n\r\n") != std::string::npos) // end of HTTP headers
+				break;
+		}
+		else
+			break;
+	}
 }
 
 /**
- * @brief Destructor for the Server class.
+ * @brief Sends a minimal HTTP response to a client.
  *
- * Cleans up resources used by the server.
+ * @param cfd (int): Client file descriptor.
+ * @param body (const std::string &): Response body to send.
+ *
+ * @return void
  */
-http::Server::~Server()
+static void sendResponse(int cfd, const std::string &body)
 {
-	std::cout	<< RED << SHUTDOWN << RESET << SPACE
-				<< "Server destroyed." << std::endl;
-	// TODO: Cleanup resources if needed
+	std::ostringstream oss;
+	oss << "HTTP/1.1 200 OK\r\n"
+		<< "Content-Length: " << body.size() << "\r\n"
+		<< "Content-Type: text/plain; charset=utf-8\r\n"
+		<< "Connection: close\r\n\r\n"
+		<< body;
+
+	std::string resp = oss.str();
+	(void)send(cfd, resp.c_str(), resp.size(), 0);
 }
 
-
-// =========================== Methods ===========================
+// * =========================== Methods ===========================
 
 /**
  * @brief Runs the server.
  *
- * This function starts the server loop and listens for requests.
+ * Starts the server loop and listens for requests.
  *
  * @return void
  */
@@ -77,8 +127,8 @@ void http::Server::run()
 	std::cout   << GREEN << RUNNING << RESET << SPACE
 				<< "Server is running..." << std::endl;
 
-	// Config placeholder (load from config later)
-	const int PORT = 8080; // TODO: parse from configFile_
+	// Config placeholder // TODO: parse from configFile_ later
+	const int PORT = 8080;
 
 	// Handle shutdown (Ctrl+C)
 	signal(SIGINT, handle_sigint);
@@ -91,9 +141,6 @@ void http::Server::run()
 	// Run main event loop
 	serveLoop(server_fd, PORT);
 }
-
-// TODO: Remove this part later lol
-// https://www.geeksforgeeks.org/cpp/socket-programming-in-cpp/
 
 /**
  * @brief Creates a listening socket on the specified port.
@@ -114,11 +161,6 @@ int http::Server::createListeningSocket(int port)
 
 	int opt = 1;
 	(void)setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
-
-// Allow multiple binds to the same address/port
-#ifdef SO_REUSEPORT // TODO: do I need to check for OS support?
-	(void)setsockopt(server_fd, SOL_SOCKET, SO_REUSEPORT, &opt, sizeof(opt));
-#endif
 
 	// ! Requirement: set the socket to non-blocking mode (will still use select)
 	(void)set_non_blocking(server_fd); // ? Basically ensures accept() recv() etc. won't block the server loop
@@ -226,9 +268,6 @@ void http::Server::acceptConnections(int server_fd, fd_set &master, int &max_fd,
 			break;
 		}
 
-		// TODO: Understand why non-blocking on client sockets causes issues with recv in handleClients
-		// Basically study this part of the code more deeply lol
-
 		// Optional: set clients non-blocking too (keeps loop snappy)
 		(void)set_non_blocking(cfd);
 
@@ -240,78 +279,39 @@ void http::Server::acceptConnections(int server_fd, fd_set &master, int &max_fd,
 
 		std::cout << BLUE << INFO << RESET << SPACE
 				  << "Accepted client fd " << cfd << std::endl;
+				}
 	}
-}
 
 /**
  * @brief Handles data from connected clients.
- *
+ * 
  * @param master (fd_set &): The master set of file descriptors.
  * @param readfds (fd_set &): The set of file descriptors ready for reading.
  * @param clients (std::vector<int> &): The list of connected client file descriptors.
- *
+ * 
  * @return void
  */
 void http::Server::handleClients(fd_set &master, fd_set &readfds, std::vector<int> &clients)
 {
-	for (std::size_t i = 0; i < clients.size(); )
+	for (size_t i = 0; i < clients.size();)
 	{
 		int cfd = clients[i];
 		if (!FD_ISSET(cfd, &readfds)) { ++i; continue; }
 
-		char buf[BUFFER_SIZE];
 		std::string request;
-
-		for (;;)
-		{
-			ssize_t n = recv(cfd, buf, sizeof(buf), 0);
-			if (n > 0)
-			{
-				request.append(buf, (std::size_t)n);
-				if (request.find("\r\n\r\n") != std::string::npos) // ! end of HTTP headers
-					break; // stop after headers for minimal server
-
-				continue;
-			}
-			if (n == 0)
-				break; // client closed
-
-			if (errno == EAGAIN || errno == EWOULDBLOCK)
-				break; // no more data now
-
-			std::cerr << RED << ERROR << RESET << SPACE
-					  << "recv() failed: " << std::strerror(errno) << std::endl;
-			break;
-		}
+		readClient(cfd, request);
 
 		if (!request.empty())
-		{
 			std::cout << YELLOW << DEBUG << RESET << SPACE
 					  << "Request (fd " << cfd << "):\n" << request << std::endl;
-		}
 
-		// TODO: Parse with RequestParser
-		// TODO: Route with Router and build Response
-		// TODO: Invoke CGIHandler if needed
-
-		// Minimal HTTP response // TODO: Replace with real implementation
-		const std::string body = "Hello World\n";
-		std::ostringstream oss;
-		oss << "HTTP/1.1 200 OK\r\n"
-			<< "Content-Length: " << body.size() << "\r\n"
-			<< "Content-Type: text/plain; charset=utf-8\r\n"
-			<< "Connection: close\r\n\r\n"
-			<< body;
-		std::string resp = oss.str();
-		(void)send(cfd, resp.c_str(), resp.size(), 0);
+		sendResponse(cfd, "Hello World\n");
 
 		close(cfd);
 		FD_CLR(cfd, &master);
 
 		clients[i] = clients.back();
 		clients.pop_back();
-
-		continue; // don't increment i, new element at i
 	}
 }
 
