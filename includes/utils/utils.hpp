@@ -24,7 +24,6 @@
 #  define SPACE   " "
 # endif
 
-
 // ============== HTTP Status Codes ==============
 
 # define HTTP_OK 200
@@ -45,6 +44,5 @@
 // ============== Functions ==============
 
 int ft_stoi(const std::string& input);
-
 
 #endif
