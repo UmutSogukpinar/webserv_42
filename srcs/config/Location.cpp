@@ -1,8 +1,19 @@
-# include "Location.hpp"
+#include "Location.hpp"
 
 // ================== Constructors & Destructor ==================
 
-cfg::Location::Location() {}
+cfg::Location::Location()
+    : autoindex_(false),
+      uploadEnabled_(false),
+      hasRedirect_(false)
+{}
+
+cfg::Location::Location(const std::string& path)
+    : path_(path),
+      autoindex_(false),
+      uploadEnabled_(false),
+      hasRedirect_(false)
+{}
 
 cfg::Location::~Location() {}
 
@@ -19,9 +30,9 @@ const std::string& cfg::Location::getRoot() const
     return (root_);
 }
 
-const std::string& cfg::Location::getIndex() const
+const std::vector<std::string>& cfg::Location::getIndexes() const
 {
-    return (index_);
+    return (indexes_);
 }
 
 const std::string& cfg::Location::getUploadPath() const
@@ -39,14 +50,19 @@ const std::vector<std::string>& cfg::Location::getAcceptedMethods() const
     return (acceptedMethods_);
 }
 
-const std::map<std::string, std::string>& cfg::Location::getCgi() const
+const std::map<uint16_t, std::string>& cfg::Location::getErrorPages() const
 {
-    return (cgi_);
+    return (errorPages_);
 }
 
-int cfg::Location::getRedirectCode() const
+const std::string& cfg::Location::getCgiPass() const
 {
-    return (redirectCode_);
+    return (cgiPass_);
+}
+
+const std::string& cfg::Location::getCgiScript() const
+{
+    return (cgiScript_);
 }
 
 bool cfg::Location::isAutoindex() const
@@ -64,6 +80,7 @@ bool cfg::Location::isUploadEnabled() const
     return (uploadEnabled_);
 }
 
+
 // ========================== Setters ===========================
 
 void cfg::Location::setPath(const std::string& path)
@@ -76,9 +93,19 @@ void cfg::Location::setRoot(const std::string& root)
     root_ = root;
 }
 
-void cfg::Location::setIndex(const std::string& index)
+void cfg::Location::setIndexes(const std::vector<std::string>& indexes)
 {
-    index_ = index;
+    indexes_ = indexes;
+}
+
+void cfg::Location::setCgiPass(const std::string& cgiPass)
+{
+    cgiPass_ = cgiPass;
+}
+
+void cfg::Location::setCgiScript(const std::string& cgiScript)
+{
+    cgiScript_ = cgiScript;
 }
 
 void cfg::Location::setUploadPath(const std::string& uploadPath)
@@ -89,11 +116,6 @@ void cfg::Location::setUploadPath(const std::string& uploadPath)
 void cfg::Location::setRedirectUrl(const std::string& redirectUrl)
 {
     redirectUrl_ = redirectUrl;
-}
-
-void cfg::Location::setRedirectCode(int code)
-{
-    redirectCode_ = code;
 }
 
 void cfg::Location::setHasRedirect(bool hasRedirect)
@@ -111,6 +133,7 @@ void cfg::Location::setUploadEnabled(bool enabled)
     uploadEnabled_ = enabled;
 }
 
+
 // =========================== Adders ===========================
 
 void cfg::Location::addAcceptedMethod(const std::string& method)
@@ -118,9 +141,16 @@ void cfg::Location::addAcceptedMethod(const std::string& method)
     acceptedMethods_.push_back(method);
 }
 
-void cfg::Location::addCgi(const std::string& extension, const std::string& path)
+void cfg::Location::addErrorPage(uint16_t code, const std::string& path)
 {
-    cgi_[extension] = path;
+    errorPages_[code] = path;
 }
 
+void cfg::Location::addIndex(const std::string& index)
+{
+    indexes_.push_back(index);
+}
+
+
 // ============================ Methods ============================
+

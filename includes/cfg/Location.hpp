@@ -1,81 +1,71 @@
 #ifndef LOCATION_HPP
 # define LOCATION_HPP
 
-// ========= Includes =========
-
-# include "string"
-# include "map"
-# include "vector"
-
-
-// ========= namespace cfg =========
+# include <string>
+# include <map>
+# include <vector>
+# include <stdint.h>
 
 namespace cfg
 {
-
     class Location
     {
         private:
-            // ===== Attributes =====
+            // ======= Attributes =======
 
-            std::map<std::string, std::string> cgi_;
+            std::map<uint16_t, std::string> errorPages_;
             std::vector<std::string> acceptedMethods_;
+            std::vector<std::string> indexes_;
+            std::string cgiScript_;
+            std::string cgiPass_;
             std::string path_;
             std::string redirectUrl_;
             std::string root_;
-            std::string index_;
             std::string uploadPath_;
-            int redirectCode_;
             bool autoindex_;
             bool uploadEnabled_;
             bool hasRedirect_;
 
-
         public:
 
-            // ========= Constructors & Destructor =========
+            // ======= Constructors & Destructor =======
 
             Location();
+            Location(const std::string& path);
             ~Location();
 
-
-            // ============= Getters =============
-
+            // ======= Getters =======
+            const std::map<uint16_t, std::string>& getErrorPages() const;
+            const std::vector<std::string>& getAcceptedMethods() const;
+            const std::vector<std::string>& getIndexes() const; // <=== NEW
             const std::string& getPath() const;
             const std::string& getRoot() const;
-            const std::string& getIndex() const;
             const std::string& getUploadPath() const;
             const std::string& getRedirectUrl() const;
-            const std::vector<std::string>& getAcceptedMethods() const;
-            const std::map<std::string, std::string>& getCgi() const;
-            int  getRedirectCode() const;
+            const std::string& getCgiPass() const;
+            const std::string& getCgiScript() const;
             bool isAutoindex() const;
             bool hasRedirect() const;
             bool isUploadEnabled() const;
 
-            // ============ Setters =============
+            // ======= Setters =======
 
             void setPath(const std::string& path);
             void setRoot(const std::string& root);
-            void setIndex(const std::string& index);
+            void setIndexes(const std::vector<std::string>& indexes);
+            void setCgiPass(const std::string& cgiPass);
+            void setCgiScript(const std::string& cgiScript);
             void setUploadPath(const std::string& uploadPath);
             void setRedirectUrl(const std::string& redirectUrl);
-            void setRedirectCode(int code);
             void setHasRedirect(bool hasRedirect);
             void setAutoindex(bool autoindex);
             void setUploadEnabled(bool enabled);
 
-            // ============ Adders =============
-
+            // ======= Adders =======
             void addAcceptedMethod(const std::string& method);
-            void addCgi(const std::string& extension, const std::string& path);
-
-
-            // ============= Methods =============
-
+            void addErrorPage(uint16_t code, const std::string& path);
+            void addIndex(const std::string& index);
     };
 }
-
-
 
 #endif

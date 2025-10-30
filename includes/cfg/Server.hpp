@@ -36,10 +36,12 @@ namespace cfg
 
         public:
             // ========= Constructors & Destructor =========
+
             Server();
             ~Server();
 
             // ============= Getters =============
+
             const std::vector<std::pair<std::string, uint16_t> >& getListen() const;
             const std::vector<std::string>& getServerNames() const;
             const std::vector<cfg::Location>& getLocations() const;
@@ -49,18 +51,21 @@ namespace cfg
             const std::map<uint16_t, std::string>& getErrorPages() const;
 
             // ============ Setters =============
+
             void setServerNames(const std::vector<std::string>& names);
             void setRoot(const std::string& root);
             void setIndexes(const std::vector<std::string>& files);
             void setClientMaxBodySize(std::size_t size);
 
             // ============ Adders =============
+
             void addListen(const std::string& ip, uint16_t port);
             void addErrorPage(uint16_t code, const std::string& path);
             void addLocation(const cfg::Location& location);
             void addDirective(const std::string& key, const std::vector<std::string>& values);
 
             // ============= Debug =============
+    
             void debugPrint() const;
     };
 }

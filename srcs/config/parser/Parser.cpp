@@ -55,7 +55,8 @@ void cfg::Parser::parse()
             continue;
         }
 
-        errorAt(current(), std::string("unexpected token ") + quote(current().getValue()));
+        errorAt(current(),
+            std::string("unexpected token ") + quote(current().getValue()));
     }
 }
 
@@ -155,7 +156,11 @@ void cfg::Parser::parseServerDirective(cfg::Server& srv)
     else if (key == "location")
         errorAt(current(), "location directive not yet implemented");
     else
-        srv.addDirective(key, values);
+    {
+        errorAt(current(),
+            std::string("unknown directive '") + key +
+            "' in 'server' block");
+    }
 }
 
 
