@@ -11,12 +11,6 @@
 # include "Token.hpp"
 # include "cfg/Config.hpp"
 
-// ===== Forward declarations =====
-namespace cfg
-{
-    class Server;
-}
-
 class Tokenizer;
 
 // ===== Directive keywords =====
@@ -69,7 +63,7 @@ namespace cfg
             // ===== Directive handlers =====
 
             void parseListen(cfg::Server& srv,
-                const std::vector<std::string>& values);
+                const std::vector<std::string>& values, const Token& token);
             void parseRoot(cfg::Server& srv,
                 const std::vector<std::string>& values);
             void parseErrorPage(cfg::Server& srv,

@@ -5,7 +5,6 @@
 #include <stdexcept>
 #include <cstdlib> // std::atoi
 #include "utils.hpp"
-#include <iostream> // ! for debug
 // ===== Constructors & Destructor =====
 
 cfg::Parser::Parser(const Tokenizer& tokenizer)
@@ -115,8 +114,9 @@ void cfg::Parser::parseServerBlock()
  **/
 void cfg::Parser::parseServerDirective(cfg::Server& srv)
 {
-    const std::string key = current().getValue();
-    const int directiveLine = current().getLine(); // store line where directive starts
+    const Token& token = current();
+    const std::string key = token.getValue();
+    const int directiveLine = token.getLine(); // store line where directive starts
     ++pos_; // consume directive name
 
     std::vector<std::string> values;
@@ -144,7 +144,7 @@ void cfg::Parser::parseServerDirective(cfg::Server& srv)
 
     // ===== Dispatch by directive name =====
     if (key == KYWD_LISTEN)
-        parseListen(srv, values);
+        parseListen(srv, values, token);
     else if (key == KYWD_SERVER_NAME)
         srv.setServerNames(values);
     else if (key == KYWD_ROOT)
@@ -179,10 +179,13 @@ void cfg::Parser::parseServerDirective(cfg::Server& srv)
  * 
  * @throws std::runtime_error on syntax errors or invalid arguments.
  **/
-void cfg::Parser::parseListen(cfg::Server& srv, const std::vector<std::string>& values)
+void cfg::Parser::parseListen(cfg::Server& srv,
+    const std::vector<std::string>& values, const Token& token)
 {
     if (values.empty())
-        errorSimple("missing argument in 'listen' directive");
+        errorAt(token, "missing argument in 'listen' directive");
+    if (values.size() > 1)
+        errorAt(token, "too many arguments in 'listen' directive");
 
     std::string ip = "0.0.0.0";
     std::string portStr = values[0];
@@ -190,16 +193,32 @@ void cfg::Parser::parseListen(cfg::Server& srv, const std::vector<std::string>& 
 
     if (colon != std::string::npos)
     {
+        if (values[0].find(':', colon + 1) != std::string::npos)
+            errorAt(token, "invalid format in 'listen' directive");
         ip = values[0].substr(0, colon);
         portStr = values[0].substr(colon + 1);
     }
 
-    int port = std::atoi(portStr.c_str());
-    if (port <= 0 || port > 65535)
-        errorSimple("invalid port in 'listen' directive");
+    int port;
+    try {
+        port = ft_stoi(portStr);
+    } catch (...) {
+        errorAt(token, "invalid port in 'listen' directive");
+    }
 
-    srv.addListen(ip, static_cast<unsigned short>(port));
+    if (port <= 0 || port > 65535)
+        errorAt(token, "invalid port in 'listen' directive");
+
+    try {
+        srv.addListen(ip, static_cast<uint16_t>(port));
+    }
+    catch(const std::exception& e)
+    {
+        errorAt(token, e.what());
+    }
+    
 }
+
 
 void cfg::Parser::parseRoot(cfg::Server& srv, const std::vector<std::string>& values)
 {

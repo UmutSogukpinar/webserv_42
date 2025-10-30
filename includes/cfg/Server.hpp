@@ -27,12 +27,12 @@ namespace cfg
             // ===== Attributes =====
             std::vector<std::pair<std::string, uint16_t> > listen_;
             std::vector<std::string> serverNames_;
-            std::string root_;
             std::vector<std::string> indexes_;
-            std::size_t clientMaxBodySize_;
-            std::map<uint16_t, std::string> errorPages_;
             std::vector<cfg::Location> locations_;
             std::map<std::string, std::vector<std::string> > directives_;
+            std::map<uint16_t, std::string> errorPages_;
+            std::string root_;
+            std::size_t clientMaxBodySize_;
 
         public:
             // ========= Constructors & Destructor =========

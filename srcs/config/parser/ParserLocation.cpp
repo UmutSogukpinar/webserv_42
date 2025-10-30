@@ -118,7 +118,7 @@ void cfg::Parser::parseIndex(cfg::Location& loc, const std::vector<std::string>&
         errorSimple("missing argument in 'index' directive");
 
     // only the first is stored in location, but you may allow multiple
-    loc.addIndex(values[0]);
+    loc.setIndexes(values);
 }
 
 void cfg::Parser::parseErrorPage(cfg::Location& loc, const std::vector<std::string>& values)

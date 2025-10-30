@@ -37,7 +37,7 @@ namespace cfg
             // ======= Getters =======
             const std::map<uint16_t, std::string>& getErrorPages() const;
             const std::vector<std::string>& getAcceptedMethods() const;
-            const std::vector<std::string>& getIndexes() const; // <=== NEW
+            const std::vector<std::string>& getIndexes() const;
             const std::string& getPath() const;
             const std::string& getRoot() const;
             const std::string& getUploadPath() const;
@@ -60,11 +60,11 @@ namespace cfg
             void setHasRedirect(bool hasRedirect);
             void setAutoindex(bool autoindex);
             void setUploadEnabled(bool enabled);
+            void setIndexes(const std::vector<std::string>& indexes);
 
             // ======= Adders =======
             void addAcceptedMethod(const std::string& method);
             void addErrorPage(uint16_t code, const std::string& path);
-            void addIndex(const std::string& index);
     };
 }
 

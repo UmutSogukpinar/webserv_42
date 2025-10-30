@@ -77,6 +77,12 @@ void cfg::Server::setClientMaxBodySize(std::size_t size)
 
 void cfg::Server::addListen(const std::string& ip, uint16_t port)
 {
+    for (std::vector<std::pair<std::string, uint16_t> >::const_iterator it = listen_.begin();
+         it != listen_.end(); ++it)
+    {
+        if (it->first == ip && it->second == port)
+            throw std::runtime_error("duplicate 'listen' directive for " + ip + ":" + toStr(port));
+    }
     listen_.push_back(std::make_pair(ip, port));
 }
 

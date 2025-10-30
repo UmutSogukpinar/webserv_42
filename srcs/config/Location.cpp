@@ -133,6 +133,10 @@ void cfg::Location::setUploadEnabled(bool enabled)
     uploadEnabled_ = enabled;
 }
 
+void cfg::Location::setIndexes(const std::vector<std::string>& indexes)
+{
+    indexes_ = indexes;
+}
 
 // =========================== Adders ===========================
 
@@ -144,11 +148,6 @@ void cfg::Location::addAcceptedMethod(const std::string& method)
 void cfg::Location::addErrorPage(uint16_t code, const std::string& path)
 {
     errorPages_[code] = path;
-}
-
-void cfg::Location::addIndex(const std::string& index)
-{
-    indexes_.push_back(index);
 }
 
 
