@@ -49,6 +49,7 @@ namespace cfg
 
 
             // ===== Getters =====
+
             const cfg::Config& getConfig() const;
 
         private:
@@ -63,9 +64,17 @@ namespace cfg
             // ===== Directive handlers =====
 
             void parseListen(cfg::Server& srv,
-                const std::vector<std::string>& values, const Token& token);
+                const std::vector<std::string>& values,
+                const Token& token);
+            void parseServerName(cfg::Server& srv,
+                const std::vector<std::string>& values,
+                const Token& token);
+            void parseIndexes(cfg::Server& srv,
+                const std::vector<std::string>& values,
+                const Token& token);
             void parseRoot(cfg::Server& srv,
-                const std::vector<std::string>& values);
+                const std::vector<std::string>& values,
+                const Token& token);
             void parseErrorPage(cfg::Server& srv,
                 const std::vector<std::string>& values);
 

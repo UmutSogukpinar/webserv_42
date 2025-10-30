@@ -12,7 +12,7 @@ void cfg::Parser::errorAt(const Token& t, const std::string& msg) const
     const std::string fname = tokenizer_.getFileName();
 
     throw std::runtime_error(
-        std::string(ERROR) + SPACE + msg
+        msg
         + " in " + fname
         + ":" + toStr(t.getLine())
         + ":" + toStr(t.getColumn())

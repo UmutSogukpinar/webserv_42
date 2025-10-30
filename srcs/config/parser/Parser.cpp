@@ -146,9 +146,9 @@ void cfg::Parser::parseServerDirective(cfg::Server& srv)
     if (key == KYWD_LISTEN)
         parseListen(srv, values, token);
     else if (key == KYWD_SERVER_NAME)
-        srv.setServerNames(values);
+        parseServerName(srv, values, token);
     else if (key == KYWD_ROOT)
-        parseRoot(srv, values);
+        parseRoot(srv, values, token);
     else if (key == KYWD_INDEX)
         srv.setIndexes(values);
     else if (key == KYWD_ERROR_PAGE)
@@ -161,81 +161,4 @@ void cfg::Parser::parseServerDirective(cfg::Server& srv)
             std::string("unknown directive '") + key +
             "' in 'server' block");
     }
-}
-
-
-// ===== Individual directive handlers =====
-
-/**
- * @brief Parse the 'listen' directive.
- * 
- * @details
- * - Expects one argument in the form [ip:]port.
- * - Validates the port number.
- * - Adds the listen address to the server.
- * 
- * @param srv (cfg::Server&): The server object to configure.
- * @param values (const std::vector<std::string>&): The directive arguments.
- * 
- * @throws std::runtime_error on syntax errors or invalid arguments.
- **/
-void cfg::Parser::parseListen(cfg::Server& srv,
-    const std::vector<std::string>& values, const Token& token)
-{
-    if (values.empty())
-        errorAt(token, "missing argument in 'listen' directive");
-    if (values.size() > 1)
-        errorAt(token, "too many arguments in 'listen' directive");
-
-    std::string ip = "0.0.0.0";
-    std::string portStr = values[0];
-    size_t colon = values[0].find(':');
-
-    if (colon != std::string::npos)
-    {
-        if (values[0].find(':', colon + 1) != std::string::npos)
-            errorAt(token, "invalid format in 'listen' directive");
-        ip = values[0].substr(0, colon);
-        portStr = values[0].substr(colon + 1);
-    }
-
-    int port;
-    try {
-        port = ft_stoi(portStr);
-    } catch (...) {
-        errorAt(token, "invalid port in 'listen' directive");
-    }
-
-    if (port <= 0 || port > 65535)
-        errorAt(token, "invalid port in 'listen' directive");
-
-    try {
-        srv.addListen(ip, static_cast<uint16_t>(port));
-    }
-    catch(const std::exception& e)
-    {
-        errorAt(token, e.what());
-    }
-    
-}
-
-
-void cfg::Parser::parseRoot(cfg::Server& srv, const std::vector<std::string>& values)
-{
-    if (values.size() != 1)
-        errorSimple("invalid number of arguments in 'root' directive");
-
-    srv.setRoot(values[0]);
-}
-
-void cfg::Parser::parseErrorPage(cfg::Server& srv, const std::vector<std::string>& values)
-{
-    if (values.size() != 2)
-        errorSimple("invalid number of arguments in 'error_page' directive");
-
-    int code = std::atoi(values[0].c_str());
-    if (code < 100 || code > 599)
-        errorSimple("invalid status code in 'error_page' directive");
-
-    srv.addErrorPage(static_cast<unsigned short>(code), values[1]);
 }

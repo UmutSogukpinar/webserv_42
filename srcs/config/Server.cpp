@@ -53,19 +53,113 @@ const std::map<uint16_t, std::string>& cfg::Server::getErrorPages() const
 
 // ========================== Setters ===========================
 
+/**
+ * @brief Set the server names for the server.
+ * 
+ * @param names (const std::vector<std::string>&): The list of server names.
+ * 
+ * @throws std::runtime_error on invalid names or duplicates.
+ */
 void cfg::Server::setServerNames(const std::vector<std::string>& names)
 {
-    serverNames_ = names;
+    for (std::vector<std::string>::const_iterator it = names.begin();
+         it != names.end(); ++it)
+    {
+        const std::string& name = *it;
+
+        // Empty check
+        if (name.empty())
+            throw std::runtime_error("empty name in 'server_name' directive");
+
+        // Character validation
+        for (size_t i = 0; i < name.size(); ++i)
+        {
+            char c = name[i];
+            if (!std::isalnum(c) && c != '-' && c != '.' && c != '_')
+            {
+                std::ostringstream oss;
+                oss << "invalid character '" << c
+                    << "' in 'server_name' directive";
+                throw std::runtime_error(oss.str());
+            }
+        }
+
+        // Duplicate prevention
+        for (std::vector<std::string>::const_iterator dup = serverNames_.begin();
+             dup != serverNames_.end(); ++dup)
+        {
+            if (*dup == name)
+                throw std::runtime_error("duplicate name '" +
+                    name + "' in 'server_name' directive");
+        }
+
+        serverNames_.push_back(name);
+    }
 }
 
 void cfg::Server::setRoot(const std::string& root)
 {
+    if (root.empty())
+        throw std::runtime_error("missing path in 'root' directive");
+
+    // Check for invalid characters
+    for (size_t i = 0; i < root.size(); ++i)
+    {
+        char c = root[i];
+        if (c == ' ' || c == '"' || c == '\'' || c == ';' || c == '{' || c == '}')
+        {
+            std::ostringstream oss;
+            oss << "invalid character '" << c << "' in 'root' directive";
+            throw std::runtime_error(oss.str());
+        }
+    }
+
     root_ = root;
 }
 
+/**
+ * @brief Set the index files for the server.
+ * 
+ * @param files (const std::vector<std::string>&): The list of index files.
+ * 
+ * @throws std::runtime_error on invalid index file names or duplicates.
+ */
 void cfg::Server::setIndexes(const std::vector<std::string>& files)
 {
-    indexes_ = files;
+    if (files.empty())
+        throw std::runtime_error("index directive requires at least one parameter");
+
+    for (std::vector<std::string>::const_iterator it = files.begin();
+         it != files.end(); ++it)
+    {
+        const std::string& file = *it;
+
+        // Empty check
+        if (file.empty())
+            throw std::runtime_error("empty value in 'index' directive");
+
+        // Invalid character check (space, quote, etc.)
+        for (size_t i = 0; i < file.size(); ++i)
+        {
+            char c = file[i];
+            if (c == ' ' || c == '"' || c == '\'' || c == ';' || c == '{' || c == '}')
+            {
+                std::ostringstream oss;
+                oss << "invalid character '" << c << "' in 'index' directive";
+                throw std::runtime_error(oss.str());
+            }
+        }
+
+        // Duplicate prevention
+        for (std::vector<std::string>::const_iterator dup = indexes_.begin();
+             dup != indexes_.end(); ++dup)
+        {
+            if (*dup == file)
+                throw std::runtime_error("duplicate entry '" + file + "' in 'index' directive");
+        }
+
+        indexes_.push_back(file);
+    }
 }
 
 void cfg::Server::setClientMaxBodySize(std::size_t size)
@@ -75,6 +169,14 @@ void cfg::Server::setClientMaxBodySize(std::size_t size)
 
 // =========================== Adders ===========================
 
+/**
+ * @brief Add a listening address and port to the server.
+ * 
+ * @param ip (const std::string&): The IP address to listen on.
+ * @param port (uint16_t): The port number to listen on.
+ * 
+ * @throws std::runtime_error on duplicate listen directives.
+ */
 void cfg::Server::addListen(const std::string& ip, uint16_t port)
 {
     for (std::vector<std::pair<std::string, uint16_t> >::const_iterator it = listen_.begin();
