@@ -18,7 +18,8 @@
  * @throws std::runtime_error on syntax errors or invalid arguments.
  **/
 void cfg::Parser::parseListen(cfg::Server& srv,
-    const std::vector<std::string>& values, const Token& token)
+    const std::vector<std::string>& values,
+	const Token& token)
 {
     if (values.empty())
         errorAt(token, "missing argument in 'listen' directive");
@@ -153,7 +154,8 @@ void cfg::Parser::parseRoot(cfg::ADirectiveBlocks& directive,
  * @throws std::runtime_error on syntax errors or invalid arguments.
  **/
 void cfg::Parser::parseErrorPage(cfg::ADirectiveBlocks& directive,
-    const std::vector<std::string>& values, const Token& token)
+    const std::vector<std::string>& values,
+	const Token& token)
 {
     if (values.size() < 2)
         errorAt(token, "missing URI in 'error_page' directive");
@@ -182,5 +184,73 @@ void cfg::Parser::parseErrorPage(cfg::ADirectiveBlocks& directive,
             errorAt(token, e.what());
         }
     }
+}
+
+void cfg::Parser::parseAutoIndex(cfg::ADirectiveBlocks& directive,
+	const std::vector<std::string>& values,
+	const Token& token)
+{
+    if (values.size() != 1)
+        errorAt(token, "invalid number of arguments in 'auto_index' directive");
+
+    const std::string& val = values[0];
+    if (val != "on" && val != "off")
+        errorAt(token, "invalid value for 'auto_index' directive (expected 'on' or 'off')");
+
+    directive.setAutoIndex(val == "on");
+}
+
+static size_t convertToBit(char c)
+{
+	if (c == 'K' || c == 'k')
+        return (1024);
+    else if (c == 'M' || c == 'm')
+        return (1024 * 1024);
+    else if (c == 'G' || c == 'g')
+	{
+    	return (1024 * 1024 * 1024);
+	}
+
+	return (0);
+}
+
+void cfg::Parser::parseCMBS(cfg::Server& srv,
+    const std::vector<std::string>& values,
+    const Token& token)
+{
+    if (values.size() != 1)
+        errorAt(token, "invalid number of arguments in 'client_max_body_size' directive");
+
+    const std::string& val = values[0];
+    if (val.empty())
+        errorAt(token, "missing value in 'client_max_body_size' directive");
+
+    size_t multiplier = 1;
+    std::string numberPart = val;
+    char lastChar = val[val.size() - 1];
+
+    // --- Handle suffixes ---
+    if (!std::isdigit(lastChar))
+    {
+        multiplier = convertToBit(lastChar);
+		if (multiplier == 0)
+			errorAt(token, "invalid size unit '" + std::string(1, lastChar)
+                           + "' in 'client_max_body_size' directive");
+        numberPart = val.substr(0, val.size() - 1);
+    }
+
+    size_t size;
+    try {
+        size = static_cast<size_t>(ft_stoi(numberPart)) * multiplier;
+    }
+    catch (const std::exception&) {
+        errorAt(token, "invalid numeric value '" + numberPart
+                       + "' in 'client_max_body_size' directive");
+    }
+
+    if (size == 0)
+        errorAt(token, "client_max_body_size must be greater than 0");
+
+    srv.setClientMaxBodySize(size);
 }
 

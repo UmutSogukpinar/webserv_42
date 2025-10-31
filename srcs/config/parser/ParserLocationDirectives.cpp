@@ -18,20 +18,6 @@ void cfg::Parser::parseAcceptedMethods(cfg::Location& loc,
     }
 }
 
-void cfg::Parser::parseAutoIndex(cfg::Location& loc,
-	const std::vector<std::string>& values,
-	const Token& token)
-{
-    if (values.size() != 1)
-        errorAt(token, "invalid number of arguments in 'auto_index' directive");
-
-    const std::string& val = values[0];
-    if (val != "on" && val != "off")
-        errorAt(token, "invalid value for 'auto_index' directive (expected 'on' or 'off')");
-
-    loc.setAutoindex(val == "on");
-}
-
 void cfg::Parser::parseUploadEnable(cfg::Location& loc,
 	const std::vector<std::string>& values,
 	const Token& token)
@@ -74,23 +60,23 @@ void cfg::Parser::parseCgi(cfg::Location& loc,
 	const Token& token)
 {
     if (values.size() != 1)
-        errorSimple("invalid number of arguments in '" + key + "' directive");
+        errorAt(token, "invalid number of arguments in '" + key + "' directive");
 
     const std::string& val = values[0];
 
     if (val.empty())
-        errorSimple("missing argument in '" + key + "' directive");
+        errorAt(token, "missing argument in '" + key + "' directive");
 
     if (key == KYWD_CGI_PASS)
     {
         if (access(val.c_str(), X_OK) != 0)
-            errorSimple("invalid or non-executable path in 'cgi_pass' directive");
+            errorAt(token, "invalid or non-executable path in 'cgi_pass' directive");
         loc.setCgiPass(val);
     }
     else // KYWD_CGI_SCRIPT
     {
         if (val[0] != '.')
-            errorSimple("invalid cgi script extension in 'cgi' directive (must start with '.')");
+            errorAt(token, "invalid cgi script extension in 'cgi' directive (must start with '.')");
         loc.setCgiScript(val);
     }
 }

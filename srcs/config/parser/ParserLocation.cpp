@@ -5,20 +5,21 @@
 #include "../../includes/cfg/directives/Location.hpp"
 #include <stdexcept>
 #include "utils.hpp"
+#include "iostream" // ! debug
 
 // =====================================
 // ========== Location Parsing ==========
 // =====================================
 
-void cfg::Parser::parseLocationBlock(cfg::Server& srv)
+void cfg::Parser::parseLocationBlock(cfg::Server& srv,
+	std::vector<std::string> values)
 {
-    consume(TOKEN_STRING, "\"location\"");
+    if (values.size() != 1)
+        errorAt(current(),
+		"invalid number of arguments in 'location' directive");
 
-    if (current().getType() != TOKEN_STRING)
-        errorAt(current(), "expected path after 'location'");
+    const std::string& path = values[0];
 
-    std::string path = current().getValue();
-    ++pos_; // consume path
     consume(TOKEN_LBRACE, "'{' after location path");
 
     cfg::Location loc(path);
@@ -26,7 +27,8 @@ void cfg::Parser::parseLocationBlock(cfg::Server& srv)
     while (current().getType() != TOKEN_RBRACE)
     {
         if (current().getType() == TOKEN_EOF)
-            errorAt(current(), "unexpected end of file, expecting '}'");
+            errorAt(current(),
+			"unexpected end of file, expecting '}'");
 
         if (current().getType() == TOKEN_COMMENT)
         {
@@ -35,7 +37,8 @@ void cfg::Parser::parseLocationBlock(cfg::Server& srv)
         }
 
         if (current().getType() != TOKEN_STRING)
-            errorAt(current(), "expected directive name inside 'location' block");
+            errorAt(current(),
+			"expected directive name inside 'location' block");
 
         parseLocationDirective(loc);
     }

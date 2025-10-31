@@ -15,20 +15,22 @@ class Tokenizer;
 
 // ===== Directive keywords =====
 
-# define KYWD_SERVER         "server"
-# define KYWD_LISTEN         "listen"
-# define KYWD_SERVER_NAME    "server_name"
-# define KYWD_ROOT           "root"
-# define KYWD_INDEX          "index"
-# define KYWD_ERROR_PAGE     "error_page"
+# define KYWD_SERVER		"server"
+# define KYWD_LISTEN		"listen"
+# define KYWD_SERVER_NAME	"server_name"
+# define KYWD_ROOT			"root"
+# define KYWD_INDEX			"index"
+# define KYWD_CMBS			"client_max_body_size"
+# define KYWD_ERROR_PAGE	"error_page"
+# define KYWD_LOCATION		"location"
 
 // ===== Directive keywords for Location =====
 
 # define KYWD_CGI_PASS          "cgi_pass"
 # define KYWD_CGI_SCRIPT        "cgi_script"
 # define KYWD_UPLOAD_PATH       "upload_path"
-# define KYWD_ACCEPTED_METHODS  "accepted_methods"
-# define KYWD_AUTO_INDEX        "auto_index"
+# define KYWD_ACCEPTED_METHODS  "allowed_methods"
+# define KYWD_AUTO_INDEX        "autoindex"
 # define KYWD_UPLOAD_ENABLE     "upload_enable"
 # define KYWD_RETURN            "return"
 
@@ -62,7 +64,7 @@ namespace cfg
             void parse();
             void parseServerBlock();
             void parseServerDirective(cfg::Server& srv);
-            void parseLocationBlock(cfg::Server& srv);
+            void parseLocationBlock(cfg::Server& srv, std::vector<std::string> values);
             void parseLocationDirective(cfg::Location& loc);
 
             // ===== Directive handlers =====
@@ -71,6 +73,9 @@ namespace cfg
                 const std::vector<std::string>& values,
                 const Token& token);
             void parseServerName(cfg::Server& srv,
+                const std::vector<std::string>& values,
+                const Token& token);
+			void parseCMBS(cfg::Server& srv,
                 const std::vector<std::string>& values,
                 const Token& token);
             void parseIndexes(cfg::ADirectiveBlocks& directive,
@@ -82,6 +87,9 @@ namespace cfg
             void parseErrorPage(cfg::ADirectiveBlocks& directive,
                 const std::vector<std::string>& values,
                 const Token& token);
+			void parseAutoIndex(cfg::ADirectiveBlocks& directive,
+                const std::vector<std::string>& values,
+				const Token& token);
 
             // ===== Directive handlers for Location =====
 
@@ -92,9 +100,7 @@ namespace cfg
             void parseAcceptedMethods(cfg::Location& loc,
                 const std::vector<std::string>& values,
 				const Token &token);
-            void parseAutoIndex(cfg::Location& loc,
-                const std::vector<std::string>& values,
-				const Token& token);
+
             void parseUploadEnable(cfg::Location& loc,
                 const std::vector<std::string>& values,
 				const Token& token);

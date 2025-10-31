@@ -46,7 +46,6 @@ namespace cfg
             const std::string& getCgiPass() const;
             const std::string& getCgiScript() const;
 			int getRedirectCode() const;
-            bool isAutoindex() const;
             bool hasRedirect() const;
             bool isUploadEnabled() const;
 
@@ -59,7 +58,6 @@ namespace cfg
             void setRedirectUrl(const std::string& redirectUrl);
             void setHasRedirect(bool hasRedirect);
 			void setRedirectCode(int code);
-            void setAutoindex(bool autoindex);
             void setUploadEnabled(bool enabled);
 
             // ======= Adders =======

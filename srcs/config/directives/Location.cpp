@@ -9,16 +9,16 @@ extern std::ofstream g_accessLog;
 // ================== Constructors & Destructor ==================
 
 cfg::Location::Location()
-    : autoindex_(false),
-      uploadEnabled_(false),
-      hasRedirect_(false)
+	: hasRedirect_(false),
+	autoindex_(false),
+	uploadEnabled_(false)
 {}
 
 cfg::Location::Location(const std::string& path)
     : path_(path),
-      autoindex_(false),
-      uploadEnabled_(false),
-      hasRedirect_(false)
+	hasRedirect_(false),
+	autoindex_(false),
+    uploadEnabled_(false)
 {}
 
 cfg::Location::~Location() {}
@@ -61,11 +61,6 @@ int cfg::Location::getRedirectCode() const
 	return (redirectCode_);
 }
 
-bool cfg::Location::isAutoindex() const
-{
-    return (autoindex_);
-}
-
 bool cfg::Location::hasRedirect() const
 {
     return (hasRedirect_);
@@ -106,11 +101,6 @@ void cfg::Location::setRedirectUrl(const std::string& redirectUrl)
 void cfg::Location::setHasRedirect(bool hasRedirect)
 {
     hasRedirect_ = hasRedirect;
-}
-
-void cfg::Location::setAutoindex(bool autoindex)
-{
-    autoindex_ = autoindex;
 }
 
 void cfg::Location::setUploadEnabled(bool enabled)

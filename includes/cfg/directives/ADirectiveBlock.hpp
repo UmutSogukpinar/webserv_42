@@ -19,6 +19,7 @@ namespace cfg
             std::vector<std::string> indexes_;
             std::map<uint16_t, std::string> errorPages_;
             std::string root_;
+			bool autoIndex_;
 
 
         public:
@@ -33,11 +34,13 @@ namespace cfg
             const std::vector<std::string>& getIndexes() const;
             const std::map<uint16_t, std::string>& getErrorPages() const;
             const std::string& getRoot() const;
+			bool isAutoIndex() const;
 
             // ===== Setters =====
 
             void setIndexes(const std::vector<std::string>& files);
             void setRoot(const std::string& root);
+			void setAutoIndex(bool autoIndex);
 
             // ===== Adders =====
 

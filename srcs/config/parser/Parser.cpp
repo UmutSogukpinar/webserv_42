@@ -3,8 +3,10 @@
 #include "../../includes/cfg/Config.hpp"
 #include "../../includes/cfg/directives/Server.hpp"
 #include <stdexcept>
-#include <cstdlib> // std::atoi
 #include "utils.hpp"
+#include "iostream" // ! debug
+#include "stdio.h" // ! debug
+
 // ===== Constructors & Destructor =====
 
 cfg::Parser::Parser(const Tokenizer& tokenizer)
@@ -127,7 +129,11 @@ void cfg::Parser::parseServerDirective(cfg::Server& srv)
             errorAt(current(), "unexpected end of file while parsing directive");
 
         if (current().getType() == TOKEN_LBRACE)
+		{
+			if (key == "location")
+				break ;
             errorAt(current(), "unexpected '{' inside directive (missing ';'?)");
+		}
 
         if (current().getType() == TOKEN_RBRACE)
             errorAt(current(), "missing ';' before '}'");
@@ -140,7 +146,8 @@ void cfg::Parser::parseServerDirective(cfg::Server& srv)
         ++pos_;
     }
     
-    consume(TOKEN_SEMICOLON, "';' to terminate directive");
+	if (key != "location")
+    	consume(TOKEN_SEMICOLON, "';' to terminate directive");
 
     // ===== Dispatch by directive name =====
     if (key == KYWD_LISTEN)
@@ -153,8 +160,12 @@ void cfg::Parser::parseServerDirective(cfg::Server& srv)
         srv.setIndexes(values);
     else if (key == KYWD_ERROR_PAGE)
         parseErrorPage(srv, values, token);
-    else if (key == "location")
-        errorAt(current(), "location directive not yet implemented");
+	else if (key == KYWD_AUTO_INDEX)
+        parseAutoIndex(srv, values, token);
+    else if (key == KYWD_LOCATION)
+        parseLocationBlock(srv, values);
+	else if (key == KYWD_CMBS)
+		parseCMBS(srv, values, token);
     else
     {
         errorAt(current(),

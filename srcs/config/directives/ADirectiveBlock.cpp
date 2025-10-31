@@ -19,6 +19,11 @@ const std::string& cfg::ADirectiveBlocks::getRoot() const
     return (root_);
 }
 
+bool cfg::ADirectiveBlocks::isAutoIndex() const
+{
+	return (autoIndex_);
+}
+
 // ===== Setters =====
 
 /**
@@ -91,6 +96,11 @@ void cfg::ADirectiveBlocks::setRoot(const std::string& root)
     }
 
     root_ = root;
+}
+
+void cfg::ADirectiveBlocks::setAutoIndex(bool autoIndex)
+{
+	autoIndex_ = autoIndex;
 }
 
 // ===== Adders =====

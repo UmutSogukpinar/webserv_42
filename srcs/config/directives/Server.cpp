@@ -119,6 +119,7 @@ void cfg::Server::debugPrint() const
 {
     g_accessLog << "Server {\n";
 
+    // ---- listen ----
     g_accessLog << "  listen: ";
     for (std::vector<std::pair<std::string, uint16_t> >::const_iterator it = listen_.begin();
          it != listen_.end(); ++it)
@@ -127,6 +128,7 @@ void cfg::Server::debugPrint() const
     }
     g_accessLog << "\n";
 
+    // ---- server_name ----
     g_accessLog << "  server_name: ";
     for (std::vector<std::string>::const_iterator it = serverNames_.begin();
          it != serverNames_.end(); ++it)
@@ -135,8 +137,10 @@ void cfg::Server::debugPrint() const
     }
     g_accessLog << "\n";
 
+    // ---- root ----
     g_accessLog << "  root: " << root_ << "\n";
 
+    // ---- index ----
     g_accessLog << "  index: ";
     for (std::vector<std::string>::const_iterator it = indexes_.begin();
          it != indexes_.end(); ++it)
@@ -145,6 +149,7 @@ void cfg::Server::debugPrint() const
     }
     g_accessLog << "\n";
 
+    // ---- error_pages ----
     g_accessLog << "  error_pages: ";
     for (std::map<uint16_t, std::string>::const_iterator it = errorPages_.begin();
          it != errorPages_.end(); ++it)
@@ -153,5 +158,64 @@ void cfg::Server::debugPrint() const
     }
     g_accessLog << "\n";
 
-    g_accessLog << "}\n";
+    // ---- client_max_body_size ----
+    g_accessLog << "  client_max_body_size: " << clientMaxBodySize_ << "\n";
+
+    // ---- autoindex ----
+    g_accessLog << "  autoindex: " << (autoIndex_ ? "on" : "off") << "\n";
+
+    // ---- locations ----
+    for (std::vector<cfg::Location>::const_iterator it = locations_.begin();
+         it != locations_.end(); ++it)
+    {
+        const cfg::Location& loc = *it;
+        g_accessLog << "  Location " << loc.getPath() << " {\n";
+
+        g_accessLog << "    root: " << loc.getRoot() << "\n";
+        g_accessLog << "    index: ";
+        for (std::vector<std::string>::const_iterator i = loc.getIndexes().begin();
+             i != loc.getIndexes().end(); ++i)
+        {
+            g_accessLog << *i << " ";
+        }
+        g_accessLog << "\n";
+
+        g_accessLog << "    autoindex: " << (loc.isAutoIndex() ? "on" : "off") << "\n";
+
+        g_accessLog << "    accepted_methods: ";
+        for (std::vector<std::string>::const_iterator i = loc.getAcceptedMethods().begin();
+             i != loc.getAcceptedMethods().end(); ++i)
+        {
+            g_accessLog << *i << " ";
+        }
+        g_accessLog << "\n";
+
+        g_accessLog << "    cgi_script: " << loc.getCgiScript() << "\n";
+        g_accessLog << "    cgi_pass: " << loc.getCgiPass() << "\n";
+        g_accessLog << "    upload_path: " << loc.getUploadPath() << "\n";
+        g_accessLog << "    upload_enabled: " << (loc.isUploadEnabled() ? "true" : "false") << "\n";
+
+        if (loc.hasRedirect())
+        {
+            g_accessLog << "    redirect: "
+                        << loc.getRedirectCode() << " -> "
+                        << loc.getRedirectUrl() << "\n";
+        }
+
+        // Error pages (location-level)
+        if (!loc.getErrorPages().empty())
+        {
+            g_accessLog << "    error_pages: ";
+            for (std::map<uint16_t, std::string>::const_iterator ep = loc.getErrorPages().begin();
+                 ep != loc.getErrorPages().end(); ++ep)
+            {
+                g_accessLog << ep->first << " -> " << ep->second << " ";
+            }
+            g_accessLog << "\n";
+        }
+
+        g_accessLog << "  }\n"; // end of Location
+    }
+
+    g_accessLog << "}\n"; // end of Server
 }

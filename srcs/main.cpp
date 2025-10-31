@@ -14,11 +14,10 @@
 
 // Log file paths
 const char *const ACCESS_LOG_PATH = "logs/access.log";
-const char *const ERROR_LOG_PATH = "logs/error.log";
 
 // Log stream declarations
+
 std::ofstream g_accessLog;
-std::ofstream g_errorLog;
 
 // ========= Functions =========
 
@@ -75,7 +74,7 @@ cfg::Config parseConfig(const std::string& source, const std::string& filename)
         if (lexer)
             delete lexer;
 
-        // Rethrow same exception
+        // Rethrow
         throw ;
     }
 }
@@ -96,9 +95,8 @@ int main(int argc, char **argv)
 {
     // Open log files with truncate mode (clear previous content)
     g_accessLog.open(ACCESS_LOG_PATH, std::ios::out | std::ios::trunc);
-    g_errorLog.open(ERROR_LOG_PATH, std::ios::out | std::ios::trunc);
 
-    if (!g_accessLog.is_open() || !g_errorLog.is_open())
+    if (!g_accessLog.is_open())
     {
         std::cerr << "Failed to open log files" << std::endl;
         return (EXIT_FAILURE);
@@ -127,12 +125,15 @@ int main(int argc, char **argv)
     }
     catch (const std::exception &e)
     {
-        g_errorLog << RED << ERROR << RESET << SPACE
+        std::cerr << RED << ERROR << RESET << SPACE
 					<< e.what() << std::endl;
+
+		g_accessLog.close();
+
+		return (EXIT_FAILURE);
     }
 
-    // Close log files
     g_accessLog.close();
-    g_errorLog.close();
+
     return (EXIT_SUCCESS);
 }
