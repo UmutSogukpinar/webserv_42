@@ -2,7 +2,8 @@
 #include <fstream>
 #include "Config.hpp"
 
-// ======= Extern global logs =======
+// ======= Extern global log(s) =======
+
 extern std::ofstream g_accessLog;
 
 // ================== Constructors & Destructor ==================

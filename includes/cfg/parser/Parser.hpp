@@ -115,7 +115,6 @@ namespace cfg
 
             const Token& current() const;
             const Token& peek(size_t offset) const;
-            bool match(TokenType type);
             void consume(TokenType type, const std::string& what);
             void consumeSemicolon(const std::string& directive);
             void skipTrivials();

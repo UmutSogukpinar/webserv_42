@@ -48,6 +48,16 @@ std::string loadFile(const std::string &path)
     return (buffer.str());
 }
 
+/**
+ * @brief Parse the configuration from a source string.
+ *
+ * @param source (const std::string&): The configuration source string.
+ * @param filename (const std::string&): The name of the configuration file (for error reporting).
+ *
+ * @throws std::runtime_error on parsing errors.
+ *
+ * @return (cfg::Config): The parsed configuration object.
+ **/
 cfg::Config parseConfig(const std::string& source, const std::string& filename)
 {
     cfg::Config config;

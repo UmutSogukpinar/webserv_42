@@ -186,6 +186,19 @@ void cfg::Parser::parseErrorPage(cfg::ADirectiveBlocks& directive,
     }
 }
 
+/**
+ * @brief Parse the 'auto_index' directive.
+ * 
+ * @details
+ * - Expects a single argument: "on" or "off".
+ * - Sets the autoindex flag for the server.
+ * 
+ * @param srv (cfg::Server&): The server object to configure.
+ * @param values (const std::vector<std::string>&): The directive arguments.
+ * @param token (const Token&): The token where the directive starts (for error reporting).
+ * 
+ * @throws std::runtime_error on syntax errors or invalid arguments.
+ **/
 void cfg::Parser::parseAutoIndex(cfg::ADirectiveBlocks& directive,
 	const std::vector<std::string>& values,
 	const Token& token)

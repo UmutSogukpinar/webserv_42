@@ -4,6 +4,17 @@
 #include "../../includes/cfg/parser/Parser.hpp"
 #include "utils.hpp"
 
+// ================================================
+// ========== Location Directive Parsing ==========
+// ================================================ 
+
+/**
+ * @brief Parse a directive inside a location block.
+ * 
+ * @param loc (cfg::Location&): The location object to modify.
+ * 
+ * @throws std::runtime_error on syntax errors or unknown directives.
+ */
 void cfg::Parser::parseAcceptedMethods(cfg::Location& loc, 
 	const std::vector<std::string>& values,
 	const Token& token)
@@ -18,6 +29,15 @@ void cfg::Parser::parseAcceptedMethods(cfg::Location& loc,
     }
 }
 
+/**
+ * @brief Parse the 'upload' directive inside a location block.
+ * 
+ * @param loc (cfg::Location&): The location object to modify.
+ * @param values (const std::vector<std::string>&): The values of the directive.
+ * @param token (const Token&): The token representing the directive for error reporting.
+ * 
+ * @throws std::runtime_error on syntax errors or invalid values.
+ */
 void cfg::Parser::parseUploadEnable(cfg::Location& loc,
 	const std::vector<std::string>& values,
 	const Token& token)
@@ -36,6 +56,15 @@ void cfg::Parser::parseUploadEnable(cfg::Location& loc,
 			"' in 'upload' directive (expected 'on' or 'off')");
 }
 
+/**
+ * @brief Parse the 'upload_path' directive inside a location block.
+ * 
+ * @param loc (cfg::Location&): The location object to modify.
+ * @param values (const std::vector<std::string>&): The values of the directive.
+ * @param token (const Token&): The token representing the directive for error reporting.
+ * 
+ * @throws std::runtime_error on syntax errors or invalid paths.
+ */
 void cfg::Parser::parseUploadPath(cfg::Location& loc,
 	const std::vector<std::string>& values,
 	const Token& token)
@@ -54,6 +83,16 @@ void cfg::Parser::parseUploadPath(cfg::Location& loc,
     loc.setUploadPath(path);
 }
 
+/**
+ * @brief Parse CGI-related directives inside a location block.
+ * 
+ * @param loc (cfg::Location&): The location object to modify.
+ * @param values (const std::vector<std::string>&): The values of the directive.
+ * @param key (const std::string&): The directive key ('cgi_pass' or 'cgi_script').
+ * @param token (const Token&): The token representing the directive for error reporting.
+ * 
+ * @throws std::runtime_error on syntax errors or invalid values.
+ */
 void cfg::Parser::parseCgi(cfg::Location& loc,
     const std::vector<std::string>& values,
 	const std::string& key,
@@ -81,6 +120,15 @@ void cfg::Parser::parseCgi(cfg::Location& loc,
     }
 }
 
+/**
+ * @brief Parse the 'return' directive inside a location block.
+ * 
+ * @param loc (cfg::Location&): The location object to modify.
+ * @param values (const std::vector<std::string>&): The values of the directive.
+ * @param token (const Token&): The token representing the directive for error reporting.
+ * 
+ * @throws std::runtime_error on syntax errors or invalid values.
+ */
 void cfg::Parser::parseRedirect(cfg::Location& loc,
     const std::vector<std::string>& values,
 	const Token& token)

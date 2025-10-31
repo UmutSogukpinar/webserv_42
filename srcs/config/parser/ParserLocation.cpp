@@ -11,6 +11,14 @@
 // ========== Location Parsing ==========
 // =====================================
 
+/**
+ * @brief Parse a location block and add it to the given server.
+ * 
+ * @param srv (cfg::Server&): The server to which the location will be added.
+ * @param values (std::vector<std::string>): The values following the 'location' keyword.
+ * 
+ * @throws std::runtime_error on syntax errors or invalid directives.
+ */
 void cfg::Parser::parseLocationBlock(cfg::Server& srv,
 	std::vector<std::string> values)
 {
@@ -47,6 +55,13 @@ void cfg::Parser::parseLocationBlock(cfg::Server& srv,
     srv.addLocation(loc);
 }
 
+/**
+ * @brief Parse a directive inside a location block.
+ * 
+ * @param loc (cfg::Location&): The location object to modify.
+ * 
+ * @throws std::runtime_error on syntax errors or unknown directives.
+ */
 void cfg::Parser::parseLocationDirective(cfg::Location& loc)
 {
     const Token& token = current();
