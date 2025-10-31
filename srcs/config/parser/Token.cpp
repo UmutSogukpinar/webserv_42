@@ -1,16 +1,20 @@
-#include "Token.hpp"
+// ===== Standard includes =====
+#include <sstream>
+
+// ===== Custom includes =====
+#include "cfg/parser/Token.hpp"
 
 // ========= Constructors & Destructor =========
 
-Token::Token() : type_(TOKEN_EOF), value_(""), line_(0), column_(0) {}
+Token::Token() : value_(""), line_(0), column_(0), type_(TOKEN_EOF) {}
 
-Token::Token(TokenType type_, const std::string& value_, int line, int column)
-    : type_(type_), value_(value_),
-        line_(line), column_(column) {}
+Token::Token(TokenType type, const std::string& value, int line, int column)
+    : value_(value), line_(line), column_(column), type_(type) {}
 
 Token::Token(const Token& other)
-    : type_(other.type_), value_(other.value_),
-        line_(other.line_), column_(other.column_) {}
+    : value_(other.value_), line_(other.line_),
+        column_(other.column_), type_(other.type_) {}
+
 
 Token::~Token() {}
 
@@ -19,10 +23,10 @@ Token& Token::operator=(const Token& other)
 {
     if (this != &other)
     {
-        type_ = other.type_;
-        value_ = other.value_;
-        line_ = other.line_;
+        value_  = other.value_;
+        line_   = other.line_;
         column_ = other.column_;
+        type_   = other.type_;
     }
 
     return (*this);
@@ -57,12 +61,6 @@ std::string Token::toString() const
     std::string typeStr;
     switch (type_)
     {
-        case TOKEN_IDENTIFIER:
-            typeStr = "IDENTIFIER";
-            break;
-        case TOKEN_NUMBER:
-            typeStr = "NUMBER";
-            break;
         case TOKEN_STRING:
             typeStr = "STRING";
             break;
@@ -86,9 +84,13 @@ std::string Token::toString() const
             break;
     }
 
-    return ("[Token] Type: " + typeStr + ", Value: \"" + value_ +
-            "\", Line: " + std::to_string(line_) +
-            ", Column: " + std::to_string(column_));
+    std::ostringstream oss;
+    oss << "[Token] Type: " << typeStr
+    << ", Value: \"" << value_ << "\""
+    << ", Line: " << line_
+    << ", Column: " << column_;
+    
+    return (oss.str());
 }
 
 // Comparison operator for testing

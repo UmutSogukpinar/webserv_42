@@ -16,11 +16,25 @@ SRC_DIR		:=	srcs
 OBJ_DIR		:=	obj
 
 # Subdirectories
-SRV_DIR		:=	server
+CFG_DIR		:=	config
+UTILS_DIR	:=	utils
 
 # Source and object files
-SRC_FILES	:=	main.cpp					\
-				$(SRV_DIR)/Server.cpp		\
+SRC_FILES	:=	main.cpp										\
+				$(CFG_DIR)/parser/Token.cpp						\
+				$(CFG_DIR)/parser/Tokenizer.cpp					\
+				$(CFG_DIR)/parser/Parser.cpp					\
+				$(CFG_DIR)/parser/ParserUtils.cpp				\
+				$(CFG_DIR)/parser/ParserLocation.cpp			\
+				$(CFG_DIR)/parser/ParserCommonDirectives.cpp	\
+				$(CFG_DIR)/parser/ParserServerDirectives.cpp	\
+				$(CFG_DIR)/parser/ParserLocationDirectives.cpp	\
+				$(CFG_DIR)/directives/ADirectiveBlock.cpp		\
+				$(CFG_DIR)/directives/Server.cpp				\
+				$(CFG_DIR)/directives/Location.cpp				\
+				$(CFG_DIR)/Config.cpp							\
+				$(UTILS_DIR)/quote.cpp							\
+				$(UTILS_DIR)/sto.cpp
 
 OBJ_FILES	=	$(SRC_FILES:.cpp=.o)
 OBJS 		:=	$(addprefix $(OBJ_DIR)/,$(OBJ_FILES))

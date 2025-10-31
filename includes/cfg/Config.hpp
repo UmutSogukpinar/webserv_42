@@ -2,31 +2,36 @@
 # define CONFIG_HPP
 
 # include "vector"
-# include "../includes/cfg/Server.hpp"
+# include "cfg/directives/Server.hpp"
 
-class Config
+namespace cfg
 {
-    private:
+    class Config
+    {
+        private:
 
-        std::vector<cfg::Server> servers_;
+            std::vector<cfg::Server> servers_;
 
-    public:
+        public:
 
-        // ========= Constructors & Destructor =========
+            // ========= Constructors & Destructor =========
 
-        Config();
-        ~Config();
+            Config();
+            ~Config();
 
+            // ============= Getters =============
 
-        // ============= Getters =============
+            const std::vector<cfg::Server>& getServers() const;
 
-        const std::vector<cfg::Server>& getServers() const;
+            // ============= Methods =============
 
+            void addServer(const cfg::Server& server);
 
-        // ============= Methods =============
+            // ============= Debug =============
+            void debugPrint() const;
+    };
+}
 
-        void addServer(const cfg::Server& server);
-};
 
 
 #endif

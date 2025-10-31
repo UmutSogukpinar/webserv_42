@@ -2,13 +2,12 @@
 # define TOKEN_HPP
 
 // ===== Standard includes =====
+
 # include "string"
 
 enum TokenType
 {
-    TOKEN_IDENTIFIER,   // server, listen, location, root, index, error_page...
-    TOKEN_NUMBER,       // 80, 443, 404, 500...
-    TOKEN_STRING,       // ./public, index.html
+    TOKEN_STRING,       // "string" literals
     TOKEN_LBRACE,       // {
     TOKEN_RBRACE,       // }
     TOKEN_SEMICOLON,    // ;
