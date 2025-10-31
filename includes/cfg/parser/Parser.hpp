@@ -76,7 +76,8 @@ namespace cfg
                 const std::vector<std::string>& values,
                 const Token& token);
             void parseErrorPage(cfg::Server& srv,
-                const std::vector<std::string>& values);
+                const std::vector<std::string>& values,
+                const Token& token);
 
             // ===== Directive handlers for Location =====
 

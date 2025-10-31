@@ -138,15 +138,49 @@ void cfg::Parser::parseRoot(cfg::Server& srv,
     }
 }
 
+/**
+ * @brief Parse the 'error_page' directive.
+ * 
+ * @details
+ * - Expects one or more status codes followed by a URI/path.
+ * - Validates each status code.
+ * - Maps each status code to the specified URI/path in the server.
+ * 
+ * @param srv (cfg::Server&): The server object to configure.
+ * @param values (const std::vector<std::string>&): The directive arguments.
+ * @param token (const Token&): The token where the directive starts (for error reporting).
+ * 
+ * @throws std::runtime_error on syntax errors or invalid arguments.
+ **/
 void cfg::Parser::parseErrorPage(cfg::Server& srv,
-    const std::vector<std::string>& values)
+    const std::vector<std::string>& values, const Token& token)
 {
-    if (values.size() != 2)
-        errorSimple("invalid number of arguments in 'error_page' directive");
+    if (values.size() < 2)
+        errorAt(token, "missing URI in 'error_page' directive");
 
-    int code = std::atoi(values[0].c_str());
-    if (code < 100 || code > 599)
-        errorSimple("invalid status code in 'error_page' directive");
+    // Last argument is always the URI/path
+    const std::string& path = values.back();
 
-    srv.addErrorPage(static_cast<unsigned short>(code), values[1]);
+    // All previous arguments are status codes
+    for (size_t i = 0; i < values.size() - 1; ++i)
+    {
+        int code;
+        try {
+            code = ft_stoi(values[i]);
+        }
+        catch (std::exception& e) {
+            errorAt(token, "invalid status code in 'error_page' directive");
+        }
+
+        if (code < 100 || code > 599)
+            errorAt(token, "invalid status code in 'error_page' directive");
+
+        try {
+            srv.addErrorPage(static_cast<uint16_t>(code), path);
+        }
+        catch (const std::exception& e) {
+            errorAt(token, e.what());
+        }
+    }
 }
+

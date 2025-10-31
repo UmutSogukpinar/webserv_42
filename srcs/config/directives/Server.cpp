@@ -198,11 +198,6 @@ void cfg::Server::addLocation(const cfg::Location& location)
     locations_.push_back(location);
 }
 
-void cfg::Server::addDirective(const std::string& key, const std::vector<std::string>& values)
-{
-    directives_[key] = values;
-}
-
 // =========================== Debug ===========================
 
 void cfg::Server::debugPrint() const
