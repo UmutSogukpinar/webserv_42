@@ -5,6 +5,8 @@ webserv
 *.log
 /logs
 
+.DS_Store
+
 # VSCode settings
 .vscode
 
