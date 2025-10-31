@@ -17,11 +17,13 @@ OBJ_DIR		:=	obj
 
 # Subdirectories
 SRV_DIR		:=	server
+RES_DIR		:=	response
 UTILS_DIR	:=	utils
 
 # Source and object files
 SRC_FILES	:=	main.cpp					\
 				$(SRV_DIR)/Server.cpp		\
+				$(RES_DIR)/Response.cpp		\
 				$(UTILS_DIR)/sto.cpp		\
 
 OBJ_FILES	=	$(SRC_FILES:.cpp=.o)

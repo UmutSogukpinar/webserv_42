@@ -1,41 +1,132 @@
 #include "Response.hpp"
 
-// TODO: Consider removing this, or adding it to Server.cpp
-using namespace http;
+// * ================== Constructor & Destructor ==================
 
-Response::Response() : statusCode_(200), body_(""), reasonPhrase_("OK") {} 
-
-Response::~Response() {}
-
-std::string Response::build() const
+// TODO: Implement more status codes IF needed
+/**
+ * @brief Constructor for the Response class.
+ * 
+ * Initializes default status code, reason phrase, and status map.
+ */
+http::Response::Response() : statusCode_(200), body_(""), reasonPhrase_("OK")
 {
-	// TODO: Build the status line
+	statusMap_[200] = "OK";
+	statusMap_[201] = "Created";
+	statusMap_[204] = "No Content";
+
+	statusMap_[301] = "Moved Permanently";
+	statusMap_[302] = "Found";
+	statusMap_[304] = "Not Modified";
+	statusMap_[307] = "Temporary Redirect";
+
+	statusMap_[400] = "Bad Request";
+	statusMap_[403] = "Forbidden";
+	statusMap_[404] = "Not Found";
+	statusMap_[405] = "Method Not Allowed";
+	statusMap_[411] = "Length Required";
+	statusMap_[413] = "Payload Too Large";
+	statusMap_[414] = "URI Too Long";
+	statusMap_[415] = "Unsupported Media Type";
+
+	statusMap_[500] = "Internal Server Error";
+	statusMap_[501] = "Not Implemented";
+	statusMap_[505] = "HTTP Version Not Supported";
 }
 
-void Response::setStatus(int statusCode)
+/**
+ * @brief Destructor for the Response class.
+ * 
+ * Cleans up resources used by the response.
+ */
+http::Response::~Response() {}
+
+// * ========================== Methods ==========================
+
+/**
+ * @brief Sets the HTTP status code and reason phrase for the response.
+ * 
+ * If the status code indicates an error (4xx or 5xx) and the body is empty,
+ * a default HTML error page is generated.
+ * 
+ * @param statusCode (int): The HTTP status code to set.
+ * 
+ * @return void
+ */
+void http::Response::setStatus(int statusCode)
 {
-	this->statusCode_ = statusCode;
+	// Set status code
+	statusCode_ = statusCode;
 
-	switch(statusCode)
+	// Set reason phrase based on status code (lookup in map)
+	std::map<int, std::string>::iterator it = statusMap_.find(statusCode);
+	if (it != statusMap_.end())
+		reasonPhrase_ = it->second;
+	else
+		reasonPhrase_ = "Unknown";
+
+	// Default HTML error page
+	if ((statusCode >= 400 && statusCode < 600) && body_.empty())
 	{
-		// TODO: Consider doing other error codes (what do I even do lol)
-		case 200: this->reasonPhrase_ = "OK"; break;
+		// Build the HTML error page
+		std::ostringstream oss;
+		oss << "<html><body><h1>" << statusCode_ << " " << reasonPhrase_ << "</h1></body></html>";
+		body_ = oss.str();
 
-		case 301: this->reasonPhrase_ = "Moved Permanently"; break;
-
-		case 400: this->reasonPhrase_ = "400 Bad Request"; break;
-
-		case 500: this->reasonPhrase_ = "500 Internal Server Error"; break;
+		// Set the headers
+		std::ostringstream len;
+		len << body_.size();
+		headers_["Content-Length"] = len.str();
+		headers_["Content-Type"] = "text/html";
 	}
 }
 
-void Response::setHeader(const std::string &key, const std::string &value)
+/**
+ * @brief Sets a header key-value pair for the response.
+ * 
+ * @param key (const std::string &): The header key.
+ * @param value (const std::string &): The header value.
+ * 
+ * @return void
+ */
+void http::Response::setHeader(const std::string &key, const std::string &value)
 {
-	this->headers_[key] = value;
+	headers_[key] = value;
 }
 
-void Response::setBody(const std::string &body)
+/**
+ * @brief Sets the body of the HTTP response.
+ * 
+ * @param body (const std::string &): The body content to set.
+ * 
+ * @return void
+ */
+void http::Response::setBody(const std::string &body)
 {
-	this->body_ = body;
-	this->headers_["Content-Length"] = std::to_string(body.size());
+	// Set the body
+	body_ = body;
+
+	// Update Content-Length header
+	std::ostringstream len;
+	len << body.size();
+	headers_["Content-Length"] = len.str();
+}
+
+/**
+ * @brief Builds the complete HTTP response string.
+ * 
+ * @return std::string: The complete HTTP response.
+ */
+std::string http::Response::build() const
+{
+	// Build the response string
+	std::ostringstream res;
+	res << "HTTP/1.1 " << statusCode_ << " " << reasonPhrase_ << "\r\n";
+
+	// Add headers
+	for (std::map<std::string, std::string>::const_iterator it = headers_.begin(); it != headers_.end(); ++it)
+		res << it->first << ": " << it->second << "\r\n";
+
+	res << "\r\n" << body_; // ? Blank line to separate headers from body
+
+	return (res.str());
 }

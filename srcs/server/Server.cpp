@@ -1,8 +1,9 @@
 // Local Includes
 #include "Server.hpp"
 #include "utils.hpp"
+#include "Response.hpp"
 
-// * ================== Constructors & Destructor ==================
+// * ================== Constructor	 & Destructor ==================
 
 /**
  * @brief Constructor for the Server class.
@@ -33,7 +34,7 @@ http::Server::~Server()
 	// TODO: Cleanup resources if needed
 }
 
-// * ========================== Helpers ==========================
+// * =========================== Methods ===========================
 
 // Simple signal flag for graceful stop (Ctrl+C)
 static volatile sig_atomic_t g_running = 1;
@@ -92,28 +93,32 @@ static void readClient(int cfd, std::string &request)
 	}
 }
 
-/**
- * @brief Sends a minimal HTTP response to a client.
- *
- * @param cfd (int): Client file descriptor.
- * @param body (const std::string &): Response body to send.
- *
- * @return void
- */
-static void sendResponse(int cfd, const std::string &body)
+// /**
+//  * @brief Sends a minimal HTTP response to a client.
+//  *
+//  * @param cfd (int): Client file descriptor.
+//  * @param body (const std::string &): Response body to send.
+//  *
+//  * @return void
+//  */
+// static void sendResponse(int cfd, const std::string &body)
+// {
+// 	std::ostringstream oss;
+// 	oss << "HTTP/1.1 200 OK\r\n"
+// 		<< "Content-Length: " << body.size() << "\r\n"
+// 		<< "Content-Type: text/plain; charset=utf-8\r\n"
+// 		<< "Connection: close\r\n\r\n"
+// 		<< body;
+
+// 	std::string resp = oss.str();
+// 	(void)send(cfd, resp.c_str(), resp.size(), 0);
+// }
+
+static void sendResponse(int cfd, http::Response &res)
 {
-	std::ostringstream oss;
-	oss << "HTTP/1.1 200 OK\r\n"
-		<< "Content-Length: " << body.size() << "\r\n"
-		<< "Content-Type: text/plain; charset=utf-8\r\n"
-		<< "Connection: close\r\n\r\n"
-		<< body;
-
-	std::string resp = oss.str();
-	(void)send(cfd, resp.c_str(), resp.size(), 0);
+    std::string resp = res.build();
+    (void)send(cfd, resp.c_str(), resp.size(), 0);
 }
-
-// * =========================== Methods ===========================
 
 /**
  * @brief Runs the server.
@@ -305,7 +310,12 @@ void http::Server::handleClients(fd_set &master, fd_set &readfds, std::vector<in
 			std::cout << YELLOW << DEBUG << RESET << SPACE
 					  << "Request (fd " << cfd << "):\n" << request << std::endl;
 
-		sendResponse(cfd, "Hello World\n");
+		http::Response res; // TODO: Parse the values from configFile_ later 
+		res.setStatus(505);
+		res.setHeader("Content-Type", "text/html");
+		res.setBody("<html><body><h1>Hello from Webserv</h1></body></html>");
+
+		sendResponse(cfd, res);
 
 		close(cfd);
 		FD_CLR(cfd, &master);
