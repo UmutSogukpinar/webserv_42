@@ -98,14 +98,14 @@ void cfg::Parser::parseServerName(cfg::Server& srv,
  * 
  * @throws std::runtime_error on syntax errors or invalid arguments.
  **/
-void cfg::Parser::parseIndexes(cfg::Server& srv,
+void cfg::Parser::parseIndexes(cfg::ADirectiveBlocks& directive,
     const std::vector<std::string>& values,
     const Token& token)
 {
     if (values.empty())
         errorAt(token, "missing argument in 'index' directive");
 
-    srv.setIndexes(values);
+    directive.setIndexes(values);
 }
 
 /**
@@ -121,7 +121,7 @@ void cfg::Parser::parseIndexes(cfg::Server& srv,
  * 
  * @throws std::runtime_error on syntax errors or invalid arguments.
  **/
-void cfg::Parser::parseRoot(cfg::Server& srv,
+void cfg::Parser::parseRoot(cfg::ADirectiveBlocks& directive,
     const std::vector<std::string>& values,
     const Token& token)
 {
@@ -131,7 +131,7 @@ void cfg::Parser::parseRoot(cfg::Server& srv,
         errorAt(token, "too many arguments in 'root' directive");
 
     try{
-        srv.setRoot(values[0]);
+        directive.setRoot(values[0]);
     }
     catch (const std::exception& e){
         errorAt(token, e.what());
@@ -152,7 +152,7 @@ void cfg::Parser::parseRoot(cfg::Server& srv,
  * 
  * @throws std::runtime_error on syntax errors or invalid arguments.
  **/
-void cfg::Parser::parseErrorPage(cfg::Server& srv,
+void cfg::Parser::parseErrorPage(cfg::ADirectiveBlocks& directive,
     const std::vector<std::string>& values, const Token& token)
 {
     if (values.size() < 2)
@@ -176,7 +176,7 @@ void cfg::Parser::parseErrorPage(cfg::Server& srv,
             errorAt(token, "invalid status code in 'error_page' directive");
 
         try {
-            srv.addErrorPage(static_cast<uint16_t>(code), path);
+            directive.addErrorPage(static_cast<uint16_t>(code), path);
         }
         catch (const std::exception& e) {
             errorAt(token, e.what());

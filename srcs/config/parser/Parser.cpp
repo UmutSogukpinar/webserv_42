@@ -1,7 +1,7 @@
 #include "../../includes/cfg/parser/Parser.hpp"
 #include "../../includes/cfg/parser/Tokenizer.hpp"
 #include "../../includes/cfg/Config.hpp"
-#include "../../includes/cfg/Server.hpp"
+#include "../../includes/cfg/directives/Server.hpp"
 #include <stdexcept>
 #include <cstdlib> // std::atoi
 #include "utils.hpp"
@@ -152,7 +152,7 @@ void cfg::Parser::parseServerDirective(cfg::Server& srv)
     else if (key == KYWD_INDEX)
         srv.setIndexes(values);
     else if (key == KYWD_ERROR_PAGE)
-        parseErrorPage(srv, values);
+        parseErrorPage(srv, values, token);
     else if (key == "location")
         errorAt(current(), "location directive not yet implemented");
     else

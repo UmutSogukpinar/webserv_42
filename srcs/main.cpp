@@ -127,7 +127,8 @@ int main(int argc, char **argv)
     }
     catch (const std::exception &e)
     {
-        g_errorLog << e.what() << std::endl;
+        g_errorLog << RED << ERROR << RESET << SPACE
+					<< e.what() << std::endl;
     }
 
     // Close log files

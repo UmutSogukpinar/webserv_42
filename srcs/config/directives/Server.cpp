@@ -1,7 +1,7 @@
 #include <iostream>
 #include <fstream>
-#include "Server.hpp"
-#include "Location.hpp"
+#include "../../includes/cfg/directives/Server.hpp"
+#include "../../includes/cfg/directives/Location.hpp"
 #include "utils.hpp"
 
 // ============ Extern global logs ===========
@@ -31,24 +31,9 @@ const std::vector<cfg::Location>& cfg::Server::getLocations() const
     return (locations_);
 }
 
-const std::string& cfg::Server::getRoot() const
-{
-    return (root_);
-}
-
-const std::vector<std::string>& cfg::Server::getIndexes() const
-{
-    return (indexes_);
-}
-
 std::size_t cfg::Server::getClientMaxBodySize() const
 {
     return (clientMaxBodySize_);
-}
-
-const std::map<uint16_t, std::string>& cfg::Server::getErrorPages() const
-{
-    return (errorPages_);
 }
 
 // ========================== Setters ===========================
@@ -97,71 +82,6 @@ void cfg::Server::setServerNames(const std::vector<std::string>& names)
     }
 }
 
-void cfg::Server::setRoot(const std::string& root)
-{
-    if (root.empty())
-        throw std::runtime_error("missing path in 'root' directive");
-
-    // Check for invalid characters
-    for (size_t i = 0; i < root.size(); ++i)
-    {
-        char c = root[i];
-        if (c == ' ' || c == '"' || c == '\'' || c == ';' || c == '{' || c == '}')
-        {
-            std::ostringstream oss;
-            oss << "invalid character '" << c << "' in 'root' directive";
-            throw std::runtime_error(oss.str());
-        }
-    }
-
-    root_ = root;
-}
-
-/**
- * @brief Set the index files for the server.
- * 
- * @param files (const std::vector<std::string>&): The list of index files.
- * 
- * @throws std::runtime_error on invalid index file names or duplicates.
- */
-void cfg::Server::setIndexes(const std::vector<std::string>& files)
-{
-    if (files.empty())
-        throw std::runtime_error("index directive requires at least one parameter");
-
-    for (std::vector<std::string>::const_iterator it = files.begin();
-         it != files.end(); ++it)
-    {
-        const std::string& file = *it;
-
-        // Empty check
-        if (file.empty())
-            throw std::runtime_error("empty value in 'index' directive");
-
-        // Invalid character check (space, quote, etc.)
-        for (size_t i = 0; i < file.size(); ++i)
-        {
-            char c = file[i];
-            if (c == ' ' || c == '"' || c == '\'' || c == ';' || c == '{' || c == '}')
-            {
-                std::ostringstream oss;
-                oss << "invalid character '" << c << "' in 'index' directive";
-                throw std::runtime_error(oss.str());
-            }
-        }
-
-        // Duplicate prevention
-        for (std::vector<std::string>::const_iterator dup = indexes_.begin();
-             dup != indexes_.end(); ++dup)
-        {
-            if (*dup == file)
-                throw std::runtime_error("duplicate entry '" + file + "' in 'index' directive");
-        }
-
-        indexes_.push_back(file);
-    }
-}
-
 void cfg::Server::setClientMaxBodySize(std::size_t size)
 {
     clientMaxBodySize_ = size;
@@ -186,11 +106,6 @@ void cfg::Server::addListen(const std::string& ip, uint16_t port)
             throw std::runtime_error("duplicate 'listen' directive for " + ip + ":" + toStr(port));
     }
     listen_.push_back(std::make_pair(ip, port));
-}
-
-void cfg::Server::addErrorPage(uint16_t code, const std::string& path)
-{
-    errorPages_[code] = path;
 }
 
 void cfg::Server::addLocation(const cfg::Location& location)

@@ -37,16 +37,20 @@ namespace cfg
     class Parser
     {
         private:
+
+            // ===== Attributes =====
+
             const Tokenizer&              tokenizer_;
             cfg::Config                   config_;
             const std::vector<Token>*     toks_;
             size_t                        pos_;
 
         public:
+
             // ===== Constructors & Destructor =====
+
             Parser(const Tokenizer& tokenizer);
             ~Parser();
-
 
             // ===== Getters =====
 
@@ -69,39 +73,40 @@ namespace cfg
             void parseServerName(cfg::Server& srv,
                 const std::vector<std::string>& values,
                 const Token& token);
-            void parseIndexes(cfg::Server& srv,
+            void parseIndexes(cfg::ADirectiveBlocks& directive,
                 const std::vector<std::string>& values,
                 const Token& token);
-            void parseRoot(cfg::Server& srv,
+            void parseRoot(cfg::ADirectiveBlocks& directive,
                 const std::vector<std::string>& values,
                 const Token& token);
-            void parseErrorPage(cfg::Server& srv,
+            void parseErrorPage(cfg::ADirectiveBlocks& directive,
                 const std::vector<std::string>& values,
                 const Token& token);
 
             // ===== Directive handlers for Location =====
 
-            void parseRoot(cfg::Location& loc,
-                const std::vector<std::string>& values);
             void parseCgi(cfg::Location& loc,
                 const std::vector<std::string>& values,
-                const std::string& key);
-            void parseUploadPath(cfg::Location& loc,
-                const std::vector<std::string>& values);
-            void parseErrorPage(cfg::Location& loc,
-                const std::vector<std::string>& values);
+                const std::string& key,
+				const Token& token);
             void parseAcceptedMethods(cfg::Location& loc,
-                const std::vector<std::string>& values);
+                const std::vector<std::string>& values,
+				const Token &token);
             void parseAutoIndex(cfg::Location& loc,
-                const std::vector<std::string>& values);
-            void parseIndex(cfg::Location& loc,
-                const std::vector<std::string>& values);
+                const std::vector<std::string>& values,
+				const Token& token);
             void parseUploadEnable(cfg::Location& loc,
-                const std::vector<std::string>& values);
+                const std::vector<std::string>& values,
+				const Token& token);
+            void parseUploadPath(cfg::Location& loc,
+                const std::vector<std::string>& values,
+				const Token& token);
             void parseRedirect(cfg::Location& loc,
-                const std::vector<std::string>& values);
+                const std::vector<std::string>& values,
+				const Token& token);
 
             // ===== Helpers =====
+
             const Token& current() const;
             const Token& peek(size_t offset) const;
             bool match(TokenType type);

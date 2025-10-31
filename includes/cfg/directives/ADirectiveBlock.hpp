@@ -1,7 +1,8 @@
 #ifndef A_DIRECTIVE_BLOCK_HPP
 # define A_DIRECTIVE_BLOCK_HPP
 
-// ===== Standard includes ===== 
+// ===== Standard includes =====
+
 # include <string>
 # include <vector>
 # include <map>
@@ -11,7 +12,7 @@ namespace cfg
 {
     class ADirectiveBlocks
     {
-        private:
+        protected:
 
             // ===== Attributes =====
 
