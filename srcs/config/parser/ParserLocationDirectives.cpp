@@ -1,7 +1,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "../../includes/cfg/parser/Parser.hpp"
+#include "cfg/parser/Parser.hpp"
 #include "utils.hpp"
 
 // ================================================

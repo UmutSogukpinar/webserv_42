@@ -26,6 +26,7 @@ SRC_FILES	:=	main.cpp										\
 				$(CFG_DIR)/parser/Parser.cpp					\
 				$(CFG_DIR)/parser/ParserUtils.cpp				\
 				$(CFG_DIR)/parser/ParserLocation.cpp			\
+				$(CFG_DIR)/parser/ParserCommonDirectives.cpp	\
 				$(CFG_DIR)/parser/ParserServerDirectives.cpp	\
 				$(CFG_DIR)/parser/ParserLocationDirectives.cpp	\
 				$(CFG_DIR)/directives/ADirectiveBlock.cpp		\

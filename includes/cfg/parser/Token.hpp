@@ -2,6 +2,7 @@
 # define TOKEN_HPP
 
 // ===== Standard includes =====
+
 # include "string"
 
 enum TokenType

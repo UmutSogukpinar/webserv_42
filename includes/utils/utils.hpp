@@ -2,32 +2,63 @@
 # define UTILS_HPP
 
 // ============= Includes ==============
+
 #include <sstream>
 #include <string>  
 
 // ============== Color codes for terminal output ==============
 
-# define RED     "\033[0;31m"
-# define GREEN   "\033[0;32m"
-# define BLUE    "\033[1;34m"
-# define YELLOW  "\033[1;33m"
-# define RESET   "\033[0m"
+# ifndef RED
+#  define RED     "\033[0;31m"
+# endif
+
+# ifndef GREEN
+#  define GREEN   "\033[0;32m"
+# endif
+
+# ifndef BLUE
+#  define BLUE    "\033[1;34m"
+# endif
+
+# ifndef YELLOW
+#  define YELLOW  "\033[1;33m"
+# endif
+
+# ifndef RESET
+#  define RESET   "\033[0m"
+# endif
 
 // ============== Log level definitions ==============
 
-# define INFO    "[INFO]"
-# define ERROR   "[ERROR]"
-# define WARNING "[WARNING]"
-# define DEBUG   "[DEBUG]"
-# define RUNNING "[RUNNING]"
-# define SHUTDOWN "[SHUTDOWN]"
+# ifndef INFO
+#  define INFO    "[INFO]"
+# endif
+
+# ifndef ERROR
+#  define ERROR   "[ERROR]"
+# endif
+
+# ifndef WARNING
+#  define WARNING "[WARNING]"
+# endif
+
+# ifndef DEBUG
+#  define DEBUG   "[DEBUG]"
+# endif
+
+# ifndef RUNNING
+#  define RUNNING "[RUNNING]"
+# endif
+
+# ifndef SHUTDOWN
+#  define SHUTDOWN "[SHUTDOWN]"
+# endif
 
 // ============== Miscellaneous ==============
 
 # ifndef SPACE
 #  define SPACE   " "
 # endif
-
 
 // ============== HTTP Status Codes ==============
 
@@ -44,7 +75,9 @@
 
 // ============== Buffer Size ==============
 
-# define BUFFER_SIZE 8192
+# ifndef BUFFER_SIZE
+#  define BUFFER_SIZE 8192
+# endif
 
 // ============== Functions ==============
 
@@ -59,7 +92,6 @@ std::string toStr(const T& value)
 }
 
 std::string quote(const std::string& text);
-void errorSimple(const std::string& msg);
 
 
 #endif

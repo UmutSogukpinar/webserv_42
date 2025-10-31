@@ -2,7 +2,7 @@
 # define CONFIG_HPP
 
 # include "vector"
-# include "../includes/cfg/directives/Server.hpp"
+# include "cfg/directives/Server.hpp"
 
 namespace cfg
 {

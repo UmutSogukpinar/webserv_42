@@ -1,11 +1,9 @@
-#include "../../includes/cfg/parser/Parser.hpp"
-#include "../../includes/cfg/parser/Tokenizer.hpp"
-#include "../../includes/cfg/Config.hpp"
-#include "../../includes/cfg/directives/Server.hpp"
-#include "../../includes/cfg/directives/Location.hpp"
 #include <stdexcept>
+
+#include "cfg/parser/Parser.hpp"
+#include "cfg/parser/Tokenizer.hpp"
+#include "cfg/Config.hpp"
 #include "utils.hpp"
-#include "iostream" // ! debug
 
 // =====================================
 // ========== Location Parsing ==========

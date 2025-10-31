@@ -1,11 +1,8 @@
-#include "../../includes/cfg/parser/Parser.hpp"
-#include "../../includes/cfg/parser/Tokenizer.hpp"
-#include "../../includes/cfg/Config.hpp"
-#include "../../includes/cfg/directives/Server.hpp"
 #include <stdexcept>
+
+#include "cfg/parser/Parser.hpp"
+#include "cfg/parser/Tokenizer.hpp"
 #include "utils.hpp"
-#include "iostream" // ! debug
-#include "stdio.h" // ! debug
 
 // ===== Constructors & Destructor =====
 
