@@ -1,141 +1,158 @@
-#include "../../includes/cfg/directives/Location.hpp"
-#include <fstream>
 #include <sstream>
+#include <fstream>
 
-// ============ Extern global logs ===========
+#include "utils.hpp"
+#include "../../../includes/config/directives/Location.hpp"
+
+// Global Variable
 
 extern std::ofstream g_accessLog;
 
-// ================== Constructors & Destructor ==================
+// ===== Constructors / Destructor =====
 
 cfg::Location::Location()
-	: hasRedirect_(false),
-	autoindex_(false),
-	uploadEnabled_(false)
+    : hasRedirect_(false),
+      uploadEnabled_(false)
 {}
 
-cfg::Location::Location(const std::string& path)
+
+cfg::Location::Location(const ConfigValue<std::string>& path)
     : path_(path),
-	hasRedirect_(false),
-	autoindex_(false),
-    uploadEnabled_(false)
+      hasRedirect_(false),
+      uploadEnabled_(false)
 {}
 
-cfg::Location::~Location() {}
+
+cfg::Location::~Location()
+{}
 
 
-// ========================== Getters ===========================
+// ===== Getters =====
 
-const std::string& cfg::Location::getPath() const
+const ConfigValue<std::string>& cfg::Location::getPath() const
 {
     return (path_);
 }
 
-const std::string& cfg::Location::getUploadPath() const
+
+const ConfigValue<std::string>& cfg::Location::getUploadPath() const
 {
     return (uploadPath_);
 }
 
-const std::string& cfg::Location::getRedirectUrl() const
+
+const ConfigValue<std::string>& cfg::Location::getRedirectUrl() const
 {
     return (redirectUrl_);
 }
 
-const std::vector<std::string>& cfg::Location::getAcceptedMethods() const
-{
-    return (acceptedMethods_);
-}
 
-const std::string& cfg::Location::getCgiPass() const
+const ConfigValue<std::string>& cfg::Location::getCgiPass() const
 {
     return (cgiPass_);
 }
 
-const std::string& cfg::Location::getCgiScript() const
+
+const ConfigValue<std::string>& cfg::Location::getCgiScript() const
 {
     return (cgiScript_);
 }
 
-int cfg::Location::getRedirectCode() const
+
+const ConfigValue<int>& cfg::Location::getRedirectCode() const
 {
-	return (redirectCode_);
+    return (redirectCode_);
 }
 
-bool cfg::Location::hasRedirect() const
+
+const std::vector<ConfigValue<std::string> >&
+cfg::Location::getAcceptedMethods() const
 {
-    return (hasRedirect_);
+    return (acceptedMethods_);
 }
 
-bool cfg::Location::isUploadEnabled() const
-{
-    return (uploadEnabled_);
-}
 
-// ========================== Setters ===========================
+// ===== Setters =====
 
-void cfg::Location::setPath(const std::string& path)
+void cfg::Location::setPath(const ConfigValue<std::string>& path)
 {
     path_ = path;
 }
 
-void cfg::Location::setCgiPass(const std::string& cgiPass)
+
+void cfg::Location::setUploadPath(const ConfigValue<std::string>& path)
 {
-    cgiPass_ = cgiPass;
+    uploadPath_ = path;
 }
 
-void cfg::Location::setCgiScript(const std::string& cgiScript)
+
+void cfg::Location::setRedirectUrl(const ConfigValue<std::string>& url)
 {
-    cgiScript_ = cgiScript;
+    redirectUrl_ = url;
+    hasRedirect_ = true;
 }
 
-void cfg::Location::setUploadPath(const std::string& uploadPath)
+
+void cfg::Location::setCgiPass(const ConfigValue<std::string>& pass)
 {
-    uploadPath_ = uploadPath;
+    cgiPass_ = pass;
 }
 
-void cfg::Location::setRedirectUrl(const std::string& redirectUrl)
+
+void cfg::Location::setCgiScript(const ConfigValue<std::string>& script)
 {
-    redirectUrl_ = redirectUrl;
+    cgiScript_ = script;
 }
 
-void cfg::Location::setHasRedirect(bool hasRedirect)
+
+void cfg::Location::setRedirectCode(const ConfigValue<int>& code)
 {
-    hasRedirect_ = hasRedirect;
+    redirectCode_ = code;
 }
+
 
 void cfg::Location::setUploadEnabled(bool enabled)
 {
     uploadEnabled_ = enabled;
 }
 
-void cfg::Location::setRedirectCode(int code)
-{
-	redirectCode_ = code;
-}
+// ===== Adders =====
 
-// =========================== Adders ===========================
-
-void cfg::Location::addAcceptedMethod(const std::string& method)
+/**
+ * @brief Checks whether a given string is a supported HTTP method.
+ *
+ * @param m (string): The HTTP method name to validate.
+ *
+ * @return true if the method is supported, false otherwise.
+ */
+static bool isValidHttpMethod(const std::string& m)
 {
-    static const char* validMethods[] = {
+    static const char* valid[] = {
         "GET", "POST", "DELETE", "PUT", "HEAD", "OPTIONS"
     };
-    static const size_t numMethods = sizeof(validMethods) / sizeof(validMethods[0]);
 
-    bool isValid = false;
-    for (size_t i = 0; i < numMethods; ++i)
+    for (size_t i = 0; i < sizeof(valid) / sizeof(valid[0]); ++i)
     {
-        if (method == validMethods[i])
-        {
-            isValid = true;
-            break;
-        }
+        if (m == valid[i])
+            return (true);
     }
+    return (false);
+}
 
-    if (!isValid)
+
+/**
+ * @brief Adds an allowed HTTP method to the location configuration.
+ *
+ * @param method (ConfigValue<string>): The HTTP method to add, including its source location.
+ *
+ * @throws std::runtime_error If the method is not a supported HTTP method.
+ */
+void cfg::Location::addAcceptedMethod(const ConfigValue<std::string>& method)
+{
+    if (!isValidHttpMethod(method.getValue()))
     {
         std::ostringstream oss;
-        oss << "invalid method \"" << method << "\" in accepted_methods directive";
+        oss << "invalid method " << quote(method.getValue());
         throw std::runtime_error(oss.str());
     }
 
@@ -143,54 +160,35 @@ void cfg::Location::addAcceptedMethod(const std::string& method)
 }
 
 
-// ============================ Methods ============================
+// ===== Debug =====
 
 void cfg::Location::debugPrint() const
 {
     g_accessLog << "  Location {\n";
-
-    g_accessLog << "    path: " << path_ << "\n";
-
-    g_accessLog << "    root: " << root_ << "\n";
+    g_accessLog << "    path: " << path_.getValue() << "\n";
+    g_accessLog << "    root: " << root_.getValue() << "\n";
 
     g_accessLog << "    index: ";
-    for (std::vector<std::string>::const_iterator it = indexes_.begin();
-         it != indexes_.end(); ++it)
-    {
-        g_accessLog << *it << " ";
-    }
+    for (size_t i = 0; i < indexes_.size(); ++i)
+        g_accessLog << indexes_[i].getValue() << " ";
     g_accessLog << "\n";
 
     g_accessLog << "    accepted_methods: ";
-    for (std::vector<std::string>::const_iterator it = acceptedMethods_.begin();
-         it != acceptedMethods_.end(); ++it)
-    {
-        g_accessLog << *it << " ";
-    }
+    for (size_t i = 0; i < acceptedMethods_.size(); ++i)
+        g_accessLog << acceptedMethods_[i].getValue() << " ";
     g_accessLog << "\n";
 
-    if (!cgiPass_.empty())
-        g_accessLog << "    cgi_pass: " << cgiPass_ << "\n";
+    if (!cgiPass_.getValue().empty())
+        g_accessLog << "    cgi_pass: " << cgiPass_.getValue() << "\n";
 
-    if (!cgiScript_.empty())
-        g_accessLog << "    cgi_script: " << cgiScript_ << "\n";
-
-    if (!uploadPath_.empty())
-        g_accessLog << "    upload_path: " << uploadPath_ << "\n";
+    if (!uploadPath_.getValue().empty())
+        g_accessLog << "    upload_path: " << uploadPath_.getValue() << "\n";
 
     if (hasRedirect_)
-        g_accessLog << "    redirect_url: " << redirectUrl_ << "\n";
+        g_accessLog << "    redirect: " << redirectUrl_.getValue() << "\n";
 
-    g_accessLog << "    error_pages: ";
-    for (std::map<uint16_t, std::string>::const_iterator it = errorPages_.begin();
-         it != errorPages_.end(); ++it)
-    {
-        g_accessLog << it->first << " -> " << it->second << " ";
-    }
-    g_accessLog << "\n";
-
-    g_accessLog << "    autoindex: " << (autoindex_ ? "on" : "off") << "\n";
-    g_accessLog << "    upload_enabled: " << (uploadEnabled_ ? "on" : "off") << "\n";
+    g_accessLog << "    autoindex: "
+                << (autoIndex_.getValue() ? "on" : "off") << "\n";
 
     g_accessLog << "  }\n";
 }

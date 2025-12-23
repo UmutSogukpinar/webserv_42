@@ -11,7 +11,7 @@
 *   form feeds, and vertical tabs.
 * - Does not modify the original string; returns a trimmed copy.
 *
-* @param str (string):Input string to be trimmed.
+* @param str (string): Input string to be trimmed.
 *
 * @return A new string with leading and trailing whitespace removed.
 */

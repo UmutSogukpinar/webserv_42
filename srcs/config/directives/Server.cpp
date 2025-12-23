@@ -1,221 +1,166 @@
-#include <iostream>
+#include <sstream>
 #include <fstream>
-#include "../../includes/cfg/directives/Server.hpp"
-#include "../../includes/cfg/directives/Location.hpp"
+
+#include "../../../includes/config/directives/Server.hpp"
 #include "utils.hpp"
 
-// ============ Extern global logs ===========
+
+// Global Variables
 extern std::ofstream g_accessLog;
 
-// ================== Constructors & Destructor ==================
+// ===== Constructors / Destructor =====
 
 cfg::Server::Server()
-    : clientMaxBodySize_(0) {}
+{}
 
-cfg::Server::~Server() {}
+cfg::Server::~Server()
+{}
 
-// ========================== Getters ===========================
+// ===== Getters =====
 
-const std::vector<std::pair<std::string, uint16_t> >& cfg::Server::getListen() const
+const std::vector<ConfigValue<std::pair<std::string, uint16_t> > >&
+cfg::Server::getListen() const
 {
     return (listen_);
 }
 
-const std::vector<std::string>& cfg::Server::getServerNames() const
+
+const std::vector<ConfigValue<std::string> >&
+cfg::Server::getServerNames() const
 {
     return (serverNames_);
 }
 
-const std::vector<cfg::Location>& cfg::Server::getLocations() const
+
+const std::vector<cfg::Location>&
+cfg::Server::getLocations() const
 {
     return (locations_);
 }
 
-std::size_t cfg::Server::getClientMaxBodySize() const
+
+const ConfigValue<std::size_t>&
+cfg::Server::getClientMaxBodySize() const
 {
     return (clientMaxBodySize_);
 }
 
-// ========================== Setters ===========================
 
-/**
- * @brief Set the server names for the server.
- * 
- * @param names (const std::vector<std::string>&): The list of server names.
- * 
- * @throws std::runtime_error on invalid names or duplicates.
- */
-void cfg::Server::setServerNames(const std::vector<std::string>& names)
+// ===== Adders / Setters =====
+
+void cfg::Server::addListen(
+    const ConfigValue<std::pair<std::string, uint16_t> >& entry)
 {
-    for (std::vector<std::string>::const_iterator it = names.begin();
-         it != names.end(); ++it)
+    // duplicate check
+    for (size_t i = 0; i < listen_.size(); ++i)
     {
-        const std::string& name = *it;
-
-        // Empty check
-        if (name.empty())
-            throw std::runtime_error("empty name in 'server_name' directive");
-
-        // Character validation
-        for (size_t i = 0; i < name.size(); ++i)
+        if (listen_[i].getValue() == entry.getValue())
         {
-            char c = name[i];
-            if (!std::isalnum(c) && c != '-' && c != '.' && c != '_')
-            {
-                std::ostringstream oss;
-                oss << "invalid character '" << c
-                    << "' in 'server_name' directive";
-                throw std::runtime_error(oss.str());
-            }
+            std::ostringstream oss;
+            oss << "duplicate listen directive "
+                << entry.getValue().first << ":"
+                << entry.getValue().second;
+            throw std::runtime_error(oss.str());
         }
-
-        // Duplicate prevention
-        for (std::vector<std::string>::const_iterator dup = serverNames_.begin();
-             dup != serverNames_.end(); ++dup)
-        {
-            if (*dup == name)
-                throw std::runtime_error("duplicate name '" +
-                    name + "' in 'server_name' directive");
-        }
-
-        serverNames_.push_back(name);
     }
+
+    listen_.push_back(entry);
 }
 
-void cfg::Server::setClientMaxBodySize(std::size_t size)
+
+/**
+ * @brief Checks whether a server name already exists in the server configuration.
+ *
+ * @param names (string): The list of existing server names.
+ * @param name (ConfigValue<string>): The server name to check for duplication.
+ *
+ * @return true if the server name already exists, false otherwise.
+ */
+static bool isDuplicateServerName(
+    const std::vector<ConfigValue<std::string> >& names,
+    const ConfigValue<std::string>& name)
+{
+    for (size_t i = 0; i < names.size(); ++i)
+    {
+        if (names[i].getValue() == name.getValue())
+            return (true);
+    }
+
+    return (false);
+}
+
+
+/**
+ * @brief Adds a server name to the server configuration.
+ *
+ * @param name (string): The server name to add, including its source location.
+ *
+ * @throws std::runtime_error If the server name is already defined.
+ */
+void cfg::Server::addServerName(
+    const ConfigValue<std::string>& name)
+{
+    for (size_t i = 0; i < serverNames_.size(); ++i)
+    {
+        if (serverNames_[i].getValue() == name.getValue())
+        {
+            std::ostringstream oss;
+            oss << "duplicate server_name "
+                << quote(name.getValue());
+            throw std::runtime_error(oss.str());
+        }
+    }
+
+    serverNames_.push_back(name);
+}
+
+
+void cfg::Server::setClientMaxBodySize(
+    const ConfigValue<std::size_t>& size)
 {
     clientMaxBodySize_ = size;
 }
 
-// =========================== Adders ===========================
-
-/**
- * @brief Add a listening address and port to the server.
- * 
- * @param ip (const std::string&): The IP address to listen on.
- * @param port (uint16_t): The port number to listen on.
- * 
- * @throws std::runtime_error on duplicate listen directives.
- */
-void cfg::Server::addListen(const std::string& ip, uint16_t port)
-{
-    for (std::vector<std::pair<std::string, uint16_t> >::const_iterator it = listen_.begin();
-         it != listen_.end(); ++it)
-    {
-        if (it->first == ip && it->second == port)
-            throw std::runtime_error("duplicate 'listen' directive for " + ip + ":" + toStr(port));
-    }
-    listen_.push_back(std::make_pair(ip, port));
-}
 
 void cfg::Server::addLocation(const cfg::Location& location)
 {
     locations_.push_back(location);
 }
 
-// =========================== Debug ===========================
+// ===== Debug =====
 
 void cfg::Server::debugPrint() const
 {
     g_accessLog << "Server {\n";
 
-    // ---- listen ----
     g_accessLog << "  listen: ";
-    for (std::vector<std::pair<std::string, uint16_t> >::const_iterator it = listen_.begin();
-         it != listen_.end(); ++it)
+    for (size_t i = 0; i < listen_.size(); ++i)
     {
-        g_accessLog << it->first << ":" << it->second << " ";
+        g_accessLog << listen_[i].getValue().first
+                    << ":" << listen_[i].getValue().second << " ";
     }
     g_accessLog << "\n";
 
-    // ---- server_name ----
     g_accessLog << "  server_name: ";
-    for (std::vector<std::string>::const_iterator it = serverNames_.begin();
-         it != serverNames_.end(); ++it)
-    {
-        g_accessLog << *it << " ";
-    }
+    for (size_t i = 0; i < serverNames_.size(); ++i)
+        g_accessLog << serverNames_[i].getValue() << " ";
     g_accessLog << "\n";
 
-    // ---- root ----
-    g_accessLog << "  root: " << root_ << "\n";
+    g_accessLog << "  root: " << root_.getValue() << "\n";
 
-    // ---- index ----
     g_accessLog << "  index: ";
-    for (std::vector<std::string>::const_iterator it = indexes_.begin();
-         it != indexes_.end(); ++it)
-    {
-        g_accessLog << *it << " ";
-    }
+    for (size_t i = 0; i < indexes_.size(); ++i)
+        g_accessLog << indexes_[i].getValue() << " ";
     g_accessLog << "\n";
 
-    // ---- error_pages ----
-    g_accessLog << "  error_pages: ";
-    for (std::map<uint16_t, std::string>::const_iterator it = errorPages_.begin();
-         it != errorPages_.end(); ++it)
-    {
-        g_accessLog << it->first << " -> " << it->second << " ";
-    }
-    g_accessLog << "\n";
+    g_accessLog << "  client_max_body_size: "
+                << clientMaxBodySize_.getValue() << "\n";
 
-    // ---- client_max_body_size ----
-    g_accessLog << "  client_max_body_size: " << clientMaxBodySize_ << "\n";
+    g_accessLog << "  autoindex: "
+                << (autoIndex_.getValue() ? "on" : "off") << "\n";
 
-    // ---- autoindex ----
-    g_accessLog << "  autoindex: " << (autoIndex_ ? "on" : "off") << "\n";
+    for (size_t i = 0; i < locations_.size(); ++i)
+        locations_[i].debugPrint();
 
-    // ---- locations ----
-    for (std::vector<cfg::Location>::const_iterator it = locations_.begin();
-         it != locations_.end(); ++it)
-    {
-        const cfg::Location& loc = *it;
-        g_accessLog << "  Location " << loc.getPath() << " {\n";
-
-        g_accessLog << "    root: " << loc.getRoot() << "\n";
-        g_accessLog << "    index: ";
-        for (std::vector<std::string>::const_iterator i = loc.getIndexes().begin();
-             i != loc.getIndexes().end(); ++i)
-        {
-            g_accessLog << *i << " ";
-        }
-        g_accessLog << "\n";
-
-        g_accessLog << "    autoindex: " << (loc.isAutoIndex() ? "on" : "off") << "\n";
-
-        g_accessLog << "    accepted_methods: ";
-        for (std::vector<std::string>::const_iterator i = loc.getAcceptedMethods().begin();
-             i != loc.getAcceptedMethods().end(); ++i)
-        {
-            g_accessLog << *i << " ";
-        }
-        g_accessLog << "\n";
-
-        g_accessLog << "    cgi_script: " << loc.getCgiScript() << "\n";
-        g_accessLog << "    cgi_pass: " << loc.getCgiPass() << "\n";
-        g_accessLog << "    upload_path: " << loc.getUploadPath() << "\n";
-        g_accessLog << "    upload_enabled: " << (loc.isUploadEnabled() ? "true" : "false") << "\n";
-
-        if (loc.hasRedirect())
-        {
-            g_accessLog << "    redirect: "
-                        << loc.getRedirectCode() << " -> "
-                        << loc.getRedirectUrl() << "\n";
-        }
-
-        // Error pages (location-level)
-        if (!loc.getErrorPages().empty())
-        {
-            g_accessLog << "    error_pages: ";
-            for (std::map<uint16_t, std::string>::const_iterator ep = loc.getErrorPages().begin();
-                 ep != loc.getErrorPages().end(); ++ep)
-            {
-                g_accessLog << ep->first << " -> " << ep->second << " ";
-            }
-            g_accessLog << "\n";
-        }
-
-        g_accessLog << "  }\n"; // end of Location
-    }
-
-    g_accessLog << "}\n"; // end of Server
+    g_accessLog << "}\n";
 }

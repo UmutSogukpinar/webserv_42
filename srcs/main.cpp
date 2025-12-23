@@ -90,20 +90,9 @@ cfg::Config parseConfig(const std::string& source, const std::string& filename)
 }
 
 
-/**
- * @brief Entry point of the application.
- *
- * This function initializes the server with the provided configuration file
- * and starts the server.
- *
- * @param argc (int): Argument count.
- * @param argv (char **): Argument vector.
- *
- * @return (int): Exit status code.
- */
 int main(int argc, char **argv)
 {
-    // Open log files with truncate mode (clear previous content)
+    // Open log files with truncate
     g_accessLog.open(ACCESS_LOG_PATH, std::ios::out | std::ios::trunc);
 
     if (!g_accessLog.is_open())
