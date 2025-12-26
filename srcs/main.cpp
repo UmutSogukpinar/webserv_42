@@ -1,4 +1,5 @@
 // ===== Standard includes =====
+
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -7,16 +8,15 @@
 #include <cstdlib>
 
 // ===== Custom includes =====
-#include "cfg/parser/Tokenizer.hpp"
+
+#include "config/parser/Tokenizer.hpp"
 #include "utils.hpp"
-#include "cfg/parser/Parser.hpp"
-#include "cfg/Config.hpp"
+
 
 // Log file paths
 const char *const ACCESS_LOG_PATH = "logs/access.log";
 
-// Log stream declarations
-
+// Log stream declaration
 std::ofstream g_accessLog;
 
 // ========= Functions =========
@@ -58,29 +58,18 @@ std::string loadFile(const std::string &path)
  *
  * @return (cfg::Config): The parsed configuration object.
  **/
-cfg::Config parseConfig(const std::string& source, const std::string& filename)
+void parseConfig(const std::string& source, const std::string& filename)
 {
-    cfg::Config config;
-    cfg::Parser* parser = NULL;
     Tokenizer* lexer = NULL;
 
     try
     {
         // Create tokenizer
         lexer = new Tokenizer(source, filename);
-
-        // Parse configuration
-        parser = new cfg::Parser(*lexer);
-        config = parser->getConfig();
-        delete parser;
-        delete lexer;
-
-        return (config);
+		delete lexer;
     }
     catch (const std::exception& e)
     {
-        if (parser)
-            delete parser;
         if (lexer)
             delete lexer;
 
@@ -111,7 +100,6 @@ int main(int argc, char **argv)
         return (EXIT_FAILURE);
     }
 
-    cfg::Config config;
 
     try
     {
@@ -119,8 +107,7 @@ int main(int argc, char **argv)
         std::string source = loadFile(argv[1]);
         
         // Parse configuration
-        config = parseConfig(source, argv[1]);
-        config.debugPrint();
+        parseConfig(source, argv[1]);
     }
     catch (const std::exception &e)
     {

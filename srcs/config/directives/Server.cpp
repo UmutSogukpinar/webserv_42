@@ -67,29 +67,6 @@ void cfg::Server::addListen(
     listen_.push_back(entry);
 }
 
-
-/**
- * @brief Checks whether a server name already exists in the server configuration.
- *
- * @param names (string): The list of existing server names.
- * @param name (ConfigValue<string>): The server name to check for duplication.
- *
- * @return true if the server name already exists, false otherwise.
- */
-static bool isDuplicateServerName(
-    const std::vector<ConfigValue<std::string> >& names,
-    const ConfigValue<std::string>& name)
-{
-    for (size_t i = 0; i < names.size(); ++i)
-    {
-        if (names[i].getValue() == name.getValue())
-            return (true);
-    }
-
-    return (false);
-}
-
-
 /**
  * @brief Adds a server name to the server configuration.
  *
