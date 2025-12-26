@@ -25,8 +25,6 @@ class Tokenizer
 
         void skipWhitespace();
         void skipComment();
-        std::string parseIdentifier();
-        std::string parseNumber();
         std::string parseString();
         std::string parseWord();
         Token tokenizeSymbols(char currentChar);

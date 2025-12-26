@@ -135,21 +135,21 @@ Token Tokenizer::getNextToken()
     {
         char currentChar = input_[pos_];
 
-        // ===== Skip whitespace =====
+        // Skip whitespace
         if (std::isspace(static_cast<unsigned char>(currentChar)))
         {
             skipWhitespace();
             continue;
         }
 
-        // ===== Handle comments =====
+        // Handle comments
         if (currentChar == '#')
         {
             skipComment();
             continue;
         }
 
-        // ===== Handle quoted strings =====
+        // Handle quoted strings
         if (currentChar == '"')
         {
             std::string str = parseString();
@@ -160,11 +160,11 @@ Token Tokenizer::getNextToken()
 				column_ - str.size() - 2)); // exclude quotes
         }
 
-        // ===== Handle symbols =====
+        // Handle Symbols
         if (isSymbol(currentChar))
             return (tokenizeSymbols(currentChar));
         
-        // ===== Handle generic words =====
+        // Handle generic words
         // Includes directives, paths, numbers, filenames, etc.
         if (!std::isspace(static_cast<unsigned char>(currentChar)) &&
 			!isSymbol(currentChar) && currentChar != '#' && currentChar != '"')
@@ -173,7 +173,7 @@ Token Tokenizer::getNextToken()
             return (Token(TOKEN_STRING, word, line_, column_ - word.size()));
         }
 
-        // ===== Unknown character =====
+        // Unknown character
         pos_++;
         column_++;
 
@@ -204,7 +204,7 @@ Token Tokenizer::getNextToken()
  * - Treats all characters as part of the same token
  *   until a separator is found.
  *
- * @return (std::string): Parsed word.
+ * @return (string): Parsed word.
  **/
 std::string Tokenizer::parseWord()
 {

@@ -70,7 +70,7 @@ void cfg::Server::addListen(
 /**
  * @brief Adds a server name to the server configuration.
  *
- * @param name (string): The server name to add, including its source location.
+ * @param name (std::string): The server name to add, including its source location.
  *
  * @throws std::runtime_error If the server name is already defined.
  */

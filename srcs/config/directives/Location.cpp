@@ -121,9 +121,9 @@ void cfg::Location::setUploadEnabled(bool enabled)
 /**
  * @brief Checks whether a given string is a supported HTTP method.
  *
- * @param m (string): The HTTP method name to validate.
+ * @param m (std::string): The HTTP method name to validate.
  *
- * @return true if the method is supported, false otherwise.
+ * @return (bool): true if the method is supported, false otherwise.
  */
 static bool isValidHttpMethod(const std::string& m)
 {
