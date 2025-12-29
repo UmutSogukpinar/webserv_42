@@ -81,8 +81,6 @@
 
 // ============== Functions ==============
 
-int ft_stoi(const std::string& input);
-
 template <typename T>
 std::string toStr(const T& value)
 {
@@ -93,6 +91,7 @@ std::string toStr(const T& value)
 
 std::string quote(const std::string& text);
 std::string trim(const std::string& str);
+int ft_stoi(const std::string& input);
 
 
 #endif

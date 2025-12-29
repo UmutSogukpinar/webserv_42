@@ -15,6 +15,8 @@ class ConfigValue
 
   public:
 
+	// ========== Constructors ==========
+
 	ConfigValue()
 		: value_(), loc_()
 	{}
@@ -23,6 +25,16 @@ class ConfigValue
 	ConfigValue(const T &value, const SourceLocation &loc)
 		: value_(value), loc_(loc)
 	{}
+
+	ConfigValue(const T &value, const Token &tok, std::string file)
+		:  value_(value),  
+			loc_(new SourceLocation(
+				file, 
+				tok.getLine(), 
+				tok.getColumn())
+			)
+	{}
+
 
 	// ========== Getters ==========
 

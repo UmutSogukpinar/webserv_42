@@ -46,6 +46,7 @@ namespace cfg
             cfg::Config                   config_;
             const std::vector<Token>*     toks_;
             size_t                        pos_;
+            std::string                   file_;
 
         public:
 
@@ -57,6 +58,7 @@ namespace cfg
             // ===== Getters =====
 
             const cfg::Config& getConfig() const;
+            const std::string& getFile() const;
 
         private:
             // ===== Core parsing logic =====

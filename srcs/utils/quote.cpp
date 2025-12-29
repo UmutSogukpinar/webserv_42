@@ -3,9 +3,9 @@
 /**
  * @brief Wraps a string in double quotes.
  *
- * @param text (string): The input string to quote.
+ * @param text (std::string): The input string to quote.
  *
- * @return A new string enclosed in double quotes.
+ * @return (std::string): A new string enclosed in double quotes.
  */
 std::string quote(const std::string& text)
 {

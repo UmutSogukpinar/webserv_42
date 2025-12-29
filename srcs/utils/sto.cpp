@@ -13,7 +13,7 @@
 *
 * @param str (std::string): Input string to be trimmed.
 *
-* @return A new string with leading and trailing whitespace removed.
+* @return (std::string): A new string with leading and trailing whitespace removed.
 */
 std::string trim(const std::string& str)
 {
@@ -46,7 +46,7 @@ std::string trim(const std::string& str)
 *
 * @param input (std::string): representing an integer value.
 *
-* @return Parsed integer.
+* @return (int): Parsed integer.
 */
 int ft_stoi(const std::string& input)
 {

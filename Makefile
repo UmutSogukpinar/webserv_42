@@ -27,6 +27,7 @@ SRC_FILES	:=	main.cpp										\
 				$(CFG_DIR)/directives/ADirectiveBlocks.cpp		\
 				$(CFG_DIR)/directives/Server.cpp				\
 				$(CFG_DIR)/directives/Location.cpp				\
+				$(CFG_DIR)/directives/ListenDirective.cpp		\
 				$(UTILS_DIR)/quote.cpp							\
 				$(UTILS_DIR)/sto.cpp
 
