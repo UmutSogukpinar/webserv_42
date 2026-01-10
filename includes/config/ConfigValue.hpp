@@ -4,6 +4,7 @@
 # include <string>
 
 # include "SourceLocation.hpp"
+# include "parser/Token.hpp"
 
 template <typename T>
 class ConfigValue
@@ -21,21 +22,20 @@ class ConfigValue
 		: value_(), loc_()
 	{}
 
-
 	ConfigValue(const T &value, const SourceLocation &loc)
 		: value_(value), loc_(loc)
 	{}
 
 	ConfigValue(const T &value, const Token &tok, std::string file)
 		:  value_(value),  
-			loc_(new SourceLocation(
+			loc_(
 				file, 
 				tok.getLine(), 
-				tok.getColumn())
+				tok.getColumn()
 			)
 	{}
 
-
+	
 	// ========== Getters ==========
 
 	const T &getValue() const

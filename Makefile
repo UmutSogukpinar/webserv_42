@@ -22,8 +22,15 @@ UTILS_DIR	:=	utils
 # Source and object files
 SRC_FILES	:=	main.cpp										\
 				$(CFG_DIR)/SourceLocation.cpp					\
+				$(CFG_DIR)/Config.cpp							\
 				$(CFG_DIR)/parser/Token.cpp						\
 				$(CFG_DIR)/parser/Tokenizer.cpp					\
+				$(CFG_DIR)/parser/Parser.cpp					\
+				$(CFG_DIR)/parser/LocationParser.cpp			\
+				$(CFG_DIR)/parser/CommonDirectiveParser.cpp		\
+				$(CFG_DIR)/parser/ServerDirectiveParser.cpp		\
+				$(CFG_DIR)/parser/LocationDirectiveParser.cpp	\
+				$(CFG_DIR)/parser/parserUtils.cpp				\
 				$(CFG_DIR)/directives/ADirectiveBlocks.cpp		\
 				$(CFG_DIR)/directives/Server.cpp				\
 				$(CFG_DIR)/directives/Location.cpp				\

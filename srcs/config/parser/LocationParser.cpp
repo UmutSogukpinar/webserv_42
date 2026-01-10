@@ -17,18 +17,24 @@
  * 
  * @throws std::runtime_error on syntax errors or invalid directives.
  */
-void cfg::Parser::parseLocationBlock(cfg::Server& srv,
-	std::vector<std::string> values)
+void cfg::Parser::parseLocationBlock(
+    cfg::Server& srv,
+	std::vector<std::string> values,
+    const Token& token)
 {
     if (values.size() != 1)
-        errorAt(current(),
-		"invalid number of arguments in 'location' directive");
+        errorAt(
+            current(),
+		    "invalid number of arguments in 'location' directive"
+        );
 
     const std::string& path = values[0];
+    const ConfigValue<std::string>& utilizedPath = 
+            ConfigValue<std::string>(path, token, file_);
 
     consume(TOKEN_LBRACE, "'{' after location path");
 
-    cfg::Location loc(path);
+    cfg::Location loc(utilizedPath);
 
     while (current().getType() != TOKEN_RBRACE)
     {
@@ -112,5 +118,8 @@ void cfg::Parser::parseLocationDirective(cfg::Location& loc)
     else if (key == KYWD_RETURN)
         parseRedirect(loc, values, token);
     else
-        errorAt(current(), std::string("unknown directive '") + key + "' in 'location' block");
+        errorAt(
+            current(), 
+            std::string("unknown directive '") + key + "' in 'location' block"
+        );
 }

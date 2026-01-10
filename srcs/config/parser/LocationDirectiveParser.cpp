@@ -1,5 +1,6 @@
 #include <sys/stat.h>
 #include <unistd.h>
+#include <cerrno>
 
 #include "config/parser/Parser.hpp"
 #include "utils.hpp"
@@ -9,25 +10,48 @@
 // ================================================ 
 
 /**
- * @brief Parse a directive inside a location block.
- * 
- * @param loc (cfg::Location&): The location object to modify.
- * 
- * @throws std::runtime_error on syntax errors or unknown directives.
+ * @brief Parse the 'accepted_methods' directive inside a location block.
+ *
+ * @details
+ * - Expects one or more HTTP method names.
+ * - Each method is validated and added to the location configuration.
+ *
+ * @param loc (cfg::Location&): The location object to configure.
+ * @param values (const std::vector<std::string>&): The directive arguments.
+ * @param token (const Token&): The token where the directive starts
+ *        (used for error reporting).
+ *
+ * @throws std::runtime_error if the directive has no arguments
+ *         or contains invalid HTTP methods.
  */
-void cfg::Parser::parseAcceptedMethods(cfg::Location& loc, 
-	const std::vector<std::string>& values,
-	const Token& token)
+void cfg::Parser::parseAcceptedMethods(
+    cfg::Location& loc,
+    const std::vector<std::string>& values,
+    const Token& token
+)
 {
     if (values.empty())
         errorAt(token, "missing arguments in 'accepted_methods' directive");
 
-    for (std::vector<std::string>::const_iterator it = values.begin();
-         it != values.end(); ++it)
+    for (
+        std::vector<std::string>::const_iterator it = values.begin();
+        it != values.end();
+        ++it
+    )
     {
-        loc.addAcceptedMethod(*it);
+        try
+        {
+            loc.addAcceptedMethod(
+                ConfigValue<std::string>(*it, token, file_)
+            );
+        }
+        catch (const std::exception& e)
+        {
+            errorAt(token, e.what());
+        }
     }
 }
+
 
 /**
  * @brief Parse the 'upload' directive inside a location block.
@@ -38,9 +62,11 @@ void cfg::Parser::parseAcceptedMethods(cfg::Location& loc,
  * 
  * @throws std::runtime_error on syntax errors or invalid values.
  */
-void cfg::Parser::parseUploadEnable(cfg::Location& loc,
+void cfg::Parser::parseUploadEnable(
+    cfg::Location& loc,
 	const std::vector<std::string>& values,
-	const Token& token)
+	const Token& token
+)
 {
     if (values.size() != 1)
         errorAt(token, "invalid number of arguments in 'upload' directive");
@@ -58,96 +84,156 @@ void cfg::Parser::parseUploadEnable(cfg::Location& loc,
 
 /**
  * @brief Parse the 'upload_path' directive inside a location block.
- * 
- * @param loc (cfg::Location&): The location object to modify.
- * @param values (const std::vector<std::string>&): The values of the directive.
- * @param token (const Token&): The token representing the directive for error reporting.
- * 
- * @throws std::runtime_error on syntax errors or invalid paths.
+ *
+ * @details
+ * - Expects exactly one argument.
+ * - The path must exist.
+ * - The path must be a directory.
+ * - The path must be accessible by the process.
+ *
+ * @param loc   (cfg::Location&): Location object to configure.
+ * @param values(const std::vector<std::string>&): Directive arguments.
+ * @param token (const Token&): Token for precise error reporting.
+ *
+ * @throws std::runtime_error If the directive syntax is invalid
+ *         or the path is not a valid directory.
  */
-void cfg::Parser::parseUploadPath(cfg::Location& loc,
-	const std::vector<std::string>& values,
-	const Token& token)
+void cfg::Parser::parseUploadPath(
+    cfg::Location& loc,
+    const std::vector<std::string>& values,
+    const Token& token
+)
 {
     if (values.size() != 1)
         errorAt(token, "invalid number of arguments in 'upload_path' directive");
 
     const std::string& path = values[0];
     if (path.empty())
-        errorAt(token, "missing path in 'upload_path' directive");
+        errorAt(token, "empty path in 'upload_path' directive");
 
-    struct stat sb; // TODO: Check later here!!
-    if (stat(path.c_str(), &sb) != 0 || !S_ISDIR(sb.st_mode))
-        errorAt(token, "invalid or inaccessible upload_path");
+    struct stat sb;
+    if (stat(path.c_str(), &sb) != 0)
+    {
+        if (errno == ENOENT)
+            errorAt(token, "upload_path does not exist");
+        else if (errno == EACCES)
+            errorAt(token, "permission denied for upload_path");
+        else
+            errorAt(token, "failed to access upload_path");
+    }
 
-    loc.setUploadPath(path);
+    if (!S_ISDIR(sb.st_mode))
+        errorAt(token, "upload_path is not a directory");
+
+    loc.setUploadPath(ConfigValue<std::string>(path, token, file_));
 }
+
 
 /**
  * @brief Parse CGI-related directives inside a location block.
- * 
- * @param loc (cfg::Location&): The location object to modify.
- * @param values (const std::vector<std::string>&): The values of the directive.
- * @param key (const std::string&): The directive key ('cgi_pass' or 'cgi_script').
- * @param token (const Token&): The token representing the directive for error reporting.
- * 
- * @throws std::runtime_error on syntax errors or invalid values.
+ *
+ * @details
+ * Supports:
+ * - cgi_pass   : Path to the CGI executable (must exist and be executable)
+ * - cgi_script : CGI script file extension (must start with '.')
+ *
+ * Each directive expects exactly one argument.
+ *
+ * @param loc    (cfg::Location&): Location object to configure.
+ * @param values (const std::vector<std::string>&): Directive arguments.
+ * @param key    (const std::string&): Directive keyword.
+ * @param token  (const Token&): Token for precise error reporting.
+ *
+ * @throws std::runtime_error On syntax errors or invalid directive values.
  */
-void cfg::Parser::parseCgi(cfg::Location& loc,
+void cfg::Parser::parseCgi(
+    cfg::Location& loc,
     const std::vector<std::string>& values,
-	const std::string& key,
-	const Token& token)
+    const std::string& key,
+    const Token& token
+)
 {
     if (values.size() != 1)
         errorAt(token, "invalid number of arguments in '" + key + "' directive");
 
-    const std::string& val = values[0];
+    const std::string& value = values[0];
+    if (value.empty())
+        errorAt(token, "empty argument in '" + key + "' directive");
 
-    if (val.empty())
-        errorAt(token, "missing argument in '" + key + "' directive");
+    struct stat sb;
 
     if (key == KYWD_CGI_PASS)
     {
-        if (access(val.c_str(), X_OK) != 0)
-            errorAt(token, "invalid or non-executable path in 'cgi_pass' directive");
-        loc.setCgiPass(val);
+        if (stat(value.c_str(), &sb) != 0)
+        {
+            if (errno == ENOENT)
+                errorAt(token, "cgi_pass path does not exist");
+            else if (errno == EACCES)
+                errorAt(token, "permission denied for cgi_pass path");
+            else
+                errorAt(token, "failed to access cgi_pass path");
+        }
+
+        if (!S_ISREG(sb.st_mode))
+            errorAt(token, "cgi_pass must point to a regular file");
+
+        if (access(value.c_str(), X_OK) != 0)
+            errorAt(token, "cgi_pass file is not executable");
+
+        loc.setCgiPass(ConfigValue<std::string>(value, token, file_));
     }
-    else // KYWD_CGI_SCRIPT
+    else if (key == KYWD_CGI_SCRIPT)
     {
-        if (val[0] != '.')
-            errorAt(token, "invalid cgi script extension in 'cgi' directive (must start with '.')");
-        loc.setCgiScript(val);
+        if (value[0] != '.')
+            errorAt(token,
+                "invalid cgi_script extension (must start with '.')");
+
+        loc.setCgiScript(ConfigValue<std::string>(value, token, getFile()));
     }
+    else
+        errorAt(token, "unknown CGI directive");
 }
 
+// TODO: Consider about that function
 /**
  * @brief Parse the 'return' directive inside a location block.
- * 
- * @param loc (cfg::Location&): The location object to modify.
- * @param values (const std::vector<std::string>&): The values of the directive.
- * @param token (const Token&): The token representing the directive for error reporting.
- * 
- * @throws std::runtime_error on syntax errors or invalid values.
+ *
+ * @details
+ * Supported forms:
+ * - return <uri>;
+ *      → Implicit 302 redirect
+ *
+ * - return <status> <uri_or_text>;
+ *      → Explicit status code and target
+ *
+ * For 3xx status codes, the target is treated as a redirect URI.
+ * For non-3xx codes, the target is treated as a response body.
+ *
+ * @param loc    (cfg::Location&): The location object to modify.
+ * @param values (const std::vector<std::string>&): Directive arguments.
+ * @param token  (const Token&): Token used for error reporting.
+ *
+ * @throws std::runtime_error On syntax errors or invalid values.
  */
-void cfg::Parser::parseRedirect(cfg::Location& loc,
+void cfg::Parser::parseRedirect(
+    cfg::Location& loc,
     const std::vector<std::string>& values,
-	const Token& token)
+    const Token& token
+)
 {
     if (values.empty())
         errorAt(token, "missing arguments in 'return' directive");
 
-    int code = 302;                // default redirect code
-    std::string target;            // URL or text body
-    bool hasCode = false;
+    int         code   = 302;   // Default redirect code
+    std::string target;
+    bool        hasCode = false;
 
     if (values.size() == 1)
     {
-        // Case 1: "return /login;" → implicit 302 redirect
         target = values[0];
     }
     else if (values.size() == 2)
     {
-        // Case 2: "return 301 /new;" or "return 200 OK;"
         try
         {
             code = ft_stoi(values[0]);
@@ -155,39 +241,44 @@ void cfg::Parser::parseRedirect(cfg::Location& loc,
         }
         catch (const std::exception&)
         {
-            errorAt(token, "invalid status code '" + values[0] + "' in 'return' directive");
+            errorAt(
+                token,
+                "invalid status code '" + values[0] + "' in 'return' directive"
+            );
         }
+
         target = values[1];
     }
     else
-    {
         errorAt(token, "invalid number of arguments in 'return' directive");
-    }
-
-    // Validate code range
+    
     if (hasCode && (code < 100 || code > 599))
         errorAt(token, "invalid status code in 'return' directive");
 
-    // --- Case A: redirect (3xx) ---
+    if (target.empty())
+        errorAt(token, "empty return target in 'return' directive");
+
+    // === Redirect (3xx) ===
     if (code >= 300 && code <= 399)
     {
-        if (target.empty())
-            errorAt(token, "missing redirect target in 'return' directive");
+        if (target[0] != '/' && target.find("://") == std::string::npos)
+        {
+            errorAt(
+                token,
+                "invalid redirect URI '" + target +
+                "' (must be absolute or start with '/')"
+            );
+        }
 
-        if (target.find("://") == std::string::npos && target[0] != '/')
-            errorAt(token, "invalid redirect URL '" + target + "'");
-
-        loc.setRedirectUrl(target);
-        loc.setRedirectCode(code);
-        loc.setHasRedirect(true);
+        loc.setRedirectCode(ConfigValue<int>(code, token, file_));
+        loc.setRedirectUrl(ConfigValue<std::string>(target, token, file_));
     }
-    // --- Case B: normal return (no Location header) ---
+    // === Non-redirect response ===
     else
     {
-        loc.setRedirectCode(code);
-        loc.setRedirectUrl(target);
-        loc.setHasRedirect(false);
+        loc.setRedirectCode(ConfigValue<int>(code, token, file_));
     }
 }
+
 
 

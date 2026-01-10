@@ -6,8 +6,8 @@
 
 // ===== Constructors & Destructor =====
 
-cfg::Parser::Parser(const Tokenizer& tokenizer)
-    : tokenizer_(tokenizer), toks_(0), pos_(0)
+cfg::Parser::Parser(cfg::Config& config, const Tokenizer& tokenizer)
+    : config_(config), tokenizer_(tokenizer), toks_(0), pos_(0)
     {
         parse();
     }
@@ -166,13 +166,13 @@ void cfg::Parser::parseServerDirective(cfg::Server& srv)
     else if (key == KYWD_ROOT)
         parseRoot(srv, values, token);
     else if (key == KYWD_INDEX)
-        srv.setIndexes(values);
+        parseIndexes(srv, values, token);
     else if (key == KYWD_ERROR_PAGE)
         parseErrorPage(srv, values, token);
 	else if (key == KYWD_AUTO_INDEX)
         parseAutoIndex(srv, values, token);
     else if (key == KYWD_LOCATION)
-        parseLocationBlock(srv, values);
+        parseLocationBlock(srv, values, token);
 	else if (key == KYWD_CMBS)
 		parseCMBS(srv, values, token);
     else

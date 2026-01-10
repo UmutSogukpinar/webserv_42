@@ -1,90 +1,126 @@
+#include "config/directives/ListenDirective.hpp"
 #include "config/parser/Parser.hpp"
+#include "config/ConfigValue.hpp"
 #include "utils.hpp"
 
 // ===== Individual directive handlers =====
 
+// TODO: check later
 /**
  * @brief Parse the 'listen' directive.
- * 
+ *
  * @details
- * - Expects one argument in the form [ip:]port.
- * - Validates the port number.
- * - Adds the listen address to the server.
- * 
- * @param srv (cfg::Server&): The server object to configure.
- * @param values (const std::vector<std::string>&): The directive arguments.
- * @param token (const Token&): The token where the directive starts (for error reporting).
- * 
- * @throws std::runtime_error on syntax errors or invalid arguments.
- **/
-void cfg::Parser::parseListen(cfg::Server& srv,
+ * - Syntax: listen [ip:]port [default_server];
+ * - Validates IP and port.
+ * - Detects default_server flag.
+ *
+ * @throws std::runtime_error on syntax errors.
+ */
+void cfg::Parser::parseListen(
+    cfg::Server& srv,
     const std::vector<std::string>& values,
-	const Token& token)
+    const Token& token)
 {
     if (values.empty())
         errorAt(token, "missing argument in 'listen' directive");
-    if (values.size() > 1)
-        errorAt(token, "too many arguments in 'listen' directive");
 
     std::string ip = "0.0.0.0";
-    std::string portStr = values[0];
-    size_t colon = values[0].find(':');
+    std::string portStr;
+    bool isDefault = false;
 
+    // Parse arguments
+    for (size_t i = 0; i < values.size(); ++i)
+    {
+        if (values[i] == "default_server")
+            isDefault = true;
+        else if (portStr.empty())
+            portStr = values[i];
+        else
+            errorAt(token, "invalid argument in 'listen' directive");
+        
+    }
+
+    // Split ip:port
+    size_t colon = portStr.find(':');
     if (colon != std::string::npos)
     {
-        if (values[0].find(':', colon + 1) != std::string::npos)
-            errorAt(token, "invalid format in 'listen' directive");
-        ip = values[0].substr(0, colon);
-        portStr = values[0].substr(colon + 1);
+        if (portStr.find(':', colon + 1) != std::string::npos)
+            errorAt(token, "invalid address format in 'listen' directive");
+
+        ip = portStr.substr(0, colon);
+        portStr = portStr.substr(colon + 1);
     }
 
     int port;
-    try {
+    try 
+    {
         port = ft_stoi(portStr);
     }
-    catch (std::exception& e) {
+    catch (const std::exception& e) 
+    {
         errorAt(token, "invalid port in 'listen' directive");
     }
 
     if (port <= 0 || port > 65535)
         errorAt(token, "invalid port in 'listen' directive");
 
-    try {
-        srv.addListen(ip, static_cast<uint16_t>(port));
+    try 
+    {
+        srv.addListen(ConfigValue<cfg::ListenDirective>(
+            cfg::ListenDirective(
+                ip,
+                static_cast<uint16_t>(port),
+                isDefault),
+            token,
+            file_
+        ));
     }
-    catch(const std::exception& e) {
+    catch (const std::exception& e) 
+    {
         errorAt(token, e.what());
     }
 }
 
+
 /**
  * @brief Parse the 'server_name' directive.
- * 
+ *
  * @details
  * - Expects one or more server names as arguments.
- * - Validates each server name.
- * - Sets the server names for the server.
- * 
- * @param srv (cfg::Server&): The server object to configure.
- * @param values (const std::vector<std::string>&): The directive arguments.
- * @param token (const Token&): The token where the directive starts (for error reporting).
- * 
- * @throws std::runtime_error on syntax errors or invalid arguments.
- **/
-void cfg::Parser::parseServerName(cfg::Server& srv,
+ * - Each server name is validated by the Server object.
+ * - Stores server names along with source location information.
+ *
+ * @param srv    (cfg::Server&): The server object to configure.
+ * @param values (const std::vector<std::string>&): Directive arguments.
+ * @param token  (const Token&): Token used for error reporting.
+ *
+ * @throws std::runtime_error On syntax errors or invalid server names.
+ */
+void cfg::Parser::parseServerName(
+    cfg::Server& srv,
     const std::vector<std::string>& values,
-    const Token& token)
+    const Token& token
+)
 {
     if (values.empty())
         errorAt(token, "missing argument in 'server_name' directive");
 
-    try {
-        srv.setServerNames(values);
-    }
-    catch(const std::exception& e) {
-        errorAt(current(), e.what());
+    for (std::vector<std::string>::const_iterator it = values.begin();
+        it != values.end();
+        ++it
+    )
+    {
+        try
+        {
+            srv.addServerName(ConfigValue<std::string>(*it, token, getFile()));
+        }
+        catch (const std::exception& e)
+        {
+            errorAt(token, e.what());
+        }
     }
 }
+
 
 /**
  * @brief Convert size suffix character to multiplier.
@@ -121,9 +157,11 @@ static size_t convertToBit(char c)
  * 
  * @throws std::runtime_error on syntax errors or invalid arguments.
  **/
-void cfg::Parser::parseCMBS(cfg::Server& srv,
+void cfg::Parser::parseCMBS(
+    cfg::Server& srv,
     const std::vector<std::string>& values,
-    const Token& token)
+    const Token& token
+)
 {
     if (values.size() != 1)
         errorAt(token, "invalid number of arguments in 'client_max_body_size' directive");
@@ -136,7 +174,7 @@ void cfg::Parser::parseCMBS(cfg::Server& srv,
     std::string numberPart = val;
     char lastChar = val[val.size() - 1];
 
-    // --- Handle suffixes ---
+    // === Handle suffixes ===
     if (!std::isdigit(lastChar))
     {
         multiplier = convertToBit(lastChar);
@@ -147,7 +185,8 @@ void cfg::Parser::parseCMBS(cfg::Server& srv,
     }
 
     size_t size;
-    try {
+    try 
+    {
         size = static_cast<size_t>(ft_stoi(numberPart)) * multiplier;
     }
     catch (const std::exception&) {
@@ -158,6 +197,6 @@ void cfg::Parser::parseCMBS(cfg::Server& srv,
     if (size == 0)
         errorAt(token, "client_max_body_size must be greater than 0");
 
-    srv.setClientMaxBodySize(size);
+    srv.setClientMaxBodySize(ConfigValue<size_t>(size, token, file_));
 }
 

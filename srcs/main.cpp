@@ -10,6 +10,7 @@
 // ===== Custom includes =====
 
 #include "config/parser/Tokenizer.hpp"
+#include "config/parser/Parser.hpp"
 #include "utils.hpp"
 
 
@@ -36,8 +37,7 @@ std::string loadFile(const std::string &path)
 
     if (!file.is_open())
     {
-        std::string error_msg = std::string(ERROR);
-        error_msg += " Could not open config file: ";
+        std::string error_msg = "Could not open config file: ";
         error_msg += path;
         throw std::runtime_error(error_msg);
     }
@@ -58,21 +58,34 @@ std::string loadFile(const std::string &path)
  *
  * @return (cfg::Config): The parsed configuration object.
  **/
-void parseConfig(const std::string& source, const std::string& filename)
+cfg::Config *parseConfig(
+    const std::string& source,
+    const std::string& filename
+)
 {
-    Tokenizer* lexer = NULL;
+    Tokenizer * lexer = NULL;
+    cfg::Parser * parser = NULL;
+    cfg::Config * config = NULL;
 
     try
     {
-        // Create tokenizer
+        // execute tokenizer & parser
+        config = new cfg::Config();
         lexer = new Tokenizer(source, filename);
+        parser = new cfg::Parser(*config, *lexer);
 		delete lexer;
+        delete parser;
+        config->debugPrint();
+        return (config);
     }
     catch (const std::exception& e)
     {
         if (lexer)
             delete lexer;
-
+        if (parser)
+            delete parser;
+        if (config)
+            delete config;
         // Rethrow
         throw ;
     }
@@ -81,6 +94,8 @@ void parseConfig(const std::string& source, const std::string& filename)
 
 int main(int argc, char **argv)
 {
+    cfg::Config * config = NULL;
+
     // Open log files with truncate
     g_accessLog.open(ACCESS_LOG_PATH, std::ios::out | std::ios::trunc);
 
@@ -100,14 +115,13 @@ int main(int argc, char **argv)
         return (EXIT_FAILURE);
     }
 
-
     try
     {
         // Load configuration file content into a string
         std::string source = loadFile(argv[1]);
         
         // Parse configuration
-        parseConfig(source, argv[1]);
+        config = parseConfig(source, argv[1]);
     }
     catch (const std::exception &e)
     {
@@ -120,6 +134,6 @@ int main(int argc, char **argv)
     }
 
     g_accessLog.close();
-
+    delete config;
     return (EXIT_SUCCESS);
 }

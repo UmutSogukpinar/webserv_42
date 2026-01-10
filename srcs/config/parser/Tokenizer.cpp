@@ -292,9 +292,8 @@ std::string Tokenizer::parseString()
     {
         if (input_[pos_] == '\n')
         {
-            std::string error_msg = std::string(ERROR) + SPACE +
-                "Newline in string literal starting at line" +
-                SPACE + toStr(line_) + ", column " + toStr(column_);
+            std::string error_msg = "Newline in string literal starting at line" +
+                std::string(SPACE) + toStr(line_) + ", column " + toStr(column_);
             throw std::runtime_error(error_msg);
         }
 
@@ -313,8 +312,7 @@ std::string Tokenizer::parseString()
 
     if (!hasNext() || input_[pos_] != '"')
     {
-        std::string error_msg = std::string(ERROR) + SPACE
-            "Unterminated string starting at line " + toStr(line_) +
+        std::string error_msg = "Unterminated string starting at line " + toStr(line_) +
             ", column " + toStr(column_);
         throw std::runtime_error(error_msg);
     }

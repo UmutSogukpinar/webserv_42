@@ -43,13 +43,6 @@ cfg::ADirectiveBlocks::getAutoIndex() const
 
 // ===== Setters =====
 
-void cfg::ADirectiveBlocks::setIndexes(
-    const std::vector<ConfigValue<std::string> >& files)
-{
-    indexes_ = files;
-}
-
-
 void cfg::ADirectiveBlocks::setRoot(
     const ConfigValue<std::string>& root)
 {
@@ -71,4 +64,14 @@ void cfg::ADirectiveBlocks::addErrorPage(
     const ConfigValue<std::string>& path)
 {
     errorPages_[code] = path;
+}
+
+void cfg::ADirectiveBlocks::addIndexes(
+    const std::vector<ConfigValue<std::string> > & files)
+{
+    indexes_.insert(
+        indexes_.end(),
+        files.begin(),
+        files.end()
+    );
 }

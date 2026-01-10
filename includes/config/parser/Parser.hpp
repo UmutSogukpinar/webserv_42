@@ -11,7 +11,7 @@
 # include "Token.hpp"
 # include "../config/Config.hpp"
 
-class Tokenizer;
+class Tokenizer; // ? is necessary
 
 // ===== Directive keywords =====
 
@@ -42,8 +42,8 @@ namespace cfg
 
             // ===== Attributes =====
 
+            cfg::Config&                  config_;
             const Tokenizer&              tokenizer_;
-            cfg::Config                   config_;
             const std::vector<Token>*     toks_;
             size_t                        pos_;
             std::string                   file_;
@@ -52,12 +52,12 @@ namespace cfg
 
             // ===== Constructors & Destructor =====
 
-            Parser(const Tokenizer& tokenizer);
+            Parser(Config& config, const Tokenizer& tokenizer);
             ~Parser();
 
             // ===== Getters =====
 
-            const cfg::Config& getConfig() const;
+            const Config& getConfig() const;
             const std::string& getFile() const;
 
         private:
@@ -66,52 +66,80 @@ namespace cfg
             void parse();
             void parseServerBlock();
             void parseServerDirective(cfg::Server& srv);
-            void parseLocationBlock(cfg::Server& srv, std::vector<std::string> values);
+            void parseLocationBlock(
+                Server& srv, 
+                std::vector<std::string> values,
+                const Token& token
+            );
             void parseLocationDirective(cfg::Location& loc);
 
             // ===== Directive handlers =====
-
-            void parseListen(cfg::Server& srv,
+            
+            void parseListen(
+                Server& srv,
                 const std::vector<std::string>& values,
-                const Token& token);
-            void parseServerName(cfg::Server& srv,
+                const Token& token
+            );
+            void parseServerName(
+                cfg::Server& srv,
                 const std::vector<std::string>& values,
-                const Token& token);
-			void parseCMBS(cfg::Server& srv,
+                const Token& token
+            );
+			void parseCMBS(
+                Server& srv,
                 const std::vector<std::string>& values,
-                const Token& token);
-            void parseIndexes(cfg::ADirectiveBlocks& directive,
+                const Token& token
+            );
+            void parseIndexes(
+                ADirectiveBlocks& directive,
                 const std::vector<std::string>& values,
-                const Token& token);
-            void parseRoot(cfg::ADirectiveBlocks& directive,
+                const Token& token
+            
+            );
+            void parseRoot(
+                ADirectiveBlocks& directive,
                 const std::vector<std::string>& values,
-                const Token& token);
-            void parseErrorPage(cfg::ADirectiveBlocks& directive,
+                const Token& token
+            );
+            void parseErrorPage(
+                ADirectiveBlocks& directive,
                 const std::vector<std::string>& values,
-                const Token& token);
-			void parseAutoIndex(cfg::ADirectiveBlocks& directive,
+                const Token& token
+            );
+			void parseAutoIndex(
+                ADirectiveBlocks& directive,
                 const std::vector<std::string>& values,
-				const Token& token);
+				const Token& token
+            );
 
             // ===== Directive handlers for Location =====
 
-            void parseCgi(cfg::Location& loc,
+            void parseCgi(
+                Location& loc,
                 const std::vector<std::string>& values,
                 const std::string& key,
-				const Token& token);
-            void parseAcceptedMethods(cfg::Location& loc,
+				const Token& token
+            );
+            void parseAcceptedMethods(
+                Location& loc,
                 const std::vector<std::string>& values,
-				const Token &token);
-
-            void parseUploadEnable(cfg::Location& loc,
+				const Token &token
+            );
+            void parseUploadEnable(
+                Location& loc,
                 const std::vector<std::string>& values,
-				const Token& token);
-            void parseUploadPath(cfg::Location& loc,
+				const Token& token
+            );
+            void parseUploadPath(
+                Location& loc,
                 const std::vector<std::string>& values,
-				const Token& token);
-            void parseRedirect(cfg::Location& loc,
+				const Token& token
+            );
+            void parseRedirect(
+                Location& loc,
                 const std::vector<std::string>& values,
-				const Token& token);
+				const Token& token
+            );
 
             // ===== Helpers =====
 
@@ -124,6 +152,40 @@ namespace cfg
 
             // ===== Error handling =====
             void errorAt(const Token& t, const std::string& msg) const;
+
+        private:
+            /**
+            * @brief Convert raw parsed values into ConfigValue objects with source location.
+            *
+            *
+            * @tparam T The underlying value type (e.g. std::string, int, bool).
+            * @param values (const std::vector<T>&): Parsed directive values.
+            * @param token (const Token&): Token used to extract source location information.
+            *
+            * @return std::vector<ConfigValue<T>> A vector of ConfigValue objects
+            *         corresponding to the given values.
+            */
+            template <typename T>
+            std::vector<ConfigValue<T> > makeConfigValues(
+                const std::vector<T>& values,
+                const Token& token
+            ) const
+            {
+                std::vector<ConfigValue<T> > result;
+
+                result.reserve(values.size());
+
+                for (typename std::vector<T>::const_iterator it = values.begin();
+                    it != values.end();
+                    ++it)
+                {
+                    result.push_back(
+                        ConfigValue<T>(*it, token, file_)
+                    );
+                }
+
+                return (result);
+            }
     };
 }
 
