@@ -2,8 +2,7 @@
 webserv
 
 # Log files
-*.log
-/logs
+access.log
 
 .DS_Store
 

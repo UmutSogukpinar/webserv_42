@@ -28,14 +28,31 @@ void cfg::Config::addServer(const cfg::Server& srv)
     servers_.push_back(srv);
 }
 
+/**
+ * Validates the entire configuration.
+ *
+ * Iterates over all server blocks and invokes their individual
+ * validation routines.
+ *
+ * @throws std::exception if any server validation fails
+ */
+
 void cfg::Config::validate()
 {
     std::vector<cfg::Server>::iterator it;
-    for (it = servers_.begin(); it != servers_.end(); ++it)
+    try
     {
-        it->validate();
+        for (it = servers_.begin(); it != servers_.end(); ++it)
+        {
+            it->validate();
+        }
     }
-
+    catch(const std::exception& e)
+    {
+        std::cerr << e.what() << '\n';
+        throw ;
+    }
+    
     g_accessLog << "\n" << INFO
                 << " ======== Validation completed ========"  
                 << std::endl;

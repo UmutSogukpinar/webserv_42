@@ -1,10 +1,11 @@
 #include <sstream>
 #include <fstream>
+#include <set>
 
 #include "utils.hpp"
 #include "../../../includes/config/directives/Location.hpp"
 #include "../../../includes/config/directives/Server.hpp"
-
+#include "../../../includes/config/exceptions/ConfigLocationError.hpp"
 
 // Global Variable
 
@@ -15,9 +16,9 @@ extern std::ofstream g_accessLog;
 cfg::Location::Location()
     : server_(NULL),
     hasRedirect_(false),
-    uploadEnabled_(false)
+    uploadEnabled_(false),
+    hasReturn_(false)
 {}
-
 
 cfg::Location::Location(
     const ConfigValue<std::string>& path, 
@@ -26,13 +27,11 @@ cfg::Location::Location(
     : path_(path),
     server_(server),  
     hasRedirect_(false),
-    uploadEnabled_(false)
+    uploadEnabled_(false),
+    hasReturn_(false)
 {}
 
-
-cfg::Location::~Location()
-{}
-
+cfg::Location::~Location() {}
 
 // ===== Getters =====
 
@@ -78,6 +77,10 @@ cfg::Location::getAcceptedMethods() const
     return (acceptedMethods_);
 }
 
+bool cfg::Location::doesHaveReturn() const
+{
+    return (hasReturn_);
+}
 
 // ===== Setters =====
 
@@ -123,6 +126,12 @@ void cfg::Location::setUploadEnabled(bool enabled)
     uploadEnabled_ = enabled;
 }
 
+void cfg::Location::setHasReturn(bool doesHaveReturn)
+{
+    hasReturn_ = doesHaveReturn;
+}
+
+
 // ===== Adders =====
 
 /**
@@ -135,7 +144,7 @@ void cfg::Location::setUploadEnabled(bool enabled)
 static bool isValidHttpMethod(const std::string& m)
 {
     static const char* valid[] = {
-        "GET", "POST", "DELETE", "PUT", "HEAD", "OPTIONS"
+        "GET", "POST", "DELETE"
     };
 
     for (size_t i = 0; i < sizeof(valid) / sizeof(valid[0]); ++i)
@@ -164,6 +173,70 @@ void cfg::Location::addAcceptedMethod(const ConfigValue<std::string>& method)
     }
 
     acceptedMethods_.push_back(method);
+}
+
+// ===== Validation =====
+
+void cfg::Location::validate() const
+{
+    std::string path = path_.getValue();
+    if (path.empty())
+        throw ConfigLocationError("location path cannot be empty", path_.getLocation());
+
+    if (path[0] != '/')
+        throw ConfigLocationError("location path must start with '/'", path_.getLocation());
+
+    // TODO: implement hasRoot flag
+    if (hasReturn_ && (hasRoot_ || !indexes_.empty()))
+        throw ConfigLocationError(
+            "return directive cannot be used with root or index",
+            redirectCode_.getLocation()
+        );
+
+    if (!acceptedMethods_.empty())
+        validateMethods();
+
+    // TODO: validateCgi();
+    // TODO: validateRoot();
+    // TODO: validateIndex();
+
+}
+
+void cfg::Location::validateMethods() const
+{
+    if (acceptedMethods_.empty())
+        throw ConfigLocationError(
+            "methods directive cannot be empty"
+        );
+
+    std::set<std::string> seen;
+
+    std::vector<ConfigValue<std::string> >::const_iterator it;
+
+    for (it = acceptedMethods_.begin();
+         it != acceptedMethods_.end();
+         ++it)
+    {
+        const std::string& method = it->getValue();
+
+        if (!isValidHttpMethod(method))
+        {
+            throw ConfigLocationError(
+                "invalid HTTP method: " + method,
+                it->getLocation()
+            );
+        }
+
+        if (seen.count(method))
+        {
+            throw ConfigLocationError(
+                "duplicate HTTP method: " + method,
+                it->getLocation()
+            );
+        }
+
+        seen.insert(method);
+    }
 }
 
 

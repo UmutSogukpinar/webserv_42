@@ -26,13 +26,12 @@ namespace cfg
             // ============= Methods =============
 
             void addServer(const cfg::Server& server);
-            void validate();
+            void validate() const;
 
             // ============= Debug =============
             void debugPrint() const;
     };
 }
-
 
 
 #endif

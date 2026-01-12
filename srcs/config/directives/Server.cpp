@@ -131,11 +131,13 @@ void cfg::Server::addLocation(const cfg::Location& location)
 void cfg::Server::validate() const
 {
     // validate listen directive
-    std::vector<ConfigValue<cfg::ListenDirective> >::const_iterator it;
-    for (it = listen_.begin(); it != listen_.end(); ++it)
-    {
-        it->getValue().validate();
-    }
+    std::vector<ConfigValue<cfg::ListenDirective> >::const_iterator listen_it;
+    for (listen_it = listen_.begin(); listen_it != listen_.end(); ++listen_it)
+        listen_it->getValue().validate();
+    
+    std::vector<cfg::Location>::const_iterator loc_it;
+    for (loc_it = locations_.begin(); loc_it != locations_.end(); ++loc_it)
+        loc_it->validate();
 }
 
 // ===== Debug =====

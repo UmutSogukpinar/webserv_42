@@ -89,6 +89,11 @@ std::string toStr(const T& value)
     return (oss.str());
 }
 
+inline std::string boolToStr(bool value)
+{
+    return (value ? "true" : "false");
+}
+
 std::string quote(const std::string& text);
 std::string trim(const std::string& str);
 int ft_stoi(const std::string& input);

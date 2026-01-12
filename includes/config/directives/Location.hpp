@@ -29,6 +29,8 @@ namespace cfg
 
         bool hasRedirect_;
         bool uploadEnabled_;
+        bool hasReturn_;
+        bool hasCgiPass_;
 
     public:
         // ===== Constructors / Destructor =====
@@ -38,6 +40,7 @@ namespace cfg
         ~Location();
 
         // ===== Getters =====
+
         const ConfigValue<std::string>& getPath() const;
         const ConfigValue<std::string>& getUploadPath() const;
         const ConfigValue<std::string>& getRedirectUrl() const;
@@ -45,6 +48,8 @@ namespace cfg
         const ConfigValue<std::string>& getCgiScript() const;
         const ConfigValue<int>&         getRedirectCode() const;
         const std::vector<ConfigValue<std::string> >& getAcceptedMethods() const;
+        bool doesHaveReturn() const;
+        bool doesHaveCgi() const;
 
         // ===== Setters =====
 
@@ -55,14 +60,26 @@ namespace cfg
         void setCgiScript(const ConfigValue<std::string>& script);
         void setRedirectCode(const ConfigValue<int>& code);
         void setUploadEnabled(bool enabled);
+        void setHasReturn(bool doesHaveReturn);
+        void setHasCgi(bool doesHaveCgi);
 
         // ===== Adders =====
 
         void addAcceptedMethod(const ConfigValue<std::string>& method);
 
+        // ===== Validation =====
+        
+        void validate() const;
+
         // ===== Debug =====
 
         void debugPrint() const;
+
+    private:
+
+        // ====== Validation utils ======
+        void validateMethods() const;
+    
     };
 }
 

@@ -227,6 +227,7 @@ void cfg::Parser::parseRedirect(
     int         code   = 302;   // Default redirect code
     std::string target;
     bool        hasCode = false;
+    loc.setHasReturn(true);
 
     if (values.size() == 1)
     {

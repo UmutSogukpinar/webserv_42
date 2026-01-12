@@ -100,7 +100,7 @@ std::string Token::toString() const
 }
 
 
-// Comparison operator for testing
+// Comparison operator (for testing)
 bool Token::operator==(const Token& other) const
 {
     return (type_ == other.type_ &&
