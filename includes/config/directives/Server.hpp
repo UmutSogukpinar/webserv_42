@@ -50,6 +50,11 @@ namespace cfg
 		// ===== Debug =====
 
 		void debugPrint() const;
+
+		// ===== Validation =====
+
+		void validate() const;
+
 	};
 }
 

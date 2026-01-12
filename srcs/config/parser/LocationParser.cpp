@@ -34,7 +34,7 @@ void cfg::Parser::parseLocationBlock(
 
     consume(TOKEN_LBRACE, "'{' after location path");
 
-    cfg::Location loc(utilizedPath);
+    cfg::Location loc(utilizedPath, &srv);
 
     while (current().getType() != TOKEN_RBRACE)
     {

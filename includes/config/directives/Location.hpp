@@ -9,6 +9,8 @@
 
 namespace cfg
 {
+    class Server;
+
     class Location : public ADirectiveBlocks
     {
     private:
@@ -19,6 +21,7 @@ namespace cfg
         ConfigValue<std::string> cgiScript_;
         ConfigValue<std::string> cgiPass_;
         ConfigValue<int>         redirectCode_;
+        const Server * const     server_;
 
         std::vector<ConfigValue<std::string> > acceptedMethods_;
 
@@ -31,7 +34,7 @@ namespace cfg
         // ===== Constructors / Destructor =====
 
         Location();
-        Location(const ConfigValue<std::string>& path);
+        Location(const ConfigValue<std::string>& path, const Server * const server);
         ~Location();
 
         // ===== Getters =====

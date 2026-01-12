@@ -1,6 +1,7 @@
 #include <iostream>
 #include <fstream>
 #include "Config.hpp"
+#include "utils.hpp"
 
 // ======= Extern global log(s) =======
 
@@ -27,11 +28,25 @@ void cfg::Config::addServer(const cfg::Server& srv)
     servers_.push_back(srv);
 }
 
+void cfg::Config::validate()
+{
+    std::vector<cfg::Server>::iterator it;
+    for (it = servers_.begin(); it != servers_.end(); ++it)
+    {
+        it->validate();
+    }
+
+    g_accessLog << "\n" << INFO
+                << " ======== Validation completed ========"  
+                << std::endl;
+}
+
 // =========================== Debug ============================
 
 void cfg::Config::debugPrint() const
 {
-    g_accessLog << "\nConfig {\n";
+    g_accessLog << "\n" << INFO << " Config Attributes "
+                << "Config {\n";
     for (size_t i = 0; i < servers_.size(); ++i)
     {
         g_accessLog << "===== Server " << i + 1 << " =====" << std::endl;

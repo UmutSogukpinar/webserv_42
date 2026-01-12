@@ -1,3 +1,7 @@
+#include <stdexcept>
+#include <sstream>
+#include <cstdlib>
+
 #include "../../../includes/config/directives/ListenDirective.hpp"
 
 namespace cfg
@@ -36,8 +40,42 @@ namespace cfg
         return (isDefault_);
     }
 
+    // ========== Validation ==========
 
-    // ========== Class Methods ==========
+    void ListenDirective::validate() const
+    {
+        // IP empty check
+        if (ip_.empty())
+            throw std::runtime_error("listen: IP address is empty");
+
+        // Port check
+        if (port_ == 0)
+            throw std::runtime_error("listen: port cannot be 0");
+
+        // IPv4 basic validation
+        std::stringstream ss(ip_);
+        std::string segment;
+        int count = 0;
+
+        while (std::getline(ss, segment, '.'))
+        {
+            if (segment.empty())
+                throw std::runtime_error("listen: invalid IP format");
+
+            char* end;
+            long value = std::strtol(segment.c_str(), &end, 10);
+
+            if (*end != '\0' || value < 0 || value > 255)
+                throw std::runtime_error("listen: invalid IP format");
+
+            ++count;
+        }
+
+        if (count != 4)
+            throw std::runtime_error("listen: invalid IP format");
+    }
+
+    // ========== Helper Methods ==========
 
     /**
      * @brief Compares two ListenDirective objects by address only.

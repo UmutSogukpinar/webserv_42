@@ -76,6 +76,7 @@ cfg::Config *parseConfig(
 		delete lexer;
         delete parser;
         config->debugPrint();
+        config->validate();
         return (config);
     }
     catch (const std::exception& e)
@@ -96,7 +97,7 @@ int main(int argc, char **argv)
 {
     cfg::Config * config = NULL;
 
-    // Open log files with truncate
+    // Open log files
     g_accessLog.open(ACCESS_LOG_PATH, std::ios::out | std::ios::trunc);
 
     if (!g_accessLog.is_open())
@@ -120,7 +121,7 @@ int main(int argc, char **argv)
         // Load configuration file content into a string
         std::string source = loadFile(argv[1]);
         
-        // Parse configuration
+        // Parse configuration file
         config = parseConfig(source, argv[1]);
     }
     catch (const std::exception &e)

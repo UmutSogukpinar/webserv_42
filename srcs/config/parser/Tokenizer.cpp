@@ -21,10 +21,14 @@ Tokenizer::Tokenizer(const std::string& input, const std::string& filename)
     : tokens_(), input_(input), filename_(filename),
         pos_(0), line_(1), column_(1)
 {
-    g_accessLog << "Starting tokenization of input" << std::endl;
+    g_accessLog << INFO
+                << " Starting tokenization of input\n" 
+                << std::endl;
     while (hasNext())
         tokens_.push_back(getNextToken());
-    g_accessLog << "Tokenization completed. Total tokens: " << tokens_.size()
+    g_accessLog << "\n" << INFO
+                << " Tokenization completed. Total tokens: " 
+                << tokens_.size()
                 << '\n' << std::endl;
     tokens_.push_back(Token(TOKEN_EOF, "", line_, column_));
     g_accessLog << this->toString();
@@ -57,7 +61,7 @@ Tokenizer& Tokenizer::operator=(const Tokenizer& other)
     return (*this);
 }
 
-
+// TODO: change to debubPrint function
 // toString method for debugging
 std::string Tokenizer::toString() const
 {
@@ -129,7 +133,10 @@ static bool isSymbol(char c)
 **/
 Token Tokenizer::getNextToken()
 {
-    g_accessLog << "Processing token at line " << line_ << ", column " << column_ << std::endl;
+    g_accessLog << "[LEXER] "
+                << "Processing token at line " 
+                << line_ << ", column " 
+                << column_ << std::endl;
 
     while (hasNext())
     {

@@ -126,6 +126,18 @@ void cfg::Server::addLocation(const cfg::Location& location)
     locations_.push_back(location);
 }
 
+// ===== Validate =====
+
+void cfg::Server::validate() const
+{
+    // validate listen directive
+    std::vector<ConfigValue<cfg::ListenDirective> >::const_iterator it;
+    for (it = listen_.begin(); it != listen_.end(); ++it)
+    {
+        it->getValue().validate();
+    }
+}
+
 // ===== Debug =====
 
 void cfg::Server::debugPrint() const
@@ -133,42 +145,69 @@ void cfg::Server::debugPrint() const
     g_accessLog << "Server {\n";
 
     g_accessLog << "  listen: ";
-    for (size_t i = 0; i < listen_.size(); ++i)
+    if (listen_.empty())
     {
-        const cfg::ListenDirective& listen =
-            listen_[i].getValue();
-
-        g_accessLog << listen.getIp()
-                    << ":" << listen.getPort();
-
-        if (listen.isDefault())
-            g_accessLog << " (default)";
-
-        g_accessLog << " ";
+        g_accessLog << "<empty>";
     }
+    else
+    {
+        for (size_t i = 0; i < listen_.size(); ++i)
+        {
+            const cfg::ListenDirective &listen =
+                listen_[i].getValue();
 
+            g_accessLog << listen.getIp()
+                        << ":" << listen.getPort();
+
+            if (listen.isDefault())
+                g_accessLog << " (default)";
+
+            g_accessLog << " ";
+        }
+    }
     g_accessLog << "\n";
 
     g_accessLog << "  server_name: ";
-    for (size_t i = 0; i < serverNames_.size(); ++i)
-        g_accessLog << serverNames_[i].getValue() << " ";
+    if (serverNames_.empty())
+        g_accessLog << "<empty>";
+    else
+        for (size_t i = 0; i < serverNames_.size(); ++i)
+            g_accessLog << serverNames_[i].getValue() << " ";
     g_accessLog << "\n";
 
-    g_accessLog << "  root: " << root_.getValue() << "\n";
+    g_accessLog << "  root: "
+                << (root_.getValue().empty()
+                        ? "<empty>"
+                        : root_.getValue())
+                << "\n";
 
     g_accessLog << "  index: ";
-    for (size_t i = 0; i < indexes_.size(); ++i)
-        g_accessLog << indexes_[i].getValue() << " ";
+    if (indexes_.empty())
+        g_accessLog << "<empty>";
+    else
+        for (size_t i = 0; i < indexes_.size(); ++i)
+            g_accessLog << indexes_[i].getValue() << " ";
     g_accessLog << "\n";
 
     g_accessLog << "  client_max_body_size: "
-                << clientMaxBodySize_.getValue() << "\n";
+                << clientMaxBodySize_.getValue()
+                << "\n";
 
     g_accessLog << "  autoindex: "
-                << (autoIndex_.getValue() ? "on" : "off") << "\n";
+                << (autoIndex_.getValue() ? "on" : "off")
+                << "\n";
 
-    for (size_t i = 0; i < locations_.size(); ++i)
-        locations_[i].debugPrint();
+    if (locations_.empty())
+    {
+        g_accessLog << "  locations: ";
+        g_accessLog << "<empty>\n";
+    }
+    else
+    {
+        g_accessLog << "\n";
+        for (size_t i = 0; i < locations_.size(); ++i)
+            locations_[i].debugPrint();
+    }
 
     g_accessLog << "}\n";
 }

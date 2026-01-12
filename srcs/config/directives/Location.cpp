@@ -3,6 +3,8 @@
 
 #include "utils.hpp"
 #include "../../../includes/config/directives/Location.hpp"
+#include "../../../includes/config/directives/Server.hpp"
+
 
 // Global Variable
 
@@ -11,15 +13,20 @@ extern std::ofstream g_accessLog;
 // ===== Constructors / Destructor =====
 
 cfg::Location::Location()
-    : hasRedirect_(false),
-      uploadEnabled_(false)
+    : server_(NULL),
+    hasRedirect_(false),
+    uploadEnabled_(false)
 {}
 
 
-cfg::Location::Location(const ConfigValue<std::string>& path)
+cfg::Location::Location(
+    const ConfigValue<std::string>& path, 
+    const cfg::Server * const server
+)
     : path_(path),
-      hasRedirect_(false),
-      uploadEnabled_(false)
+    server_(server),  
+    hasRedirect_(false),
+    uploadEnabled_(false)
 {}
 
 
@@ -165,30 +172,71 @@ void cfg::Location::addAcceptedMethod(const ConfigValue<std::string>& method)
 void cfg::Location::debugPrint() const
 {
     g_accessLog << "  Location {\n";
-    g_accessLog << "    path: " << path_.getValue() << "\n";
-    g_accessLog << "    root: " << root_.getValue() << "\n";
+
+    g_accessLog << "    path: "
+                << (path_.getValue().empty() ? "<empty>" : path_.getValue())
+                << "\n";
+
+    g_accessLog << "    root: "
+                << (root_.getValue().empty() ? "<empty>" : root_.getValue())
+                << "\n";
 
     g_accessLog << "    index: ";
-    for (size_t i = 0; i < indexes_.size(); ++i)
-        g_accessLog << indexes_[i].getValue() << " ";
+    if (indexes_.empty())
+        g_accessLog << "<empty>";
+    else
+        for (size_t i = 0; i < indexes_.size(); ++i)
+            g_accessLog << indexes_[i].getValue() << " ";
     g_accessLog << "\n";
 
     g_accessLog << "    accepted_methods: ";
-    for (size_t i = 0; i < acceptedMethods_.size(); ++i)
-        g_accessLog << acceptedMethods_[i].getValue() << " ";
+    if (acceptedMethods_.empty())
+        g_accessLog << "<empty>";
+    else
+        for (size_t i = 0; i < acceptedMethods_.size(); ++i)
+            g_accessLog << acceptedMethods_[i].getValue() << " ";
     g_accessLog << "\n";
 
-    if (!cgiPass_.getValue().empty())
-        g_accessLog << "    cgi_pass: " << cgiPass_.getValue() << "\n";
+    g_accessLog << "    upload_path: "
+                << (uploadPath_.getValue().empty()
+                        ? "<empty>"
+                        : uploadPath_.getValue())
+                << "\n";
 
-    if (!uploadPath_.getValue().empty())
-        g_accessLog << "    upload_path: " << uploadPath_.getValue() << "\n";
+    g_accessLog << "    cgi_script: "
+                << (cgiScript_.getValue().empty()
+                        ? "<empty>"
+                        : cgiScript_.getValue())
+                << "\n";
 
-    if (hasRedirect_)
-        g_accessLog << "    redirect: " << redirectUrl_.getValue() << "\n";
+    g_accessLog << "    cgi_pass: "
+                << (cgiPass_.getValue().empty()
+                        ? "<empty>"
+                        : cgiPass_.getValue())
+                << "\n";
+
+    g_accessLog << "    redirect_url: "
+                << (redirectUrl_.getValue().empty()
+                        ? "<empty>"
+                        : redirectUrl_.getValue())
+                << "\n";
+
+    g_accessLog << "    redirect_code: "
+                << redirectCode_.getValue()
+                << "\n";
 
     g_accessLog << "    autoindex: "
-                << (autoIndex_.getValue() ? "on" : "off") << "\n";
+                << (autoIndex_.getValue() ? "on" : "off")
+                << "\n";
+
+    g_accessLog << "    upload_enabled: "
+                << (uploadEnabled_ ? "true" : "false")
+                << "\n";
+
+    g_accessLog << "    has_redirect: "
+                << (hasRedirect_ ? "true" : "false")
+                << "\n";
 
     g_accessLog << "  }\n";
 }
+

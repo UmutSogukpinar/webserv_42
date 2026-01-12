@@ -30,6 +30,10 @@ namespace cfg
             uint16_t           getPort() const;
             bool               isDefault() const;
 
+            // ========= Validate =========
+
+            void               validate() const;
+
             // ========= Helpers =========
 
             bool equalsAddress(const ListenDirective& other) const;
