@@ -51,8 +51,7 @@ namespace cfg
 		// ========== Adders ==========
 
 		void addErrorPage(uint16_t code, const ConfigValue<std::string> &path);
-		void addIndexes(
-			const std::vector<ConfigValue<std::string> > &files);
+		void addIndexes(const std::vector<ConfigValue<std::string> > &files);
 
 		// ========== Debug ==========
 		virtual void debugPrint() const = 0;

@@ -52,8 +52,10 @@ namespace cfg
 		void debugPrint() const;
 
 		// ===== Validation =====
-
 		void validate() const;
+
+		// ===== Resolution =====
+		void resolveDirectives();
 
 	};
 }

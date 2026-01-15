@@ -27,6 +27,7 @@ namespace cfg
 
             void addServer(const cfg::Server& server);
             void validate() const;
+			void resolveDirectives();
 
             // ============= Debug =============
             void debugPrint() const;

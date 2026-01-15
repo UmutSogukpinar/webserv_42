@@ -68,12 +68,15 @@ namespace cfg
         void addAcceptedMethod(const ConfigValue<std::string>& method);
 
         // ===== Validation =====
-        
         void validate() const;
+
+        // ===== Validation =====
+		void resolveDirectives(const Server & server);
 
         // ===== Debug =====
 
         void debugPrint() const;
+
 
     private:
 

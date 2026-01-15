@@ -33,43 +33,38 @@ cfg::Location::Location(
 
 cfg::Location::~Location() {}
 
-// ===== Getters =====
+// ========== Getters ==========
+
 
 const ConfigValue<std::string>& cfg::Location::getPath() const
 {
     return (path_);
 }
 
-
 const ConfigValue<std::string>& cfg::Location::getUploadPath() const
 {
     return (uploadPath_);
 }
-
 
 const ConfigValue<std::string>& cfg::Location::getRedirectUrl() const
 {
     return (redirectUrl_);
 }
 
-
 const ConfigValue<std::string>& cfg::Location::getCgiPass() const
 {
     return (cgiPass_);
 }
-
 
 const ConfigValue<std::string>& cfg::Location::getCgiScript() const
 {
     return (cgiScript_);
 }
 
-
 const ConfigValue<int>& cfg::Location::getRedirectCode() const
 {
     return (redirectCode_);
 }
-
 
 const std::vector<ConfigValue<std::string> >&
 cfg::Location::getAcceptedMethods() const
@@ -82,19 +77,18 @@ bool cfg::Location::doesHaveReturn() const
     return (hasReturn_);
 }
 
-// ===== Setters =====
+// ========== Setters ==========
+
 
 void cfg::Location::setPath(const ConfigValue<std::string>& path)
 {
     path_ = path;
 }
 
-
 void cfg::Location::setUploadPath(const ConfigValue<std::string>& path)
 {
     uploadPath_ = path;
 }
-
 
 void cfg::Location::setRedirectUrl(const ConfigValue<std::string>& url)
 {
@@ -102,24 +96,20 @@ void cfg::Location::setRedirectUrl(const ConfigValue<std::string>& url)
     hasRedirect_ = true;
 }
 
-
 void cfg::Location::setCgiPass(const ConfigValue<std::string>& pass)
 {
     cgiPass_ = pass;
 }
-
 
 void cfg::Location::setCgiScript(const ConfigValue<std::string>& script)
 {
     cgiScript_ = script;
 }
 
-
 void cfg::Location::setRedirectCode(const ConfigValue<int>& code)
 {
     redirectCode_ = code;
 }
-
 
 void cfg::Location::setUploadEnabled(bool enabled)
 {
@@ -132,16 +122,16 @@ void cfg::Location::setHasReturn(bool doesHaveReturn)
 }
 
 
-// ===== Adders =====
+// ========== Adders ==========
 
 /**
  * @brief Checks whether a given string is a supported HTTP method.
  *
- * @param m (std::string): The HTTP method name to validate.
+ * @param method (std::string): The HTTP method name to validate.
  *
  * @return (bool): true if the method is supported, false otherwise.
  */
-static bool isValidHttpMethod(const std::string& m)
+static bool isValidHttpMethod(const std::string& method)
 {
     static const char* valid[] = {
         "GET", "POST", "DELETE"
@@ -149,12 +139,11 @@ static bool isValidHttpMethod(const std::string& m)
 
     for (size_t i = 0; i < sizeof(valid) / sizeof(valid[0]); ++i)
     {
-        if (m == valid[i])
+        if (method == valid[i])
             return (true);
     }
     return (false);
 }
-
 
 /**
  * @brief Adds an allowed HTTP method to the location configuration.
@@ -175,8 +164,46 @@ void cfg::Location::addAcceptedMethod(const ConfigValue<std::string>& method)
     acceptedMethods_.push_back(method);
 }
 
-// ===== Validation =====
+/**
+ * Inherit unset directives from the parent server configuration.
+ *
+ * For each directive, if it is not explicitly set in this Location,
+ * inherit the value from the given Server instance.
+ *
+ * @param server (const cfg::Server &): The parent Server configuration to inherit from.
+ */
+void cfg::Location::resolveDirectives(const cfg::Server & server)
+{
+    // Inherit root path
+    if (!isRootSet_ && server.getIsRootSet())
+        setRoot(server.getRoot());
 
+    // Inherit autoindex
+    if (!isAutoIndexSet_ && server.getIsAutoIndexSet())
+        setAutoIndex(server.getAutoIndex());
+
+    // Inherit indexes
+    if (indexes_.empty() && !server.getIndexes().empty())
+        indexes_ = server.getIndexes();
+
+    // Inherit error pages
+    if (errorPages_.empty() && !server.getErrorPages().empty())
+        errorPages_ = server.getErrorPages();
+}
+
+// ========== Validation ==========
+
+/**
+ * Validates the configuration settings of this Location instance.
+ *
+ * Checks include:
+ *  - Path is not empty and starts with a '/'.
+ *  - 'return' directive is not used together with 'root' or 'index'.
+ *  - If HTTP methods are specified, validates them.
+ *  - Placeholders for future validation of CGI, root, and index directives.
+ *
+ * Throws ConfigLocationError if any validation rule is violated.
+ */
 void cfg::Location::validate() const
 {
     std::string path = path_.getValue();
@@ -202,28 +229,28 @@ void cfg::Location::validate() const
 
 }
 
+/**
+ * Validates the HTTP methods specified in the location configuration.
+ *
+ * Throws ConfigLocationError on validation failure.
+ */
 void cfg::Location::validateMethods() const
 {
     if (acceptedMethods_.empty())
-        throw ConfigLocationError(
-            "methods directive cannot be empty"
-        );
+        throw ConfigLocationError("methods directive cannot be empty");
 
     std::set<std::string> seen;
+    std::vector<ConfigValue<std::string> >::const_iterator cfgValueMethod = acceptedMethods_.begin();
 
-    std::vector<ConfigValue<std::string> >::const_iterator it;
-
-    for (it = acceptedMethods_.begin();
-         it != acceptedMethods_.end();
-         ++it)
+    for (; cfgValueMethod != acceptedMethods_.end(); ++cfgValueMethod)
     {
-        const std::string& method = it->getValue();
+        const std::string& method = cfgValueMethod->getValue();
 
         if (!isValidHttpMethod(method))
         {
             throw ConfigLocationError(
                 "invalid HTTP method: " + method,
-                it->getLocation()
+                cfgValueMethod->getLocation()
             );
         }
 
@@ -231,7 +258,7 @@ void cfg::Location::validateMethods() const
         {
             throw ConfigLocationError(
                 "duplicate HTTP method: " + method,
-                it->getLocation()
+                cfgValueMethod->getLocation()
             );
         }
 
@@ -239,9 +266,7 @@ void cfg::Location::validateMethods() const
     }
 }
 
-
 // ===== Debug =====
-
 void cfg::Location::debugPrint() const
 {
     g_accessLog << "  Location {\n";
@@ -312,4 +337,3 @@ void cfg::Location::debugPrint() const
 
     g_accessLog << "  }\n";
 }
-
