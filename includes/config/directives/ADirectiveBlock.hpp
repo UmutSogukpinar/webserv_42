@@ -13,34 +13,48 @@ namespace cfg
 	class ADirectiveBlocks
 	{
 	protected:
+
+		// ==== common attributes of server and location directives ====
+
 		std::vector<ConfigValue<std::string> > indexes_;
 		std::map<uint16_t, ConfigValue<std::string> > errorPages_;
 		ConfigValue<std::string> root_;
 		ConfigValue<bool> autoIndex_;
 
+		// ======== state flags ========
+
+		bool isRootSet_;
+		bool isAutoIndexSet_;
+
 	public:
 		ADirectiveBlocks();
 		virtual ~ADirectiveBlocks();
 
-		// ===== Getters =====
+		// ========== Getters ==========
 
 		const std::vector<ConfigValue<std::string> > &getIndexes() const;
 		const std::map<uint16_t, ConfigValue<std::string> > &getErrorPages() const;
 		const ConfigValue<std::string> &getRoot() const;
 		const ConfigValue<bool> &getAutoIndex() const;
 
-		// ===== Setters =====
+		bool getIsRootSet() const;
+		bool getIsAutoIndexSet() const;
+
+		// ========== Setters ==========
 
 		void setRoot(const ConfigValue<std::string> &root);
 		void setAutoIndex(const ConfigValue<bool> &autoIndex);
 
-		// ===== Adders =====
+		void setRootSet(bool isRootSet);
+		void setAutoIndexSet(bool isAutoIndexSet);
+
+		// ========== Adders ==========
 
 		void addErrorPage(uint16_t code, const ConfigValue<std::string> &path);
 		void addIndexes(
 			const std::vector<ConfigValue<std::string> > &files);
 
-		// ===== Debug =====
+		// ========== Debug ==========
 		virtual void debugPrint() const = 0;
 	};
 }

@@ -12,7 +12,6 @@ cfg::Parser::Parser(cfg::Config& config, const Tokenizer& tokenizer)
         parse();
     }
 
-
 cfg::Parser::~Parser() {}
 
 
@@ -65,7 +64,6 @@ void cfg::Parser::parse()
     }
 }
 
-
 /**
  * @brief Parse a 'server' block.
  * 
@@ -105,7 +103,6 @@ void cfg::Parser::parseServerBlock()
     consume(TOKEN_RBRACE, "\"}\"");
     config_.addServer(srv);
 }
-
 
 // ===== Directive dispatch =====
 

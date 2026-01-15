@@ -3,15 +3,12 @@
 // ===== Constructor & Destructor =====
 
 cfg::ADirectiveBlocks::ADirectiveBlocks()
-    : autoIndex_(ConfigValue<bool>(false, SourceLocation()))
-{}
+    : autoIndex_(ConfigValue<bool>(false, SourceLocation())) {}
+
+cfg::ADirectiveBlocks::~ADirectiveBlocks() {}
 
 
-cfg::ADirectiveBlocks::~ADirectiveBlocks()
-{}
-
-
-// ===== Getters =====
+// ========== Getters ==========
 
 const std::vector<ConfigValue<std::string> >&
 cfg::ADirectiveBlocks::getIndexes() const
@@ -19,13 +16,11 @@ cfg::ADirectiveBlocks::getIndexes() const
     return (indexes_);
 }
 
-
 const std::map<uint16_t, ConfigValue<std::string> >&
 cfg::ADirectiveBlocks::getErrorPages() const
 {
     return (errorPages_);
 }
-
 
 const ConfigValue<std::string>&
 cfg::ADirectiveBlocks::getRoot() const
@@ -33,15 +28,24 @@ cfg::ADirectiveBlocks::getRoot() const
     return (root_);
 }
 
-
 const ConfigValue<bool>&
 cfg::ADirectiveBlocks::getAutoIndex() const
 {
     return (autoIndex_);
 }
 
+bool cfg::ADirectiveBlocks::getIsRootSet() const
+{
+	return (isRootSet_);
+}
 
-// ===== Setters =====
+bool cfg::ADirectiveBlocks::getIsAutoIndexSet() const
+{
+	return (isAutoIndexSet_);
+}
+
+
+// ========== Setters ==========
 
 void cfg::ADirectiveBlocks::setRoot(
     const ConfigValue<std::string>& root)
@@ -49,15 +53,24 @@ void cfg::ADirectiveBlocks::setRoot(
     root_ = root;
 }
 
-
 void cfg::ADirectiveBlocks::setAutoIndex(
     const ConfigValue<bool>& autoIndex)
 {
     autoIndex_ = autoIndex;
 }
 
+void cfg::ADirectiveBlocks::setRootSet(bool isRootSet)
+{
+	isRootSet_ = isRootSet;
+}
 
-// ===== Adders =====
+void cfg::ADirectiveBlocks::setAutoIndexSet(bool isAutoIndexSet)
+{
+	isAutoIndexSet_ = isAutoIndexSet;
+}
+
+
+// ========== Adders ==========
 
 void cfg::ADirectiveBlocks::addErrorPage(
     uint16_t code,
@@ -69,6 +82,10 @@ void cfg::ADirectiveBlocks::addErrorPage(
 void cfg::ADirectiveBlocks::addIndexes(
     const std::vector<ConfigValue<std::string> > & files)
 {
+	// clear indexes_ vector
+	indexes_.clear();
+
+	// add elements into the indexes_ vector
     indexes_.insert(
         indexes_.end(),
         files.begin(),

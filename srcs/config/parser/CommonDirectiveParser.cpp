@@ -32,7 +32,6 @@ void cfg::Parser::parseIndexes(
     );
 }
 
-
 /**
  * @brief Parse the 'root' directive.
  *
@@ -53,17 +52,16 @@ void cfg::Parser::parseRoot(
     const Token& token
 )
 {
+	directive.setRootSet(true);
+
     if (values.empty())
         errorAt(token, "missing argument in 'root' directive");
 
     if (values.size() > 1)
         errorAt(token, "too many arguments in 'root' directive");
 
-    directive.setRoot(
-        ConfigValue<std::string>(values[0], token, file_)
-    );
+    directive.setRoot( ConfigValue<std::string>(values[0], token, file_));
 }
-
 
 /**
  * @brief Parse the 'error_page' directive.
@@ -88,37 +86,27 @@ void cfg::Parser::parseErrorPage(
     if (values.size() < 2)
         errorAt(token, "missing URI in 'error_page' directive");
 
-    const std::string& path = values.back();
+	std::vector<std::string>::const_iterator errorCode = values.begin();
+    std::vector<std::string>::const_iterator it_last = values.end() - 1;
+    ConfigValue<std::string> pathValue(*it_last, token, file_);
 
-    ConfigValue<std::string> pathValue(
-        path,
-        token,
-        file_
-    );
-
-    for (size_t i = 0; i < values.size() - 1; ++i)
+    for (; errorCode != it_last; ++errorCode)
     {
         int code;
 
-        try
-        {
-            code = ft_stoi(values[i]);
+        try {
+            code = ft_stoi(*errorCode);
         }
-        catch (const std::exception&)
-        {
+        catch (const std::exception&){
             errorAt(token, "invalid status code in 'error_page' directive");
         }
 
         if (code < 100 || code > 599)
             errorAt(token, "invalid status code in 'error_page' directive");
 
-        directive.addErrorPage(
-            static_cast<uint16_t>(code),
-            pathValue
-        );
+        directive.addErrorPage(static_cast<uint16_t>(code), pathValue);
     }
 }
-
 
 /**
  * @brief Parse the 'auto_index' directive.
@@ -130,7 +118,7 @@ void cfg::Parser::parseErrorPage(
  * @param directive (cfg::ADirectiveBlocks&): The directive block to configure.
  * @param values (const std::vector<std::string>&): The directive arguments.
  * @param token (const Token&): The token where the directive starts
- *        (used for error reporting).
+ *        						(used for error reporting).
  *
  * @throws std::runtime_error if the directive has invalid arguments.
  */
@@ -139,6 +127,8 @@ void cfg::Parser::parseAutoIndex(
     const std::vector<std::string>& values,
     const Token& token)
 {
+	directive.setAutoIndexSet(true);
+
     if (values.size() != 1)
         errorAt(token, "invalid number of arguments in 'auto_index' directive");
 
@@ -154,4 +144,3 @@ void cfg::Parser::parseAutoIndex(
         ConfigValue<bool>(val == "on", token, file_)
     );
 }
-
