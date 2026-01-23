@@ -1,4 +1,9 @@
-#MacOS
+# Program name
+webserv
+
+# Log files
+access.log
+
 .DS_Store
 
 # VSCode settings
@@ -42,7 +47,6 @@
 *.exe
 *.out
 *.app
-webserv
 
 # debug information files
 *.dwo

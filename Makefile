@@ -9,18 +9,35 @@ NAME		:= webserv
 CXX			:=	c++
 STD			:=	-std=c++98
 CXXFLAGS	:=	-Wall -Wextra -Werror $(STD)
-INCLUDES	:=	-I includes -I includes/cfg -I includes/utils
+INCLUDES	:=	-I includes -I includes/config -I includes/utils
 
 # Directories
 SRC_DIR		:=	srcs
 OBJ_DIR		:=	obj
 
 # Subdirectories
-SRV_DIR		:=	server
+CFG_DIR		:=	config
+UTILS_DIR	:=	utils
 
 # Source and object files
-SRC_FILES	:=	main.cpp					\
-				$(SRV_DIR)/Server.cpp		\
+SRC_FILES	:=	main.cpp										\
+				$(CFG_DIR)/SourceLocation.cpp					\
+				$(CFG_DIR)/Config.cpp							\
+				$(CFG_DIR)/parser/Token.cpp						\
+				$(CFG_DIR)/parser/Tokenizer.cpp					\
+				$(CFG_DIR)/parser/Parser.cpp					\
+				$(CFG_DIR)/parser/LocationParser.cpp			\
+				$(CFG_DIR)/parser/CommonDirectiveParser.cpp		\
+				$(CFG_DIR)/parser/ServerDirectiveParser.cpp		\
+				$(CFG_DIR)/parser/LocationDirectiveParser.cpp	\
+				$(CFG_DIR)/parser/parserUtils.cpp				\
+				$(CFG_DIR)/exceptions/ConfigLocationError.cpp	\
+				$(CFG_DIR)/directives/ADirectiveBlocks.cpp		\
+				$(CFG_DIR)/directives/Server.cpp				\
+				$(CFG_DIR)/directives/Location.cpp				\
+				$(CFG_DIR)/directives/ListenDirective.cpp		\
+				$(UTILS_DIR)/quote.cpp							\
+				$(UTILS_DIR)/sto.cpp
 
 OBJ_FILES	=	$(SRC_FILES:.cpp=.o)
 OBJS 		:=	$(addprefix $(OBJ_DIR)/,$(OBJ_FILES))
