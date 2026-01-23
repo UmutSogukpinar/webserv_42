@@ -21,7 +21,7 @@ namespace cfg
         ConfigValue<std::string> cgiScript_;
         ConfigValue<std::string> cgiPass_;
         ConfigValue<int>         redirectCode_;
-        const Server * const     server_;
+		SourceLocation			 srcLoc_;
 
         std::vector<ConfigValue<std::string> > acceptedMethods_;
 
@@ -31,12 +31,16 @@ namespace cfg
         bool uploadEnabled_;
         bool hasReturn_;
         bool hasCgiPass_;
+		bool hasCgiScript_;
 
     public:
         // ===== Constructors / Destructor =====
 
         Location();
-        Location(const ConfigValue<std::string>& path, const Server * const server);
+        Location(
+			const ConfigValue<std::string>& path,
+			const SourceLocation & srcLoc
+		);
         ~Location();
 
         // ===== Getters =====
@@ -48,8 +52,10 @@ namespace cfg
         const ConfigValue<std::string>& getCgiScript() const;
         const ConfigValue<int>&         getRedirectCode() const;
         const std::vector<ConfigValue<std::string> >& getAcceptedMethods() const;
+		const SourceLocation & getSrcLoc() const;
         bool doesHaveReturn() const;
         bool doesHaveCgi() const;
+		bool doesNotHaveCgi() const;
 
         // ===== Setters =====
 
@@ -61,28 +67,34 @@ namespace cfg
         void setRedirectCode(const ConfigValue<int>& code);
         void setUploadEnabled(bool enabled);
         void setHasReturn(bool doesHaveReturn);
-        void setHasCgi(bool doesHaveCgi);
+        void setHasCgiPass(bool doesHaveCgiPass);
+		void setHasCgiScript(bool doesHaveScript);
 
-        // ===== Adders =====
+
+        // ========== Adders ==========
 
         void addAcceptedMethod(const ConfigValue<std::string>& method);
 
-        // ===== Validation =====
-        void validate() const;
+        // ========== Validation ==========
 
-        // ===== Validation =====
+        void validate(const SourceLocation & srcLoc) const;
+
+        // ========== Resolution ==========
+
 		void resolveDirectives(const Server & server);
 
-        // ===== Debug =====
+        // ========== Debug ==========
 
         void debugPrint() const;
 
 
     private:
 
-        // ====== Validation utils ======
+        // =========== Validation utils ===========
+
+		void validateCgi(const SourceLocation & srcLoc) const;
         void validateMethods() const;
-    
+	
     };
 }
 

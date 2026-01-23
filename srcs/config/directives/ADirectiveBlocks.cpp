@@ -3,7 +3,11 @@
 // ===== Constructor & Destructor =====
 
 cfg::ADirectiveBlocks::ADirectiveBlocks()
-    : autoIndex_(ConfigValue<bool>(false, SourceLocation())) {}
+    : 
+	autoIndex_(ConfigValue<bool>(false, SourceLocation())),
+	isRootSet_(false),
+	isAutoIndexSet_(false)
+	{}
 
 cfg::ADirectiveBlocks::~ADirectiveBlocks() {}
 
@@ -69,7 +73,6 @@ void cfg::ADirectiveBlocks::setAutoIndexSet(bool isAutoIndexSet)
 	isAutoIndexSet_ = isAutoIndexSet;
 }
 
-
 // ========== Adders ==========
 
 void cfg::ADirectiveBlocks::addErrorPage(
@@ -92,3 +95,6 @@ void cfg::ADirectiveBlocks::addIndexes(
         files.end()
     );
 }
+
+// ========== Validation ==========
+

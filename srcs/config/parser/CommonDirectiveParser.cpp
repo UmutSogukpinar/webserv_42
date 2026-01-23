@@ -84,7 +84,9 @@ void cfg::Parser::parseErrorPage(
     const Token& token)
 {
     if (values.size() < 2)
+	{
         errorAt(token, "missing URI in 'error_page' directive");
+	}
 
 	std::vector<std::string>::const_iterator errorCode = values.begin();
     std::vector<std::string>::const_iterator it_last = values.end() - 1;

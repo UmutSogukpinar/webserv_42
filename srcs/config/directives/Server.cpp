@@ -8,13 +8,13 @@
 // Global Variables
 extern std::ofstream g_accessLog;
 
-// ===== Constructors / Destructor =====
+// ========== Constructors / Destructor ==========
 
 cfg::Server::Server() {}
 
 cfg::Server::~Server() {}
 
-// ===== Getters =====
+// ========== Getters ==========
 
 const std::vector<ConfigValue<cfg::ListenDirective > >&
 cfg::Server::getListen() const
@@ -44,7 +44,7 @@ cfg::Server::getClientMaxBodySize() const
 }
 
 
-// ===== Adders / Setters =====
+// ========== Adders / Setters ==========
 
 // TODO: Check later
 /**
@@ -102,7 +102,6 @@ void cfg::Server::addListen(
     listen_.push_back(entry);
 }
 
-
 /**
  * @brief Adds a server name to the server configuration.
  *
@@ -121,13 +120,12 @@ void cfg::Server::setClientMaxBodySize(
     clientMaxBodySize_ = size;
 }
 
-
 void cfg::Server::addLocation(const cfg::Location& location)
 {
     locations_.push_back(location);
 }
 
-// ===== Validate =====
+// ========== Validate ==========
 
 void cfg::Server::validate() const
 {
@@ -138,15 +136,16 @@ void cfg::Server::validate() const
     
     std::vector<cfg::Location>::const_iterator location;
     for (location = locations_.begin(); location != locations_.end(); ++location)
-        location->validate();
+        location->validate(location->getSrcLoc());
 }
+
+// ========== Resolution ==========
 
 void cfg::Server::resolveDirectives()
 {
     std::vector<cfg::Location>::iterator location;
 	for (location = locations_.begin(); location != locations_.end(); ++location)
 		location->resolveDirectives(*this);
-
 }
 
 // ===== Debug =====

@@ -20,7 +20,8 @@
 void cfg::Parser::parseLocationBlock(
     cfg::Server& srv,
 	std::vector<std::string> values,
-    const Token& token)
+    const Token& token
+)
 {
     if (values.size() != 1)
         errorAt(
@@ -34,7 +35,10 @@ void cfg::Parser::parseLocationBlock(
 
     consume(TOKEN_LBRACE, "'{' after location path");
 
-    cfg::Location loc(utilizedPath, &srv);
+    cfg::Location loc(
+		utilizedPath, 
+		SourceLocation(file_, token.getLine(), token.getColumn())
+	);
 
     while (current().getType() != TOKEN_RBRACE)
     {

@@ -14,21 +14,24 @@ extern std::ofstream g_accessLog;
 // ===== Constructors / Destructor =====
 
 cfg::Location::Location()
-    : server_(NULL),
-    hasRedirect_(false),
+    : hasRedirect_(false),
     uploadEnabled_(false),
-    hasReturn_(false)
+    hasReturn_(false),
+	hasCgiPass_(false),
+	hasCgiScript_(false)
 {}
 
 cfg::Location::Location(
-    const ConfigValue<std::string>& path, 
-    const cfg::Server * const server
+    const ConfigValue<std::string>& path,
+	const SourceLocation & srcLoc
 )
     : path_(path),
-    server_(server),  
+	srcLoc_(srcLoc),
     hasRedirect_(false),
     uploadEnabled_(false),
-    hasReturn_(false)
+    hasReturn_(false),
+	hasCgiPass_(false),
+	hasCgiScript_(false)
 {}
 
 cfg::Location::~Location() {}
@@ -72,9 +75,24 @@ cfg::Location::getAcceptedMethods() const
     return (acceptedMethods_);
 }
 
+const SourceLocation & cfg::Location::getSrcLoc() const
+{
+	return (srcLoc_);
+}
+
 bool cfg::Location::doesHaveReturn() const
 {
     return (hasReturn_);
+}
+
+bool cfg::Location::doesHaveCgi() const
+{
+	return (hasCgiPass_ && hasCgiScript_);
+}
+
+bool cfg::Location::doesNotHaveCgi() const
+{
+	return (!hasCgiPass_ && !hasCgiScript_);
 }
 
 // ========== Setters ==========
@@ -121,6 +139,15 @@ void cfg::Location::setHasReturn(bool doesHaveReturn)
     hasReturn_ = doesHaveReturn;
 }
 
+void cfg::Location::setHasCgiPass(bool doesHaveCgiPass)
+{
+	hasCgiPass_ = doesHaveCgiPass;
+}
+
+void cfg::Location::setHasCgiScript(bool doesHaveScript)
+{
+	hasCgiScript_ = doesHaveScript;
+}
 
 // ========== Adders ==========
 
@@ -204,29 +231,22 @@ void cfg::Location::resolveDirectives(const cfg::Server & server)
  *
  * Throws ConfigLocationError if any validation rule is violated.
  */
-void cfg::Location::validate() const
+void cfg::Location::validate(const SourceLocation & srcLoc) const
 {
     std::string path = path_.getValue();
+
     if (path.empty())
         throw ConfigLocationError("location path cannot be empty", path_.getLocation());
 
     if (path[0] != '/')
         throw ConfigLocationError("location path must start with '/'", path_.getLocation());
 
-    // TODO: implement hasRoot flag
-    if (hasReturn_ && (hasRoot_ || !indexes_.empty()))
-        throw ConfigLocationError(
-            "return directive cannot be used with root or index",
-            redirectCode_.getLocation()
-        );
-
     if (!acceptedMethods_.empty())
+	{
         validateMethods();
+	}
 
-    // TODO: validateCgi();
-    // TODO: validateRoot();
-    // TODO: validateIndex();
-
+	validateCgi(srcLoc);
 }
 
 /**
@@ -264,6 +284,27 @@ void cfg::Location::validateMethods() const
 
         seen.insert(method);
     }
+}
+
+/**
+ * Validates the logical completeness of CGI-related directives
+ * within a location configuration.
+ *
+ * @param srcLoc Source location used for error reporting.
+ *
+ * @throws ConfigLocationError if the CGI configuration is incomplete
+ *         or ambiguous.
+ */
+void cfg::Location::validateCgi(const SourceLocation & srcLoc) const
+{
+	if (!doesHaveCgi() && !doesNotHaveCgi())
+	{
+		throw ConfigLocationError(
+			"lack of cgi directives", 
+			srcLoc
+		);
+	}
+
 }
 
 // ===== Debug =====

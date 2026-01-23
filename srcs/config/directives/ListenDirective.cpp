@@ -42,6 +42,20 @@ namespace cfg
 
     // ========== Validation ==========
 
+	/**
+	 * Validates the `listen` directive configuration.
+	 *
+	 * Validation rules:
+	 * - IP address must not be empty.
+	 * - Port number must be non-zero.
+	 * - IP address must be a valid IPv4 address in dotted-decimal notation
+	 *   (four numeric octets, each in the range 0–255).
+	 *
+	 * This validation is purely configuration-level and does not perform
+	 * any runtime checks such as socket binding or port availability.
+	 *
+	 * @throws std::runtime_error if the listen configuration is invalid.
+	 */
     void ListenDirective::validate() const
     {
         // IP empty check
