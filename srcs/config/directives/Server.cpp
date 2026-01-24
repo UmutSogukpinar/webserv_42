@@ -1,0 +1,223 @@
+#include <sstream>
+#include <fstream>
+
+#include "../../../includes/config/directives/Server.hpp"
+#include "utils.hpp"
+
+
+// Global Variables
+extern std::ofstream g_accessLog;
+
+// ========== Constructors / Destructor ==========
+
+cfg::Server::Server() {}
+
+cfg::Server::~Server() {}
+
+// ========== Getters ==========
+
+const std::vector<ConfigValue<cfg::ListenDirective > >&
+cfg::Server::getListen() const
+{
+    return (listen_);
+}
+
+
+const std::vector<ConfigValue<std::string> > &
+cfg::Server::getServerNames() const
+{
+    return (serverNames_);
+}
+
+
+const std::vector<cfg::Location> &
+cfg::Server::getLocations() const
+{
+    return (locations_);
+}
+
+
+const ConfigValue<std::size_t> &
+cfg::Server::getClientMaxBodySize() const
+{
+    return (clientMaxBodySize_);
+}
+
+
+// ========== Adders / Setters ==========
+
+// TODO: Check later
+/**
+ * @brief Adds a listen directive to the server configuration.
+ *
+ * This function inserts a new listen directive into the server while
+ * enforcing server-level invariants defined by nginx semantics.
+ *
+ * The following validations are performed:
+ * - Prevents multiple `default_server` directives bound to the same IP
+ *   address and port within the same server.
+ * - Prevents duplicate listen directives that bind to the same address
+ *   with identical flags.
+ *
+ * @param entry (ConfigValue<cfg::ListenDirective>): The listen directive to be added.
+ *
+ * @throws std::runtime_error If a duplicate or invalid listen directive
+ *         is detected for this server.
+ */
+void cfg::Server::addListen(
+    const ConfigValue<cfg::ListenDirective>& entry)
+{
+    const cfg::ListenDirective& incoming = entry.getValue();
+
+    for (size_t i = 0; i < listen_.size(); ++i)
+    {
+        const cfg::ListenDirective& existing =
+            listen_[i].getValue();
+
+        // Same IP + port
+        if (existing.equalsAddress(incoming))
+        {
+            // Two default servers on the same address is invalid
+            if (existing.isDefault() && incoming.isDefault())
+            {
+                throw std::runtime_error(
+                    "duplicate default server for "
+                    + incoming.getIp() + ":"
+                    + toStr(incoming.getPort())
+                );
+            }
+
+            // Exact duplicate listen directive
+            if (existing.isDefault() == incoming.isDefault())
+            {
+                throw std::runtime_error(
+                    "duplicate listen directive for "
+                    + incoming.getIp() + ":"
+                    + toStr(incoming.getPort())
+                );
+            }
+        }
+    }
+
+    listen_.push_back(entry);
+}
+
+/**
+ * @brief Adds a server name to the server configuration.
+ *
+ * @param name (std::string): The server name to add, including its source location.
+ */
+void cfg::Server::addServerName(
+    const ConfigValue<std::string>& name)
+{
+    serverNames_.push_back(name);
+}
+
+
+void cfg::Server::setClientMaxBodySize(
+    const ConfigValue<std::size_t>& size)
+{
+    clientMaxBodySize_ = size;
+}
+
+void cfg::Server::addLocation(const cfg::Location& location)
+{
+    locations_.push_back(location);
+}
+
+// ========== Validate ==========
+
+void cfg::Server::validate() const
+{
+    // validate listen directive
+    std::vector<ConfigValue<cfg::ListenDirective> >::const_iterator listen_directive;
+    for (listen_directive = listen_.begin(); listen_directive != listen_.end(); ++listen_directive)
+        listen_directive->getValue().validate();
+    
+    std::vector<cfg::Location>::const_iterator location;
+    for (location = locations_.begin(); location != locations_.end(); ++location)
+        location->validate(location->getSrcLoc());
+}
+
+// ========== Resolution ==========
+
+void cfg::Server::resolveDirectives()
+{
+    std::vector<cfg::Location>::iterator location;
+	for (location = locations_.begin(); location != locations_.end(); ++location)
+		location->resolveDirectives(*this);
+}
+
+// ===== Debug =====
+
+void cfg::Server::debugPrint() const
+{
+    g_accessLog << "Server {\n";
+
+    g_accessLog << "  listen: ";
+    if (listen_.empty())
+    {
+        g_accessLog << "<empty>";
+    }
+    else
+    {
+        for (size_t i = 0; i < listen_.size(); ++i)
+        {
+            const cfg::ListenDirective &listen =
+                listen_[i].getValue();
+
+            g_accessLog << listen.getIp()
+                        << ":" << listen.getPort();
+
+            if (listen.isDefault())
+                g_accessLog << " (default)";
+
+            g_accessLog << " ";
+        }
+    }
+    g_accessLog << "\n";
+
+    g_accessLog << "  server_name: ";
+    if (serverNames_.empty())
+        g_accessLog << "<empty>";
+    else
+        for (size_t i = 0; i < serverNames_.size(); ++i)
+            g_accessLog << serverNames_[i].getValue() << " ";
+    g_accessLog << "\n";
+
+    g_accessLog << "  root: "
+                << (root_.getValue().empty()
+                        ? "<empty>"
+                        : root_.getValue())
+                << "\n";
+
+    g_accessLog << "  index: ";
+    if (indexes_.empty())
+        g_accessLog << "<empty>";
+    else
+        for (size_t i = 0; i < indexes_.size(); ++i)
+            g_accessLog << indexes_[i].getValue() << " ";
+    g_accessLog << "\n";
+
+    g_accessLog << "  client_max_body_size: "
+                << clientMaxBodySize_.getValue()
+                << "\n";
+
+    g_accessLog << "  autoindex: "
+                << (autoIndex_.getValue() ? "on" : "off")
+                << "\n";
+
+    if (locations_.empty())
+    {
+        g_accessLog << "  locations: ";
+        g_accessLog << "<empty>\n";
+    }
+    else
+    {
+        g_accessLog << "\n";
+        for (size_t i = 0; i < locations_.size(); ++i)
+            locations_[i].debugPrint();
+    }
+
+    g_accessLog << "}\n";
+}

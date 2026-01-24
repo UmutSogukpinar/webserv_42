@@ -11,11 +11,11 @@
 *   form feeds, and vertical tabs.
 * - Does not modify the original string; returns a trimmed copy.
 *
-* @param str (string):Input string to be trimmed.
+* @param str (std::string): Input string to be trimmed.
 *
-* @return A new string with leading and trailing whitespace removed.
+* @return (std::string): A new string with leading and trailing whitespace removed.
 */
-static std::string trim(const std::string& str)
+std::string trim(const std::string& str)
 {
     size_t start = 0;
 
@@ -44,9 +44,9 @@ static std::string trim(const std::string& str)
 * @throws std::invalid_argument if the string is not a valid integer.
 * @throws std::out_of_range if the value exceeds INT_MIN or INT_MAX.
 *
-* @param input (string): representing an integer value.
+* @param input (std::string): representing an integer value.
 *
-* @return Parsed integer.
+* @return (int): Parsed integer.
 */
 int ft_stoi(const std::string& input)
 {
@@ -57,10 +57,12 @@ int ft_stoi(const std::string& input)
     size_t i = 0;
     int sign = 1;
 
-    if (str[i] == '-'){
+    if (str[i] == '-')
+	{
         sign = -1;
         i++;
-    } else if (str[i] == '+')
+    } 
+	else if (str[i] == '+')
         i++;
 
     if (i >= str.size() || !std::isdigit(static_cast<unsigned char>(str[i])))
@@ -72,17 +74,21 @@ int ft_stoi(const std::string& input)
 	int digit;
 	unsigned char c;
 
-    for (; i < str.size(); i++){
+    for (; i < str.size(); i++)
+	{
         c = static_cast<unsigned char>(str[i]);
 
-        if (std::isdigit(c)){
+        if (std::isdigit(c))
+		{
             digit = c - '0';
             if (acc > (INT_MAX - digit) / 10)
                 throw std::out_of_range("Out of range");
 
             acc = acc * 10 + digit;
             hasDigit = true;
-        } else if (c == '.' && !dotSeen){
+        } 
+		else if (c == '.' && !dotSeen)
+		{
             dotSeen = true;
             while (i + 1 < str.size() &&
                    std::isdigit(static_cast<unsigned char>(str[i + 1])))
@@ -90,7 +96,8 @@ int ft_stoi(const std::string& input)
                 i++;
             }
             continue ;
-        } else if ((c == 'f' || c == 'F') && i == str.size() - 1)
+        } 
+		else if ((c == 'f' || c == 'F') && i == str.size() - 1)
             break;
         else
             throw std::invalid_argument("Invalid character in int");
