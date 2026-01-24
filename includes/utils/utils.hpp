@@ -62,16 +62,46 @@
 
 // ============== HTTP Status Codes ==============
 
-# define HTTP_OK 200
-# define HTTP_CREATED 201
-# define HTTP_NO_CONTENT 204
-# define HTTP_MOVED_PERMANENTLY 301
-# define HTTP_FOUND 302
-# define HTTP_NOT_MODIFIED 304
-# define HTTP_BAD_REQUEST 400
-# define HTTP_UNAUTHORIZED 401
-# define HTTP_FORBIDDEN 403
-# define HTTP_NOT_FOUND 404
+# ifndef HTTP_OK
+#  define HTTP_OK 200
+# endif
+
+# ifndef HTTP_CREATED
+#  define HTTP_CREATED 201
+# endif
+
+# ifndef HTTP_NO_CONTENT
+#  define HTTP_NO_CONTENT 204
+# endif
+
+# ifndef HTTP_MOVED_PERMANENTLY
+#  define HTTP_MOVED_PERMANENTLY 301
+# endif
+
+# ifndef HTTP_FOUND
+#  define HTTP_FOUND 302
+# endif
+
+# ifndef HTTP_NOT_MODIFIED
+#  define HTTP_NOT_MODIFIED 304
+# endif
+
+# ifndef HTTP_BAD_REQUEST
+#  define HTTP_BAD_REQUEST 400
+# endif
+
+# ifndef HTTP_UNAUTHORIZED
+#  define HTTP_UNAUTHORIZED 401
+# endif
+
+# ifndef HTTP_FORBIDDEN
+#  define HTTP_FORBIDDEN 403
+# endif
+
+# ifndef HTTP_NOT_FOUND
+#  define HTTP_NOT_FOUND 404
+# endif
+
 
 // ============== Buffer Size ==============
 

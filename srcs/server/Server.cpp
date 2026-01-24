@@ -5,19 +5,23 @@
 #include "config/ConfigValue.hpp"
 #include "config/directives/ListenDirective.hpp"
 
+#include <fstream>
+
 // * ================== Constructor & Destructor ==================
+
+extern std::ofstream g_accessLog;
 
 /**
  * @brief Constructor for the Server class.
  *
  * Initializes the server with the given parsed configuration.
  *
- * @param config (const cfg::Config&): The parsed configuration object.
+ * @param config (const cfg::Config&): The parsed configura tion object.
  */
 http::Server::Server(const cfg::Config &config) : config_(config)
 {
-	std::cout	<< BLUE << INFO << RESET << SPACE
-				<< "Server created with configuration" << std::endl;
+	g_accessLog	<< INFO << SPACE
+				<< "HTTP Server initialized" << std::endl;
 }
 
 /**
@@ -27,8 +31,8 @@ http::Server::Server(const cfg::Config &config) : config_(config)
  */
 http::Server::~Server()
 {
-	std::cout	<< RED << SHUTDOWN << RESET << SPACE
-				<< "Server destroyed." << std::endl;
+	g_accessLog	<< SHUTDOWN << RESET << SPACE
+				<< "HTTP Server destroyed." << std::endl;
 }
 
 // * =========================== Methods ===========================
