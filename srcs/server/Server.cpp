@@ -2,23 +2,22 @@
 #include "Server.hpp"
 #include "utils.hpp"
 #include "Response.hpp"
+#include "config/ConfigValue.hpp"
+#include "config/directives/ListenDirective.hpp"
 
-// * ================== Constructor	 & Destructor ==================
+// * ================== Constructor & Destructor ==================
 
 /**
  * @brief Constructor for the Server class.
  *
- * Initializes the server with the given configuration file.
+ * Initializes the server with the given parsed configuration.
  *
- * @param configFile (string): The path to the configuration file.
+ * @param config (const cfg::Config&): The parsed configuration object.
  */
-http::Server::Server(const std::string &configFile) : configFile_(configFile)
+http::Server::Server(const cfg::Config &config) : config_(config)
 {
 	std::cout	<< BLUE << INFO << RESET << SPACE
-				<< "Server created with config file: "
-				<< YELLOW << configFile_ << RESET << std::endl;
-
-	// TODO: Initialization code if needed
+				<< "Server created with configuration" << std::endl;
 }
 
 /**
@@ -30,8 +29,6 @@ http::Server::~Server()
 {
 	std::cout	<< RED << SHUTDOWN << RESET << SPACE
 				<< "Server destroyed." << std::endl;
-
-	// TODO: Cleanup resources if needed
 }
 
 // * =========================== Methods ===========================
@@ -93,27 +90,6 @@ static void readClient(int cfd, std::string &request)
 	}
 }
 
-// /**
-//  * @brief Sends a minimal HTTP response to a client.
-//  *
-//  * @param cfd (int): Client file descriptor.
-//  * @param body (const std::string &): Response body to send.
-//  *
-//  * @return void
-//  */
-// static void sendResponse(int cfd, const std::string &body)
-// {
-// 	std::ostringstream oss;
-// 	oss << "HTTP/1.1 200 OK\r\n"
-// 		<< "Content-Length: " << body.size() << "\r\n"
-// 		<< "Content-Type: text/plain; charset=utf-8\r\n"
-// 		<< "Connection: close\r\n\r\n"
-// 		<< body;
-
-// 	std::string resp = oss.str();
-// 	(void)send(cfd, resp.c_str(), resp.size(), 0);
-// }
-
 static void sendResponse(int cfd, http::Response &res)
 {
     std::string resp = res.build();
@@ -132,8 +108,29 @@ void http::Server::run()
 	std::cout   << GREEN << RUNNING << RESET << SPACE
 				<< "Server is running..." << std::endl;
 
-	// Config placeholder // TODO: parse from configFile_ later
-	const int PORT = 8080;
+	// Extract port from config (use first server's first listen directive)
+	const std::vector<cfg::Server>& servers = config_.getServers();
+	
+	if (servers.empty())
+	{
+		std::cerr << RED << ERROR << RESET << SPACE
+				  << "No servers configured" << std::endl;
+		return;
+	}
+
+	const std::vector<ConfigValue<cfg::ListenDirective> >& listens = servers[0].getListen();
+	
+	if (listens.empty())
+	{
+		std::cerr << RED << ERROR << RESET << SPACE
+				  << "No listen directive in first server" << std::endl;
+		return;
+	}
+
+	int PORT = listens[0].getValue().getPort();
+	
+	std::cout	<< BLUE << INFO << RESET << SPACE
+				<< "Listening on port: " << YELLOW << PORT << RESET << std::endl;
 
 	// Handle shutdown (Ctrl+C)
 	signal(SIGINT, handle_sigint);
@@ -156,7 +153,7 @@ void http::Server::run()
  */
 int http::Server::createListeningSocket(int port)
 {
-	int server_fd = socket(AF_INET, SOCK_STREAM, 0); // TODO: Consider replacing 0 with TCP_PROT for readability lol
+	int server_fd = socket(AF_INET, SOCK_STREAM, 0);
 	if (server_fd < 0)
 	{
 		std::cerr << RED << ERROR << RESET << SPACE
@@ -207,7 +204,7 @@ int http::Server::createListeningSocket(int port)
  *
  * @return void
  */
-void http::Server::serveLoop(int server_fd, int /*port*/) // TODO: check if port will be used
+void http::Server::serveLoop(int server_fd, int /*port*/)
 {
 	fd_set master, readfds;
 	FD_ZERO(&master); // ? tracks all active FDs (listening + client sockets)
@@ -218,7 +215,6 @@ void http::Server::serveLoop(int server_fd, int /*port*/) // TODO: check if port
 
 	std::vector<int> clients; // maintain list of client fds
 
-	// TODO: understand how select() works
 	while (g_running)
 	{
 		readfds = master; // copy

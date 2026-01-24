@@ -19,10 +19,10 @@
 # include <unistd.h>
 # include <fcntl.h>
 
+// Local includes
+# include "config/Config.hpp"
 
-// ! IMPORTANT REFACTORING NOTE ! //
 // TODO: Move hpp files to their corresponding folders instead of putting everything in includes/
-// TODO: Check if we need the rule of three here
 
 // ========= namespace http =========
 
@@ -31,7 +31,7 @@ namespace http {
 	class Server
 	{
 		private:
-			std::string	configFile_;
+			const cfg::Config& config_;
 
 			// ===== Methods =====
 			int		createListeningSocket(int port);
@@ -42,7 +42,7 @@ namespace http {
 
 		public:
 			// ===== Constructors / Destructors =====
-			Server(const std::string &configFile);
+			Server(const cfg::Config &config);
 			~Server();
 
 			// ===== Methods =====

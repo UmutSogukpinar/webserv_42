@@ -11,6 +11,7 @@
 
 #include "config/parser/Tokenizer.hpp"
 #include "config/parser/Parser.hpp"
+#include "Server.hpp"
 #include "utils.hpp"
 
 // Log file paths
@@ -61,6 +62,21 @@ int main(int argc, char **argv)
 
 		g_accessLog.close();
 		return (EXIT_FAILURE);
+    }
+
+    // ====== Start HTTP Server ======
+    try
+    {
+        http::Server server(*config);
+        server.run();
+    }
+    catch (const std::exception &e)
+    {
+        std::cerr << RED << ERROR << RESET << SPACE
+                  << "Server error: " << e.what() << std::endl;
+        g_accessLog.close();
+        delete config;
+        return (EXIT_FAILURE);
     }
 
     g_accessLog.close();
