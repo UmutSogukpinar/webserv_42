@@ -33,6 +33,7 @@ SRC_FILES	:=	main.cpp										\
 				$(CFG_DIR)/parser/CommonDirectiveParser.cpp		\
 				$(CFG_DIR)/parser/ServerDirectiveParser.cpp		\
 				$(CFG_DIR)/parser/LocationDirectiveParser.cpp	\
+				$(CFG_DIR)/parser/ReturnDirectiveParser.cpp		\
 				$(CFG_DIR)/parser/parserUtils.cpp				\
 				$(CFG_DIR)/exceptions/ConfigLocationError.cpp	\
 				$(CFG_DIR)/exceptions/ConfigServerError.cpp		\
@@ -40,6 +41,7 @@ SRC_FILES	:=	main.cpp										\
 				$(CFG_DIR)/directives/Server.cpp				\
 				$(CFG_DIR)/directives/Location.cpp				\
 				$(CFG_DIR)/directives/ListenDirective.cpp		\
+				$(CFG_DIR)/directives/LocationValidation.cpp	\
 				$(UTILS_DIR)/quote.cpp							\
 				$(UTILS_DIR)/sto.cpp							\
 				$(RES_DIR)/Response.cpp							\

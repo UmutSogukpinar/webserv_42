@@ -1,6 +1,6 @@
 #include "SourceLocation.hpp"
 
-// ========== Constructors ==========
+// * ========== Constructors ==========
 
 SourceLocation::SourceLocation()
     : file_(), line_(0), column_(0)
@@ -16,7 +16,7 @@ SourceLocation::SourceLocation(const Token &token, const std::string & file)
 // Destructor
 SourceLocation::~SourceLocation() {}
 
-// ========== Getters ==========
+// * ========== Getters ==========
 
 const std::string& SourceLocation::getFile() const
 {
@@ -33,7 +33,7 @@ size_t SourceLocation::getColumn() const
     return (column_);
 }
 
-// ========== Setters ==========
+// * ========== Setters ==========
 
 void SourceLocation::setFile(const std::string& file)
 {

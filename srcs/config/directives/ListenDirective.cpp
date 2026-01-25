@@ -21,7 +21,7 @@ namespace cfg
     ListenDirective::~ListenDirective() {}
 
 
-    // ======= Getters =======
+    // * ======= Getters =======
 
     const std::string& ListenDirective::getIp() const
     {
@@ -40,7 +40,7 @@ namespace cfg
         return (isDefault_);
     }
 
-    // ========== Validation ==========
+    // * ==================== Validation ====================
 
 	/**
 	 * Validates the `listen` directive configuration.
@@ -89,7 +89,7 @@ namespace cfg
             throw std::runtime_error("listen: invalid IP format");
     }
 
-    // ========== Helper Methods ==========
+    // * ==================== Helper Methods ====================
 
     /**
      * @brief Compares two ListenDirective objects by address only.

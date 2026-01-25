@@ -1,6 +1,6 @@
 #include <sstream>
 #include <fstream>
-#include <set>
+
 
 #include "utils.hpp"
 #include "../../../includes/config/directives/Location.hpp"
@@ -11,11 +11,11 @@
 
 extern std::ofstream g_accessLog;
 
-// ===== Constructors / Destructor =====
+// * ========== Constructors / Destructor ==========
 
 cfg::Location::Location()
-    : hasRedirect_(false),
-    uploadEnabled_(false),
+    : uploadEnabled_(false),
+    hasRedirectUrl_(false),
     hasReturn_(false),
 	hasCgiPass_(false),
 	hasCgiScript_(false)
@@ -27,8 +27,8 @@ cfg::Location::Location(
 )
     : path_(path),
 	srcLoc_(srcLoc),
-    hasRedirect_(false),
     uploadEnabled_(false),
+    hasRedirectUrl_(false),
     hasReturn_(false),
 	hasCgiPass_(false),
 	hasCgiScript_(false)
@@ -36,8 +36,7 @@ cfg::Location::Location(
 
 cfg::Location::~Location() {}
 
-// ========== Getters ==========
-
+// * =============== Getters ===============
 
 const ConfigValue<std::string>& cfg::Location::getPath() const
 {
@@ -66,7 +65,7 @@ const ConfigValue<std::string>& cfg::Location::getCgiScript() const
 
 const ConfigValue<int>& cfg::Location::getRedirectCode() const
 {
-    return (redirectCode_);
+    return (returnCode_);
 }
 
 const std::vector<ConfigValue<std::string> >&
@@ -95,7 +94,7 @@ bool cfg::Location::doesNotHaveCgi() const
 	return (!hasCgiPass_ && !hasCgiScript_);
 }
 
-// ========== Setters ==========
+// * ==================== Setters ====================
 
 
 void cfg::Location::setPath(const ConfigValue<std::string>& path)
@@ -111,7 +110,6 @@ void cfg::Location::setUploadPath(const ConfigValue<std::string>& path)
 void cfg::Location::setRedirectUrl(const ConfigValue<std::string>& url)
 {
     redirectUrl_ = url;
-    hasRedirect_ = true;
 }
 
 void cfg::Location::setCgiPass(const ConfigValue<std::string>& pass)
@@ -124,9 +122,9 @@ void cfg::Location::setCgiScript(const ConfigValue<std::string>& script)
     cgiScript_ = script;
 }
 
-void cfg::Location::setRedirectCode(const ConfigValue<int>& code)
+void cfg::Location::setReturnCode(const ConfigValue<int>& code)
 {
-    redirectCode_ = code;
+    returnCode_ = code;
 }
 
 void cfg::Location::setUploadEnabled(bool enabled)
@@ -149,7 +147,12 @@ void cfg::Location::setHasCgiScript(bool doesHaveScript)
 	hasCgiScript_ = doesHaveScript;
 }
 
-// ========== Adders ==========
+void cfg::Location::setHasRedirectUrl(bool doesHaveRedirectUrl)
+{
+    hasRedirectUrl_ = doesHaveRedirectUrl;
+}
+
+// * ==================== Adders ====================
 
 /**
  * @brief Checks whether a given string is a supported HTTP method.
@@ -158,7 +161,7 @@ void cfg::Location::setHasCgiScript(bool doesHaveScript)
  *
  * @return (bool): true if the method is supported, false otherwise.
  */
-static bool isValidHttpMethod(const std::string& method)
+bool cfg::Location::isValidHttpMethod(const std::string& method)
 {
     static const char* valid[] = {
         "GET", "POST", "DELETE"
@@ -218,96 +221,10 @@ void cfg::Location::resolveDirectives(const cfg::Server & server)
         errorPages_ = server.getErrorPages();
 }
 
-// ========== Validation ==========
+// * ==================== Validation ====================
 
-/**
- * Validates the configuration settings of this Location instance.
- *
- * Checks include:
- *  - Path is not empty and starts with a '/'.
- *  - 'return' directive is not used together with 'root' or 'index'.
- *  - If HTTP methods are specified, validates them.
- *  - Placeholders for future validation of CGI, root, and index directives.
- *
- * Throws ConfigLocationError if any validation rule is violated.
- */
-void cfg::Location::validate(const SourceLocation & srcLoc) const
-{
-    std::string path = path_.getValue();
 
-    if (path.empty())
-        throw ConfigLocationError("location path cannot be empty", path_.getLocation());
-
-    if (path[0] != '/')
-        throw ConfigLocationError("location path must start with '/'", path_.getLocation());
-
-    if (!acceptedMethods_.empty())
-	{
-        validateMethods();
-	}
-
-	validateCgi(srcLoc);
-}
-
-/**
- * Validates the HTTP methods specified in the location configuration.
- *
- * Throws ConfigLocationError on validation failure.
- */
-void cfg::Location::validateMethods() const
-{
-    if (acceptedMethods_.empty())
-        throw ConfigLocationError("methods directive cannot be empty");
-
-    std::set<std::string> seen;
-    std::vector<ConfigValue<std::string> >::const_iterator cfgValueMethod = acceptedMethods_.begin();
-
-    for (; cfgValueMethod != acceptedMethods_.end(); ++cfgValueMethod)
-    {
-        const std::string& method = cfgValueMethod->getValue();
-
-        if (!isValidHttpMethod(method))
-        {
-            throw ConfigLocationError(
-                "invalid HTTP method: " + method,
-                cfgValueMethod->getLocation()
-            );
-        }
-
-        if (seen.count(method))
-        {
-            throw ConfigLocationError(
-                "duplicate HTTP method: " + method,
-                cfgValueMethod->getLocation()
-            );
-        }
-
-        seen.insert(method);
-    }
-}
-
-/**
- * Validates the logical completeness of CGI-related directives
- * within a location configuration.
- *
- * @param srcLoc Source location used for error reporting.
- *
- * @throws ConfigLocationError if the CGI configuration is incomplete
- *         or ambiguous.
- */
-void cfg::Location::validateCgi(const SourceLocation & srcLoc) const
-{
-	if (!doesHaveCgi() && !doesNotHaveCgi())
-	{
-		throw ConfigLocationError(
-			"lack of cgi directives", 
-			srcLoc
-		);
-	}
-
-}
-
-// ===== Debug =====
+// debug
 void cfg::Location::debugPrint() const
 {
     g_accessLog << "  Location {\n";
@@ -361,7 +278,7 @@ void cfg::Location::debugPrint() const
                 << "\n";
 
     g_accessLog << "    redirect_code: "
-                << redirectCode_.getValue()
+                << returnCode_.getValue()
                 << "\n";
 
     g_accessLog << "    autoindex: "
@@ -370,10 +287,6 @@ void cfg::Location::debugPrint() const
 
     g_accessLog << "    upload_enabled: "
                 << (uploadEnabled_ ? "true" : "false")
-                << "\n";
-
-    g_accessLog << "    has_redirect: "
-                << (hasRedirect_ ? "true" : "false")
                 << "\n";
 
     g_accessLog << "  }\n";

@@ -1,7 +1,7 @@
 #include "config/exceptions/ConfigServerError.hpp"
 #include <sstream>
 
-// =========== Constructions ===========
+// * =========== Constructions ===========
 
 configServerError::configServerError(
     const std::string& message,

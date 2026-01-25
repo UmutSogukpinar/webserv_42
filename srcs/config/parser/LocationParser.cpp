@@ -5,9 +5,9 @@
 #include "config/Config.hpp"
 #include "utils.hpp"
 
-// * =====================================
+// * ======================================
 // * ========== Location Parsing ==========
-// * =====================================
+// * ======================================
 
 /**
  * @brief Parse a location block and add it to the given server.

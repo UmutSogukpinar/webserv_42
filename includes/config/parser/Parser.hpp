@@ -60,6 +60,9 @@ namespace cfg
             const Config& getConfig() const;
             const std::string& getFile() const;
 
+            // ===== Error handling =====
+            void errorAt(const Token& t, const std::string& msg) const;
+
         private:
             // ===== Core parsing logic =====
 
@@ -155,6 +158,21 @@ namespace cfg
 				const Token& token
             );
 
+            // ===== Utils of parseRedirct =====
+
+            void parseReturnTwoArgs(
+                cfg::Location& loc,
+                const std::string& codeStr,
+                const std::string& param,
+                const Token& token
+            );
+
+            void parseReturnSingleArg(
+                cfg::Location& loc,
+                const std::string& value,
+                const Token& token
+            );
+
             // ===== Helpers =====
 
             const Token& current() const;
@@ -163,9 +181,6 @@ namespace cfg
             void consume(TokenType type, const std::string& what);
             void consumeSemicolon(const std::string& directive);
             void skipTrivials();
-
-            // ===== Error handling =====
-            void errorAt(const Token& t, const std::string& msg) const;
 
         private:
             /**

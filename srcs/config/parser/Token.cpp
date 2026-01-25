@@ -1,10 +1,10 @@
-// ===== Standard includes =====
+// * ===== Standard includes =====
 #include <sstream>
 
-// ===== Custom includes =====
+// * ===== Custom includes =====
 #include "config/parser/Token.hpp"
 
-// ========= Constructors & Destructor =========
+// * ========= Constructors & Destructor =========
 
 Token::Token() : value_(""), line_(0), column_(0), type_(TOKEN_EOF) {}
 
@@ -35,7 +35,7 @@ Token& Token::operator=(const Token& other)
     return (*this);
 }
 
-// ============= Getters =============
+// * ============= Getters =============
 
 TokenType Token::getType() const
 {

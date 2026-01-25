@@ -20,21 +20,21 @@ namespace cfg
         ConfigValue<std::string> redirectUrl_;
         ConfigValue<std::string> cgiScript_;
         ConfigValue<std::string> cgiPass_;
-        ConfigValue<int>         redirectCode_;
+        ConfigValue<int>         returnCode_;
 		SourceLocation			 srcLoc_;
 
         std::vector<ConfigValue<std::string> > acceptedMethods_;
 
-        // ===== State flags =====
+        // ========== State flags ==========
 
-        bool hasRedirect_;
         bool uploadEnabled_;
+        bool hasRedirectUrl_;
         bool hasReturn_;
         bool hasCgiPass_;
 		bool hasCgiScript_;
 
     public:
-        // ===== Constructors / Destructor =====
+        // ========== Constructors / Destructor ==========
 
         Location();
         Location(
@@ -43,7 +43,7 @@ namespace cfg
 		);
         ~Location();
 
-        // ===== Getters =====
+        // =============== Getters ===============
 
         const ConfigValue<std::string>& getPath() const;
         const ConfigValue<std::string>& getUploadPath() const;
@@ -57,35 +57,40 @@ namespace cfg
         bool doesHaveCgi() const;
 		bool doesNotHaveCgi() const;
 
-        // ===== Setters =====
+        // =============== Setters ===============
 
         void setPath(const ConfigValue<std::string>& path);
         void setUploadPath(const ConfigValue<std::string>& path);
-        void setRedirectUrl(const ConfigValue<std::string>& url);
         void setCgiPass(const ConfigValue<std::string>& pass);
         void setCgiScript(const ConfigValue<std::string>& script);
-        void setRedirectCode(const ConfigValue<int>& code);
+        void setReturnCode(const ConfigValue<int>& code);
+        void setRedirectUrl(const ConfigValue<std::string> & url);
         void setUploadEnabled(bool enabled);
         void setHasReturn(bool doesHaveReturn);
         void setHasCgiPass(bool doesHaveCgiPass);
 		void setHasCgiScript(bool doesHaveScript);
+        void setHasRedirectUrl(bool doesHaveRedirectUrl);
 
-
-        // ========== Adders ==========
+        // =============== Adders ===============
 
         void addAcceptedMethod(const ConfigValue<std::string>& method);
 
-        // ========== Validation ==========
+        // =============== Validation ===============
 
         void validate(const SourceLocation & srcLoc) const;
 
-        // ========== Resolution ==========
+        // =============== Resolution ===============
 
 		void resolveDirectives(const Server & server);
 
-        // ========== Debug ==========
+        // =============== Debug ===============
 
         void debugPrint() const;
+
+        // =============== Utils ===============
+
+        static bool isValidHttpMethod(const std::string& method);
+
 
 
     private:
@@ -93,7 +98,10 @@ namespace cfg
         // =========== Validation utils ===========
 
 		void validateCgi(const SourceLocation & srcLoc) const;
+        void validateCgiConfiguration() const;
         void validateMethods() const;
+        void validateUploadPath() const;
+        void validateReturn() const;
 	
     };
 }

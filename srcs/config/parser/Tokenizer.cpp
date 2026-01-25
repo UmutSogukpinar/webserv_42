@@ -1,20 +1,19 @@
-// ===== Standard includes =====
+// * ===== Standard includes =====
 #include <stdexcept>
 #include <fstream>
 
-// ===== Custom includes =====
+// * ===== Custom includes =====
 #include "config/parser/Tokenizer.hpp"
 #include "utils.hpp"
 
 // External log stream declarations
 extern std::ofstream g_accessLog;
 
-// ========= Constructors & Destructor =========
+// * ========= Constructors & Destructor =========
 
 // Default constructor
 Tokenizer::Tokenizer() : tokens_(), input_(""),
                     pos_(0), line_(1), column_(1) {}
-
 
 // Parameterized constructor
 Tokenizer::Tokenizer(const std::string& input, const std::string& filename)
@@ -34,16 +33,13 @@ Tokenizer::Tokenizer(const std::string& input, const std::string& filename)
     g_accessLog << this->toString();
 }
 
-
 // Copy constructor
 Tokenizer::Tokenizer(const Tokenizer& other)
     : tokens_(other.tokens_), input_(other.input_),
         pos_(other.pos_), line_(other.line_), column_(other.column_) {}
 
-
 // Destructor
 Tokenizer::~Tokenizer() {}
-
 
 // Assignment operator
 Tokenizer& Tokenizer::operator=(const Tokenizer& other)
@@ -62,35 +58,33 @@ Tokenizer& Tokenizer::operator=(const Tokenizer& other)
 }
 
 // TODO: change to debubPrint function
-// toString method for debugging
+// toString method for debug
 std::string Tokenizer::toString() const
 {
     std::string result;
+    std::vector<Token>::const_iterator token = tokens_.begin();
 
-    for (std::vector<Token>::const_iterator it = tokens_.begin(); it != tokens_.end(); ++it)
+    for (; token != tokens_.end(); ++token)
     {
-        result += it->toString() + "\n";
+        result += token->toString() + "\n";
     }
 
     return (result);
 }
 
-
-// ============= Getters =============
+// * ============= Getters =============
 
 const std::vector<Token>& Tokenizer::getTokens() const
 {
     return (tokens_);
 }
 
-
 const std::string& Tokenizer::getFileName() const
 {
     return (filename_);
 }
 
-
-// ============= Methods =============
+// * ============= Methods =============
 
 /**
 * @brief Check if there are more tokens to process.
@@ -101,7 +95,6 @@ bool Tokenizer::hasNext() const
 {
     return (pos_ < input_.size());
 }
-
 
 /**
  * @brief Checks whether the given character is a syntax symbol.
@@ -118,7 +111,6 @@ static bool isSymbol(char c)
         c == ','
     );
 }
-
 
 /**
 * @brief Get the next token from the input string.
@@ -200,8 +192,7 @@ Token Tokenizer::getNextToken()
 	);
 }
 
-
-// ============= Private Methods =============
+// * ============= Private Methods =============
 
 /**
  * @brief Parse a generic word (directive name, argument, path, or number).
@@ -232,7 +223,6 @@ std::string Tokenizer::parseWord()
     return (input_.substr(start, pos_ - start));
 }
 
-
 /**
 * @brief Skip whitespace characters and update line/column counters.
 *
@@ -254,7 +244,6 @@ void Tokenizer::skipWhitespace()
     }
 }
 
-
 /**
 * @brief Skip comments starting with '#' until the end of the line.
 *
@@ -275,7 +264,6 @@ void Tokenizer::skipComment()
         column_ = 1;
     }
 }
-
 
 /**
 * @brief Parse a string enclosed in double quotes.
@@ -335,7 +323,6 @@ std::string Tokenizer::parseString()
 
     return (str);
 }
-
 
 /**
  * @brief Tokenize single-character symbols.

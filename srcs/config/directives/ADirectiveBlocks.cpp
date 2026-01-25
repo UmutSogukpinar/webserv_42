@@ -11,8 +11,7 @@ cfg::ADirectiveBlocks::ADirectiveBlocks()
 
 cfg::ADirectiveBlocks::~ADirectiveBlocks() {}
 
-
-// ========== Getters ==========
+// * ==================== Getters ====================
 
 const std::vector<ConfigValue<std::string> >&
 cfg::ADirectiveBlocks::getIndexes() const
@@ -48,8 +47,7 @@ bool cfg::ADirectiveBlocks::getIsAutoIndexSet() const
 	return (isAutoIndexSet_);
 }
 
-
-// ========== Setters ==========
+// * ==================== Setters ====================
 
 void cfg::ADirectiveBlocks::setRoot(
     const ConfigValue<std::string>& root)
@@ -73,7 +71,7 @@ void cfg::ADirectiveBlocks::setAutoIndexSet(bool isAutoIndexSet)
 	isAutoIndexSet_ = isAutoIndexSet;
 }
 
-// ========== Adders ==========
+// * ==================== Adders ====================
 
 void cfg::ADirectiveBlocks::addErrorPage(
     uint16_t code,
@@ -95,6 +93,3 @@ void cfg::ADirectiveBlocks::addIndexes(
         files.end()
     );
 }
-
-// ========== Validation ==========
-

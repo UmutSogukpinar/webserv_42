@@ -1,7 +1,7 @@
 #include "config/exceptions/ConfigLocationError.hpp"
 #include <sstream>
 
-// =========== Constructions ===========
+// * =========== Constructions ===========
 
 ConfigLocationError::ConfigLocationError(
     const std::string& message,
