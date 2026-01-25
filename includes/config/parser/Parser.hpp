@@ -75,6 +75,20 @@ namespace cfg
 
             // ===== Directive handlers =====
             
+            void dispatchServerDirective(
+                const std::string & key,
+                cfg::Server & server,
+                const std::vector<std::string> & values,
+                const Token & token
+            );
+
+            void dispatchLocationDirective(
+                const std::string & key,
+                cfg::Location & location,
+                const std::vector<std::string> & values,
+                const Token & token
+            );
+
             void parseListen(
                 Server& srv,
                 const std::vector<std::string>& values,
@@ -145,7 +159,7 @@ namespace cfg
 
             const Token& current() const;
             const Token& peek(size_t offset) const;
-            bool match(TokenType type);
+            bool is(TokenType type) const;
             void consume(TokenType type, const std::string& what);
             void consumeSemicolon(const std::string& directive);
             void skipTrivials();

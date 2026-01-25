@@ -37,7 +37,6 @@ void cfg::Parser::parseListen(
             portStr = values[i];
         else
             errorAt(token, "invalid argument in 'listen' directive");
-        
     }
 
     // Split ip:port
@@ -199,4 +198,3 @@ void cfg::Parser::parseCMBS(
 
     srv.setClientMaxBodySize(ConfigValue<size_t>(size, token, file_));
 }
-

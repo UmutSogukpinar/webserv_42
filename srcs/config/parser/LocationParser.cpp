@@ -5,9 +5,9 @@
 #include "config/Config.hpp"
 #include "utils.hpp"
 
-// =====================================
-// ========== Location Parsing ==========
-// =====================================
+// * =====================================
+// * ========== Location Parsing ==========
+// * =====================================
 
 /**
  * @brief Parse a location block and add it to the given server.
@@ -30,31 +30,27 @@ void cfg::Parser::parseLocationBlock(
         );
 
     const std::string& path = values[0];
+    const SourceLocation srcLoc(SourceLocation(current(), file_));
     const ConfigValue<std::string>& utilizedPath = 
             ConfigValue<std::string>(path, token, file_);
 
     consume(TOKEN_LBRACE, "'{' after location path");
 
-    cfg::Location loc(
-		utilizedPath, 
-		SourceLocation(file_, token.getLine(), token.getColumn())
-	);
+    cfg::Location loc(utilizedPath, srcLoc);
 
     while (current().getType() != TOKEN_RBRACE)
     {
-        if (current().getType() == TOKEN_EOF)
-            errorAt(current(),
-			"unexpected end of file, expecting '}'");
+        if (is(TOKEN_EOF)) errorAt(current(), "unexpected end of file, expecting '}'");
 
-        if (current().getType() == TOKEN_COMMENT)
+        if (is(TOKEN_COMMENT))
         {
             ++pos_;
             continue;
         }
 
-        if (current().getType() != TOKEN_STRING)
+        if (!is(TOKEN_STRING))
             errorAt(current(),
-			"expected directive name inside 'location' block");
+			        "expected directive name inside 'location' block");
 
         parseLocationDirective(loc);
     }
@@ -101,26 +97,62 @@ void cfg::Parser::parseLocationDirective(cfg::Location& loc)
     consume(TOKEN_SEMICOLON, "';' to terminate directive");
 
     // ===== Directive Dispatch =====
+    dispatchLocationDirective(key, loc, values, token);
+}
+
+/**
+ * @brief Dispatches a directive inside a `location { ... }` block.
+ *
+ * Routes a parsed directive to its corresponding `location`-level
+ * handler based on the directive name.
+ *
+ * Supported directives:
+ * - root
+ * - index
+ * - error_page
+ * - accepted_methods
+ * - autoindex
+ * - upload_path
+ * - upload_enable
+ * - cgi_pass
+ * - cgi_script
+ * - return
+ *
+ * @param key      Directive name.
+ * @param location Target location object being configured.
+ * @param values   Directive arguments collected by the parser.
+ * @param token    Token corresponding to the directive name (used for error reporting).
+ *
+ * @throws std::runtime_error
+ *         If the directive is unknown or invalid within a `location` block.
+ */
+void cfg::Parser::dispatchLocationDirective(
+                const std::string & key,
+                cfg::Location & location,
+                const std::vector<std::string> & values,
+                const Token & token
+)
+{
     if (key == KYWD_ROOT)
-        parseRoot(loc, values, token);
+        parseRoot(location, values, token);
     else if (key == KYWD_INDEX)
-        parseIndexes(loc, values, token);
+        parseIndexes(location, values, token);
     else if (key == KYWD_ERROR_PAGE)
-        parseErrorPage(loc, values, token);
+        parseErrorPage(location, values, token);
     else if (key == KYWD_ACCEPTED_METHODS)
-        parseAcceptedMethods(loc, values, token);
+        parseAcceptedMethods(location, values, token);
     else if (key == KYWD_AUTO_INDEX)
-        parseAutoIndex(loc, values, token);
+        parseAutoIndex(location, values, token);
     else if (key == KYWD_UPLOAD_PATH)
-        parseUploadPath(loc, values, token);
+        parseUploadPath(location, values, token);
     else if (key == KYWD_UPLOAD_ENABLE)
-        parseUploadEnable(loc, values, token);
+        parseUploadEnable(location, values, token);
     else if (key == KYWD_CGI_PASS)
-        parseCgi(loc, values, key, token);
+        parseCgi(location, values, key, token);
     else if (key == KYWD_CGI_SCRIPT)
-        parseCgi(loc, values, key, token);
+        parseCgi(location, values, key, token);
     else if (key == KYWD_RETURN)
-        parseRedirect(loc, values, token);
+        parseRedirect(location, values, token);
     else
         errorAt(
             current(), 

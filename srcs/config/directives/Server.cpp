@@ -2,6 +2,7 @@
 #include <fstream>
 
 #include "../../../includes/config/directives/Server.hpp"
+#include "../../../includes/config/exceptions/ConfigServerError.hpp"
 #include "utils.hpp"
 
 
@@ -10,7 +11,7 @@ extern std::ofstream g_accessLog;
 
 // ========== Constructors / Destructor ==========
 
-cfg::Server::Server() {}
+cfg::Server::Server(SourceLocation sourceLocation) : srcLoc_(sourceLocation) {}
 
 cfg::Server::~Server() {}
 
@@ -22,13 +23,11 @@ cfg::Server::getListen() const
     return (listen_);
 }
 
-
 const std::vector<ConfigValue<std::string> > &
 cfg::Server::getServerNames() const
 {
     return (serverNames_);
 }
-
 
 const std::vector<cfg::Location> &
 cfg::Server::getLocations() const
@@ -36,11 +35,15 @@ cfg::Server::getLocations() const
     return (locations_);
 }
 
-
 const ConfigValue<std::size_t> &
 cfg::Server::getClientMaxBodySize() const
 {
     return (clientMaxBodySize_);
+}
+
+const SourceLocation & cfg::Server::getSrcLoc() const
+{
+    return (srcLoc_);
 }
 
 
@@ -129,14 +132,19 @@ void cfg::Server::addLocation(const cfg::Location& location)
 
 void cfg::Server::validate() const
 {
+    if (locations_.empty()) 
+        throw configServerError("server block has no listen directive", srcLoc_);
+
+    // validate location directive
+    std::vector<cfg::Location>::const_iterator location = locations_.begin();
+    for (; location != locations_.end(); ++location)
+        location->validate(location->getSrcLoc());
+
     // validate listen directive
     std::vector<ConfigValue<cfg::ListenDirective> >::const_iterator listen_directive;
     for (listen_directive = listen_.begin(); listen_directive != listen_.end(); ++listen_directive)
         listen_directive->getValue().validate();
     
-    std::vector<cfg::Location>::const_iterator location;
-    for (location = locations_.begin(); location != locations_.end(); ++location)
-        location->validate(location->getSrcLoc());
 }
 
 // ========== Resolution ==========

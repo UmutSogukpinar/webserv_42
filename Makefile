@@ -1,5 +1,5 @@
 # **************************************************************************** #
-#                               Webserv Makefile                               #
+# *                             Webserv Makefile                               #
 # **************************************************************************** #
 
 # Program name
@@ -35,6 +35,7 @@ SRC_FILES	:=	main.cpp										\
 				$(CFG_DIR)/parser/LocationDirectiveParser.cpp	\
 				$(CFG_DIR)/parser/parserUtils.cpp				\
 				$(CFG_DIR)/exceptions/ConfigLocationError.cpp	\
+				$(CFG_DIR)/exceptions/ConfigServerError.cpp		\
 				$(CFG_DIR)/directives/ADirectiveBlocks.cpp		\
 				$(CFG_DIR)/directives/Server.cpp				\
 				$(CFG_DIR)/directives/Location.cpp				\

@@ -1,9 +1,9 @@
 #include "config/parser/Parser.hpp"
 #include "utils.hpp"
 
-// ================================
-// Individual directive handlers
-// ================================
+// * ================================
+// * Individual directive handlers
+// * ================================
 
 /**
  * @brief Parse the 'index' directive.

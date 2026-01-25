@@ -86,3 +86,19 @@ void cfg::Parser::skipTrivials()
     while (current().getType() == TOKEN_COMMENT)
         ++pos_;
 }
+
+/**
+ * @brief Check whether the current token matches the given type.
+ *
+ * Performs a non-consuming check against the current token.
+ * The parser position is NOT advanced.
+ *
+ * @param type Token type to check.
+ *
+ * @return true If the current token type matches; false otherwise.
+ */
+bool cfg::Parser::is(TokenType type) const
+{
+    return (current().getType() == type);
+}
+

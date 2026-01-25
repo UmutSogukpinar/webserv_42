@@ -5,9 +5,9 @@
 #include "config/parser/Parser.hpp"
 #include "utils.hpp"
 
-// ================================================
-// ========== Location Directive Parsing ==========
-// ================================================ 
+// *================================================
+// * ========== Location Directive Parsing ==========
+// * ================================================ 
 
 /**
  * @brief Parse the 'accepted_methods' directive inside a location block.

@@ -16,16 +16,17 @@ namespace cfg
 	{
 	private:
 
-		std::vector<ConfigValue<ListenDirective> > listen_;
-		std::vector<ConfigValue<std::string> > serverNames_;
-		ConfigValue<std::size_t> clientMaxBodySize_;
-		std::vector<cfg::Location> locations_;
+		std::vector<ConfigValue<ListenDirective> >	listen_;
+		std::vector<ConfigValue<std::string> >		serverNames_;
+		ConfigValue<std::size_t>					clientMaxBodySize_;
+		std::vector<cfg::Location>					locations_;
+		SourceLocation								srcLoc_;
 
 	public:
 
 		// ===== Constructors / Destructor =====
 
-		Server();
+		Server(SourceLocation sourceLocation);
 		~Server();
 
 		// ===== Getters =====
@@ -36,6 +37,8 @@ namespace cfg
 		const std::vector<ConfigValue<std::string> > & getServerNames() const;
 		const std::vector<cfg::Location> & getLocations() const;
 		const ConfigValue<std::size_t> & getClientMaxBodySize() const;
+
+		const SourceLocation & getSrcLoc() const;
 
 		// ===== Setters =====
 

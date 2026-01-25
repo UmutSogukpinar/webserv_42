@@ -4,7 +4,7 @@
 #include "config/parser/Tokenizer.hpp"
 #include "utils.hpp"
 
-// ===== Constructors & Destructor =====
+// * ========== Constructors & Destructor ==========
 
 cfg::Parser::Parser(cfg::Config& config, const Tokenizer& tokenizer)
     : config_(config), tokenizer_(tokenizer), toks_(0), pos_(0)
@@ -15,7 +15,7 @@ cfg::Parser::Parser(cfg::Config& config, const Tokenizer& tokenizer)
 cfg::Parser::~Parser() {}
 
 
-// ===== Getters =====
+// * =============== Getters ===============
 
 const cfg::Config& cfg::Parser::getConfig() const
 {
@@ -27,7 +27,7 @@ const std::string& cfg::Parser::getFile() const
     return (file_);
 }
 
-// ===== Core parsing logic =====
+// * =============== Core parsing logic ===============
 
 /**
     * @brief Main parsing loop.
@@ -77,10 +77,11 @@ void cfg::Parser::parse()
  **/
 void cfg::Parser::parseServerBlock()
 {
+    SourceLocation srcLoc(current(), file_);
     consume(TOKEN_STRING, "\"server\"");
     consume(TOKEN_LBRACE, "\"{\"");
 
-    cfg::Server srv;
+    cfg::Server srv(srcLoc);
 
     while (current().getType() != TOKEN_RBRACE)
     {
@@ -104,20 +105,25 @@ void cfg::Parser::parseServerBlock()
     config_.addServer(srv);
 }
 
-// ===== Directive dispatch =====
+// * =============== Directive dispatch ===============
 
 /**
- * @brief Parse a server directive.
- * 
- * @details
- * - Identifies the directive by its name.
- * - Collects all arguments until the terminating semicolon.
- * - Dispatches to the appropriate directive parser.
- * 
- * @param srv (cfg::Server&): The server object to configure.
- * 
- * @throws std::runtime_error on syntax errors or unknown directives.
- **/
+ * @brief Parses a single directive inside a `server { ... }` block.
+ *
+ * Reads the directive name, collects its arguments, and dispatches to the
+ * corresponding parser.
+ *
+ * Errors:
+ * - Throws on unexpected EOF while collecting directive tokens.
+ * - Throws if '{' appears in a non-`location` directive (likely missing ';').
+ * - Throws if '}' appears before a terminating ';' (missing ';' before '}').
+ * - Throws on multiline directive values.
+ * - Throws on unknown directives (handled in the dispatch step).
+ *
+ * @param srv Server instance being configured by the parsed directive.
+ *
+ * @throws std::runtime_error On syntax errors or unknown directives.
+ */
 void cfg::Parser::parseServerDirective(cfg::Server& srv)
 {
     const Token& token = current();
@@ -127,51 +133,75 @@ void cfg::Parser::parseServerDirective(cfg::Server& srv)
 
     std::vector<std::string> values;
 
-    while (current().getType() != TOKEN_SEMICOLON)
+    while (!is(TOKEN_SEMICOLON))
     {
-        if (current().getType() == TOKEN_EOF)
+        if (is(TOKEN_EOF))
             errorAt(current(), 
                 "unexpected end of file while parsing directive");
 
-        if (current().getType() == TOKEN_LBRACE)
+        if (is(TOKEN_LBRACE))
 		{
-			if (key == "location")
+			if (key == KYWD_LOCATION)
 				break ;
             errorAt(current(), 
                     "unexpected '{' inside directive (missing ';'?)");
 		}
 
-        if (current().getType() == TOKEN_RBRACE)
+        if (is(TOKEN_RBRACE))
             errorAt(current(), "missing ';' before '}'");
 
-        // ===== Newline / line mismatch check =====
+        // Newline / line mismatch check
         if (current().getLine() != directiveLine)
             errorAt(current(), "directive values cannot span multiple lines");
-
+ 
         values.push_back(current().getValue());
         ++pos_;
     }
-    
-	if (key != "location")
+
+	if (key != KYWD_LOCATION)
     	consume(TOKEN_SEMICOLON, "';' to terminate directive");
 
-    // ===== Dispatch by directive name =====
+    // dispatch by directive name
+    dispatchServerDirective(key, srv, values, token);
+}
+
+/**
+ * @brief Dispatches a parsed `server` directive to its specialized handler.
+ *
+ * Known directives:
+ * - listen, server_name, root, index, error_page, autoindex, location, CMBS
+ *
+ * @param key    Directive name token value (e.g., "listen").
+ * @param server Target server object to mutate.
+ * @param values Directive arguments collected by parseServerDirective().
+ * @param token  Token of the directive name (used for error reporting).
+ *
+ * @throws std::runtime_error If the directive name is unknown or a handler
+ *         reports a syntax/semantic error.
+ */
+void cfg::Parser::dispatchServerDirective(
+    const std::string & key,
+    cfg::Server & server,
+    const std::vector<std::string> & values,
+    const Token & token
+)
+{
     if (key == KYWD_LISTEN)
-        parseListen(srv, values, token);
+        parseListen(server, values, token);
     else if (key == KYWD_SERVER_NAME)
-        parseServerName(srv, values, token);
+        parseServerName(server, values, token);
     else if (key == KYWD_ROOT)
-        parseRoot(srv, values, token);
+        parseRoot(server, values, token);
     else if (key == KYWD_INDEX)
-        parseIndexes(srv, values, token);
+        parseIndexes(server, values, token);
     else if (key == KYWD_ERROR_PAGE)
-        parseErrorPage(srv, values, token);
+        parseErrorPage(server, values, token);
 	else if (key == KYWD_AUTO_INDEX)
-        parseAutoIndex(srv, values, token);
+        parseAutoIndex(server, values, token);
     else if (key == KYWD_LOCATION)
-        parseLocationBlock(srv, values, token);
+        parseLocationBlock(server, values, token);
 	else if (key == KYWD_CMBS)
-		parseCMBS(srv, values, token);
+		parseCMBS(server, values, token);
     else
     {
         errorAt(current(),
