@@ -33,20 +33,25 @@ namespace http {
 		private:
 			const cfg::Config& config_;
 
-			// ===== Methods =====
+		public:
+			// ===== Constructors / Destructors =====
+
+			Server(const cfg::Config &config);
+			~Server();
+
+			// =============== Methods ==========
+
+			void	run();
+
+		private: 
+
+			// ========== Methods ==========
+
 			int		createListeningSocket(int port);
 			void	serveLoop(int server_fd, int port);
 			void	acceptConnections(int server_fd, fd_set &master, int &max_fd, std::vector<int> &clients);
 			void	handleClients(fd_set &master, fd_set &readfds, std::vector<int> &clients);
 			void	closeAll(int server_fd, fd_set &master, std::vector<int> &clients);
-
-		public:
-			// ===== Constructors / Destructors =====
-			Server(const cfg::Config &config);
-			~Server();
-
-			// ===== Methods =====
-			void	run();
 	};
 }
 

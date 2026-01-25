@@ -62,6 +62,7 @@ static void handle_sigint(int)
 static bool set_non_blocking(int fd)
 {
 	int flags = fcntl(fd, F_GETFL, 0);
+
 	if (flags == -1)
 		return (false);
 
@@ -109,7 +110,7 @@ static void sendResponse(int cfd, http::Response &res)
  */
 void http::Server::run()
 {
-	std::cout   << GREEN << RUNNING << RESET << SPACE
+	g_accessLog   << GREEN << RUNNING << RESET << SPACE
 				<< "Server is running..." << std::endl;
 
 	// Extract port from config (use first server's first listen directive)
@@ -119,7 +120,7 @@ void http::Server::run()
 	{
 		std::cerr << RED << ERROR << RESET << SPACE
 				  << "No servers configured" << std::endl;
-		return;
+		return ;
 	}
 
 	const std::vector<ConfigValue<cfg::ListenDirective> >& listens = servers[0].getListen();
@@ -133,7 +134,7 @@ void http::Server::run()
 
 	int PORT = listens[0].getValue().getPort();
 	
-	std::cout	<< BLUE << INFO << RESET << SPACE
+	g_accessLog	<< BLUE << INFO << RESET << SPACE
 				<< "Listening on port: " << YELLOW << PORT << RESET << std::endl;
 
 	// Handle shutdown (Ctrl+C)

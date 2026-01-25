@@ -10,6 +10,8 @@ namespace http
 {
 	class Response
 	{
+		// ========== Attributes ==========
+		
 		private:
 			int									statusCode_;
 			std::string							body_;
@@ -22,11 +24,20 @@ namespace http
 			Response();
 			~Response();
 
-			// ===== Methods =====
+			// ========== Methods ==========
+
 			std::string	build() const;
 			void 		setStatus(int statusCode);
 			void 		setBody(const std::string &body);
 			void 		setHeader(const std::string &key, const std::string &value);
+
+		private:
+
+			// ========== Methods ==========
+
+			void initStatusCode();
+			
+
 	};
 }
 	

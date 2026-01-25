@@ -86,6 +86,10 @@
 #  define HTTP_NOT_MODIFIED 304
 # endif
 
+# ifndef HTTP_TEMPORARY_REDIRECT
+#  define HTTP_TEMPORARY_REDIRECT 307
+# endif
+
 # ifndef HTTP_BAD_REQUEST
 #  define HTTP_BAD_REQUEST 400
 # endif
@@ -101,6 +105,39 @@
 # ifndef HTTP_NOT_FOUND
 #  define HTTP_NOT_FOUND 404
 # endif
+
+#ifndef HTTP_METHOD_NOT_ALLOWED
+# define HTTP_METHOD_NOT_ALLOWED 405
+#endif
+
+#ifndef HTTP_LENGTH_REQUIRED
+# define HTTP_LENGTH_REQUIRED 411
+#endif
+
+#ifndef HTTP_PAYLOAD_TOO_LARGE
+# define HTTP_PAYLOAD_TOO_LARGE 413
+#endif
+
+#ifndef HTTP_URI_TOO_LONG
+# define HTTP_URI_TOO_LONG 414
+#endif
+
+#ifndef HTTP_UNSUPPORTED_MEDIA_TYPE
+# define HTTP_UNSUPPORTED_MEDIA_TYPE 415
+#endif
+
+
+#ifndef HTTP_INTERNAL_SERVER_ERROR
+# define HTTP_INTERNAL_SERVER_ERROR 500
+#endif
+
+#ifndef HTTP_NOT_IMPLEMENTED
+# define HTTP_NOT_IMPLEMENTED 501
+#endif
+
+#ifndef HTTP_HTTP_VERSION_NOT_SUPPORTED
+# define HTTP_HTTP_VERSION_NOT_SUPPORTED 505
+#endif
 
 
 // ============== Buffer Size ==============

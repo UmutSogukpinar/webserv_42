@@ -1,4 +1,5 @@
 #include "Response.hpp"
+#include "utils.hpp"
 
 // * ================== Constructor & Destructor ==================
 
@@ -8,29 +9,9 @@
  * 
  * Initializes default status code, reason phrase, and status map.
  */
-http::Response::Response() : statusCode_(200), body_(""), reasonPhrase_("OK")
+http::Response::Response() : statusCode_(HTTP_OK), body_(""), reasonPhrase_("OK")
 {
-	statusMap_[200] = "OK";
-	statusMap_[201] = "Created";
-	statusMap_[204] = "No Content";
-
-	statusMap_[301] = "Moved Permanently";
-	statusMap_[302] = "Found";
-	statusMap_[304] = "Not Modified";
-	statusMap_[307] = "Temporary Redirect";
-
-	statusMap_[400] = "Bad Request";
-	statusMap_[403] = "Forbidden";
-	statusMap_[404] = "Not Found";
-	statusMap_[405] = "Method Not Allowed";
-	statusMap_[411] = "Length Required";
-	statusMap_[413] = "Payload Too Large";
-	statusMap_[414] = "URI Too Long";
-	statusMap_[415] = "Unsupported Media Type";
-
-	statusMap_[500] = "Internal Server Error";
-	statusMap_[501] = "Not Implemented";
-	statusMap_[505] = "HTTP Version Not Supported";
+	initStatusCode();
 }
 
 /**
@@ -129,4 +110,36 @@ std::string http::Response::build() const
 	res << "\r\n" << body_; // ? Blank line to separate headers from body
 
 	return (res.str());
+}
+
+/**
+ * @brief Initializes the HTTP status code to reason-phrase mapping.
+ *
+ * @note The map keys are HTTP status codes (e.g., 200, 404, 500),
+ *       and the values are their associated reason phrases.
+ */
+void http::Response::initStatusCode()
+{
+	statusMap_[HTTP_OK] = "OK";
+	statusMap_[HTTP_CREATED] = "Created";
+	statusMap_[HTTP_NO_CONTENT] = "No Content";
+
+	statusMap_[HTTP_MOVED_PERMANENTLY] = "Moved Permanently";
+	statusMap_[HTTP_FOUND] = "Found";
+	statusMap_[HTTP_NOT_MODIFIED] = "Not Modified";
+	statusMap_[HTTP_TEMPORARY_REDIRECT] = "Temporary Redirect";
+
+	statusMap_[HTTP_BAD_REQUEST] = "Bad Request";
+	statusMap_[HTTP_UNAUTHORIZED] = "Unauthorized";
+	statusMap_[HTTP_FORBIDDEN] = "Forbidden";
+	statusMap_[HTTP_NOT_FOUND] = "Not Found";
+	statusMap_[HTTP_METHOD_NOT_ALLOWED] = "Method Not Allowed";
+	statusMap_[HTTP_LENGTH_REQUIRED] = "Length Required";
+	statusMap_[HTTP_PAYLOAD_TOO_LARGE] = "Payload Too Large";
+	statusMap_[HTTP_URI_TOO_LONG] = "URI Too Long";
+	statusMap_[HTTP_UNSUPPORTED_MEDIA_TYPE] = "Unsupported Media Type";
+
+	statusMap_[HTTP_INTERNAL_SERVER_ERROR] = "Internal Server Error";
+	statusMap_[HTTP_NOT_IMPLEMENTED] = "Not Implemented";
+	statusMap_[HTTP_HTTP_VERSION_NOT_SUPPORTED] = "HTTP Version Not Supported";
 }
