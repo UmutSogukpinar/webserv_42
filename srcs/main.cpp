@@ -28,8 +28,8 @@ static cfg::Config *parseConfig(
     const std::string& source,
     const std::string& filename
 );
-static cfg::Config * loadConfig(const char * configFilePath);
-static void startHttpServer(cfg::Config * config);
+static cfg::Config * createConfig(const char * configFilePath);
+// static void startHttpServer(cfg::Config * config);
 
 // ====== Entrypoint of the program ======
 int main(int argc, char **argv)
@@ -51,31 +51,36 @@ int main(int argc, char **argv)
         return (EXIT_FAILURE);
     }
 
-    char * configFile = argv[1];
+    char * configFilePath = argv[1];
 
-    try{
-        config = loadConfig(configFile);
-    } catch (...) {
+    try
+    {
+        config = createConfig(configFilePath);
+    }
+    catch (const std::exception& e) 
+    {
 		g_accessLog.close();
 		return (EXIT_FAILURE);
     }
 
     // ====== Start HTTP Server ======
-    try{
-        startHttpServer(config);
-    } catch (...)
-    {
-        g_accessLog.close();
-        delete config;
-        return (EXIT_FAILURE);
-    }
+    // try
+    // {
+    //     startHttpServer(config);
+    // } 
+    // catch (const std::exception& e)
+    // {
+    //     g_accessLog.close();
+    //     delete config;
+    //     return (EXIT_FAILURE);
+    // }
 
     g_accessLog.close();
     delete config;
     return (EXIT_SUCCESS);
 }
 
-// ========= Functions =========
+// * ========= Functions =========
 
 /**
  * @brief Starts the HTTP server using the provided configuration.
@@ -86,40 +91,45 @@ int main(int argc, char **argv)
  * @throws std::exception if the server fails to start or encounters
  *                        an error during execution.
  */
-static void startHttpServer(cfg::Config * config)
-{
-    http::Server * server = NULL;
-    try
-    {
-        server = new http::Server(*config);
-        server->run();
-    }
-    catch (const std::exception &e)
-    {
-        std::cerr << RED << ERROR << RESET << SPACE
-                  << "Server error: " << e.what() << "\n";
+// static void startHttpServer(cfg::Config * config)
+// {
+//     http::Server * server = NULL;
+//     try
+//     {
+//         server = new http::Server(*config);
+//         server->run();
+//     }
+//     catch (const std::exception &e)
+//     {
+//         std::cerr << RED << ERROR << RESET << SPACE
+//                   << "Server error: " << e.what() << "\n";
 
-        if (server)
-            delete server;
+//         if (server) delete server;
 
-        throw ;
-    }
-}
+//         throw ;
+//     }
+
+//     if (server) delete server;
+// }
 
 /**
- * @brief Loads and parses a configuration file.
+ * @brief Loads, parses, resolves, and validates a configuration file.
  *
- * This function reads the content of the specified configuration file
- * and parses it into a cfg::Config object. If an error occurs during
- * file loading or parsing, an exception is thrown.
+ * This function represents the complete configuration initialization
+ * pipeline. Any failure during file loading, parsing, directive
+ * resolution, or validation is considered fatal and results in an
+ * exception being thrown.
  *
- * @param configFilePath (const char*): The path to the configuration file.
+ * @param configFilePath Path to the configuration file.
  *
- * @throws std::runtime_error if the file cannot be loaded or parsed.
+ * @throws std::runtime_error
+ *         If the file cannot be read, parsed, resolved, or validated.
  *
- * @return (cfg::Config*): A pointer to the parsed configuration object.
+ * @return cfg::Config*
+ *         Pointer to a fully initialized configuration object.
+ *         Ownership is transferred to the caller.
  */
-static cfg::Config * loadConfig(const char * configFilePath)
+static cfg::Config * createConfig(const char * configFilePath)
 {
     cfg::Config * config = NULL;
 
@@ -131,11 +141,20 @@ static cfg::Config * loadConfig(const char * configFilePath)
         // Parse configuration file
         config = parseConfig(fileContent, configFilePath);
 
+        // resolve directives
+        config->resolveDirectives();
+
+        // validate final form of config
+        config->validate();
+
+        // debug
+        config->debugPrint();
+
         return (config);
     }
     catch (const std::exception &e)
     {
-        std::cerr << RED << ERROR << RESET 
+        std::cerr   << RED << ERROR << RESET 
                     << SPACE << e.what() << "\n";
 		throw ;
     }
@@ -168,8 +187,6 @@ static cfg::Config *parseConfig(
         parser = new cfg::Parser(*config, *lexer);
 		delete lexer;
         delete parser;
-        config->debugPrint();
-        config->validate();
         return (config);
     }
     catch (const std::exception& e)

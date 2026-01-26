@@ -1,39 +1,35 @@
 // Local Includes
-#include "Server.hpp"
+#include "server/Server.hpp"
 #include "utils.hpp"
 #include "Response.hpp"
 #include "config/ConfigValue.hpp"
 #include "config/directives/ListenDirective.hpp"
 
 #include <fstream>
+#include <set>
 
 // * ================== Constructor & Destructor ==================
 
 extern std::ofstream g_accessLog;
 
-/**
- * @brief Constructor for the Server class.
- *
- * Initializes the server with the given parsed configuration.
- *
- * @param config (const cfg::Config&): The parsed configura tion object.
- */
 http::Server::Server(const cfg::Config &config) : config_(config)
 {
 	g_accessLog	<< INFO << SPACE
 				<< "HTTP Server initialized" << std::endl;
 }
 
-/**
- * @brief Destructor for the Server class.
- *
- * Cleans up resources used by the server.
- */
 http::Server::~Server()
 {
+	std::vector<int>::iterator socket = sockets_.begin();
+	for (; socket != sockets_.end(); ++socket)
+	{
+		if (*socket >= 0) close(*socket);
+	}
+
 	g_accessLog	<< SHUTDOWN << RESET << SPACE
 				<< "HTTP Server destroyed." << std::endl;
 }
+
 
 // * =========================== Methods ===========================
 
@@ -49,24 +45,6 @@ static volatile sig_atomic_t g_running = 1;
 static void handle_sigint(int)
 {
 	g_running = 0;
-}
-
-// Set file descriptor to non-blocking; returns true on success
-/**
- * @brief Sets a file descriptor to non-blocking mode.
- * 
- * @param fd (int): The file descriptor to set.
- * 
- * @return (bool): True if successful, false otherwise.
- */
-static bool set_non_blocking(int fd)
-{
-	int flags = fcntl(fd, F_GETFL, 0);
-
-	if (flags == -1)
-		return (false);
-
-	return (fcntl(fd, F_SETFL, flags | O_NONBLOCK) != -1);
 }
 
 /**
@@ -113,92 +91,11 @@ void http::Server::run()
 	g_accessLog   << GREEN << RUNNING << RESET << SPACE
 				<< "Server is running..." << std::endl;
 
-	// Extract port from config (use first server's first listen directive)
-	const std::vector<cfg::Server>& servers = config_.getServers();
-	
-	if (servers.empty())
-	{
-		std::cerr << RED << ERROR << RESET << SPACE
-				  << "No servers configured" << std::endl;
-		return ;
-	}
-
-	const std::vector<ConfigValue<cfg::ListenDirective> >& listens = servers[0].getListen();
-	
-	if (listens.empty())
-	{
-		std::cerr << RED << ERROR << RESET << SPACE
-				  << "No listen directive in first server" << std::endl;
-		return;
-	}
-
-	int PORT = listens[0].getValue().getPort();
-	
-	g_accessLog	<< BLUE << INFO << RESET << SPACE
-				<< "Listening on port: " << YELLOW << PORT << RESET << std::endl;
-
-	// Handle shutdown (Ctrl+C)
 	signal(SIGINT, handle_sigint);
-
-	// Create and set up listening socket
-	int server_fd = createListeningSocket(PORT);
-	if (server_fd < 0)
-		return;
+	sockets_ = setupListeningSockets();
 
 	// Run main event loop
 	serveLoop(server_fd, PORT);
-}
-
-/**
- * @brief Creates a listening socket on the specified port.
- *
- * @param port (int): The port number to listen on.
- * 
- * @return (int): The file descriptor of the listening socket, or -1 on error.
- */
-int http::Server::createListeningSocket(int port)
-{
-	int server_fd = socket(AF_INET, SOCK_STREAM, 0);
-	if (server_fd < 0)
-	{
-		std::cerr << RED << ERROR << RESET << SPACE
-				  << "socket() failed: " << std::strerror(errno) << std::endl;
-		return (-1);
-	}
-
-	int opt = 1;
-	(void)setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
-
-	// ! Requirement: set the socket to non-blocking mode (will still use select)
-	(void)set_non_blocking(server_fd); // ? Basically ensures accept() recv() etc. won't block the server loop
-
-	sockaddr_in addr;
-	std::memset(&addr, 0, sizeof(addr));
-	addr.sin_family = AF_INET;
-	addr.sin_addr.s_addr = htonl(INADDR_ANY);
-	addr.sin_port = htons(port);
-
-	if (bind(server_fd, (struct sockaddr*)&addr, sizeof(addr)) < 0)
-	{
-		std::cerr << RED << ERROR << RESET << SPACE
-				  << "bind() failed on port " << port << ": "
-				  << std::strerror(errno) << std::endl;
-		close(server_fd);
-		return (-1);
-	}
-
-	if (listen(server_fd, SOMAXCONN) < 0) // ? SOMAXCONN is the maximum (connections) allowed by the system
-	{
-		std::cerr << RED << ERROR << RESET << SPACE
-				  << "listen() failed: " << std::strerror(errno) << std::endl;
-		close(server_fd);
-		return (-1);
-	}
-
-	std::cout << BLUE << INFO << RESET << SPACE
-			  << "Listening on 0.0.0.0:" << port << std::endl;
-
-	return (server_fd);
 }
 
 /**
