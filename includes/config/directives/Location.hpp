@@ -43,6 +43,9 @@ namespace cfg
 		);
         ~Location();
 
+        // Operator overload
+        bool operator==(const Location & other) const;
+
         // =============== Getters ===============
 
         const ConfigValue<std::string>& getPath() const;

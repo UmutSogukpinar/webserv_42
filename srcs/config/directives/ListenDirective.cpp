@@ -20,6 +20,12 @@ namespace cfg
     // Destructor
     ListenDirective::~ListenDirective() {}
 
+    // '==' overload
+    bool ListenDirective::operator== (const ListenDirective& other) const
+    {
+        return (ip_ == other.ip_ && port_ == other.port_);
+    }
+
 
     // * ======= Getters =======
 
@@ -89,22 +95,4 @@ namespace cfg
             throw std::runtime_error("listen: invalid IP format");
     }
 
-    // * ==================== Helper Methods ====================
-
-    /**
-     * @brief Compares two ListenDirective objects by address only.
-     *
-     * Checks whether both listen directives bind to the same network address,
-     * defined as the combination of IP address and port number.
-     *
-     * @param other (cfg::ListenDirective): The ListenDirective to compare against.
-     * 
-     * @return (bool): true if both directives use the same IP and port, false otherwise.
-     */
-
-    bool ListenDirective::equalsAddress(
-        const ListenDirective& other) const
-    {
-        return (ip_ == other.ip_ && port_ == other.port_);
-    }
 }

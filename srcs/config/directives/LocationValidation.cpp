@@ -26,10 +26,9 @@ void cfg::Location::validate(const SourceLocation & srcLoc) const
     if (path[0] != '/')
         throw ConfigLocationError("location path must start with '/'", path_.getLocation());
 
-    // TODO: check later
-    if (!acceptedMethods_.empty()) validateMethods();
-	
-	validateCgi(srcLoc);
+
+    validateCgi(srcLoc);
+    validateMethods();	
     validateUploadPath();
     validateReturn();
 }
@@ -94,55 +93,37 @@ void cfg::Location::validateReturn() const
 }
 
 /**
- * @brief Validates the upload path configuration for this location.
+ * @brief Validates the upload path configuration for this location
+ *        at config-load time.
+ *
+ * This validation performs **semantic checks only** and does NOT
+ * touch the filesystem.
  *
  * Validation rules:
  * - If uploads are disabled, validation is skipped.
- * - The `upload_path` must exist and be accessible.
- * - The `upload_path` must point to a directory.
- * - The directory must be writable by the server process.
+ * - The `upload_path` directive must not be empty.
+ * - The `upload_path` must be an absolute path (must start with '/').
  *
  * @throws ConfigLocationError
- *         Thrown if the upload path is invalid, inaccessible, or
- *         not writable. The error contains precise configuration
- *         location information for diagnostics.
+ *         Thrown if the upload path configuration is semantically
+ *         invalid. The error contains precise configuration location
+ *         information for diagnostics.
  */
 void cfg::Location::validateUploadPath() const
 {
-    if (!uploadEnabled_)
-        return;
+    if (!uploadEnabled_) return ;
 
     const std::string& path = uploadPath_.getValue();
 
-    struct stat sb;
-    if (stat(path.c_str(), &sb) != 0)
-    {
-        if (errno == ENOENT)
-            throw ConfigLocationError(
-                "upload_path does not exist",
-                uploadPath_.getLocation()
-            );
-        if (errno == EACCES)
-            throw ConfigLocationError(
-                "permission denied for upload_path", 
-                uploadPath_.getLocation()
-            );
-
+    if (path.empty())
         throw ConfigLocationError(
-            "failed to access upload_path",
-            uploadPath_.getLocation()
-        );
-    }
-
-    if (!S_ISDIR(sb.st_mode))
-        throw ConfigLocationError(
-            "upload_path is not a directory",
+            "upload_path cannot be empty",
             uploadPath_.getLocation()
         );
 
-    if (access(path.c_str(), W_OK) != 0)
+    if (path[0] != '/')
         throw ConfigLocationError(
-            "upload_path is not writable",
+            "upload_path must be an absolute path",
             uploadPath_.getLocation()
         );
 }
@@ -214,63 +195,47 @@ void cfg::Location::validateCgi(const SourceLocation & srcLoc) const
 }
 
 /**
- * @brief Validates CGI configuration for this location.
+ * @brief Validates CGI directives at config-load time (semantic checks only).
  *
- * Validation rules:
- * - If no `cgi_pass` directive is defined, validation is skipped.
- * - The `cgi_pass` path must exist and be accessible.
- * - The `cgi_pass` path must point to a regular file.
- * - The `cgi_pass` file must have execute permission.
- * - If `cgi_script` is defined, it must be a valid extension starting with '.'.
+ * Rules:
+ * - If no cgi_pass is defined, skip.
+ * - cgi_pass must be a non-empty absolute path (starts with '/').
+ * - If cgi_script is defined, it must be a valid extension starting with '.'.
  *
- * @throws ConfigLocationError
- *         If any CGI validation rule fails. The error contains the exact
- *         configuration location for precise diagnostics.
+ * @throws ConfigLocationError on invalid config.
  */
 void cfg::Location::validateCgiConfiguration() const
 {
     if (!hasCgiPass_) return ;
 
-    struct stat sb;
     const std::string& path = cgiPass_.getValue();
 
-    if (stat(path.c_str(), &sb) != 0)
-    {
-        if (errno == ENOENT)
-            throw ConfigLocationError(
-                "cgi_pass path does not exist",
-                cgiPass_.getLocation()
-            );
-        if (errno == EACCES)
-            throw ConfigLocationError(
-                "permission denied for cgi_pass path",
-                cgiPass_.getLocation()
-            );
-
+    if (path.empty())
         throw ConfigLocationError(
-            "failed to access cgi_pass path",
-            cgiPass_.getLocation()
-        );
-    }
-
-    if (!S_ISREG(sb.st_mode))
-        throw ConfigLocationError(
-            "cgi_pass must point to a regular file",
+            "cgi_pass cannot be empty",
             cgiPass_.getLocation()
         );
 
-    if (access(path.c_str(), X_OK) != 0)
+    if (path[0] != '/')
         throw ConfigLocationError(
-            "cgi_pass file is not executable",
+            "cgi_pass must be an absolute path",
             cgiPass_.getLocation()
         );
 
     if (hasCgiScript_)
     {
-        const std::string & ext = cgiScript_.getValue();
+        const std::string& ext = cgiScript_.getValue();
+
         if (ext.size() < 2 || ext[0] != '.')
             throw ConfigLocationError(
-                "invalid cgi_script extension", 
+                "invalid cgi_script extension",
+                cgiScript_.getLocation()
+            );
+
+        // forbid '/' inside extension
+        if (ext.find('/') != std::string::npos)
+            throw ConfigLocationError(
+                "invalid cgi_script extension",
                 cgiScript_.getLocation()
             );
     }

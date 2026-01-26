@@ -80,7 +80,6 @@ void cfg::Parser::parseListen(
     }
 }
 
-
 /**
  * @brief Parse the 'server_name' directive.
  *
@@ -119,7 +118,6 @@ void cfg::Parser::parseServerName(
         }
     }
 }
-
 
 /**
  * @brief Convert size suffix character to multiplier.

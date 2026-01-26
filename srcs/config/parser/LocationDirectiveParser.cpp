@@ -51,7 +51,6 @@ void cfg::Parser::parseAcceptedMethods(
     }
 }
 
-
 /**
  * @brief Parse the 'upload' directive inside a location block.
  * 

@@ -36,6 +36,13 @@ cfg::Location::Location(
 
 cfg::Location::~Location() {}
 
+
+// '==' overload
+bool cfg::Location::operator==(const Location & other) const
+{
+    return (path_.getValue() == other.getPath().getValue());
+}
+
 // * =============== Getters ===============
 
 const ConfigValue<std::string>& cfg::Location::getPath() const
@@ -163,7 +170,7 @@ void cfg::Location::setHasRedirectUrl(bool doesHaveRedirectUrl)
  */
 bool cfg::Location::isValidHttpMethod(const std::string& method)
 {
-    static const char* valid[] = {
+    static const char * valid[] = {
         "GET", "POST", "DELETE"
     };
 
@@ -220,9 +227,6 @@ void cfg::Location::resolveDirectives(const cfg::Server & server)
     if (errorPages_.empty() && !server.getErrorPages().empty())
         errorPages_ = server.getErrorPages();
 }
-
-// * ==================== Validation ====================
-
 
 // debug
 void cfg::Location::debugPrint() const

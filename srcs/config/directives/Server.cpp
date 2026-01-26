@@ -78,7 +78,7 @@ void cfg::Server::addListen(
             listen_[i].getValue();
 
         // Same IP + port
-        if (existing.equalsAddress(incoming))
+        if (existing == incoming)
         {
             // Two default servers on the same address is invalid
             if (existing.isDefault() && incoming.isDefault())
@@ -125,25 +125,50 @@ void cfg::Server::setClientMaxBodySize(
 
 void cfg::Server::addLocation(const cfg::Location& location)
 {
+    std::vector<cfg::Location>::const_iterator it = locations_.begin();
+    for (; it != locations_.end(); ++it)
+    {
+        if (*it == location)
+            throw configServerError(
+                "duplicate location path in server block",
+                location.getSrcLoc()
+            );
+    }
+
     locations_.push_back(location);
 }
 
-// ========== Validate ==========
+// ========== Validatiton ==========
 
 void cfg::Server::validate() const
 {
-    if (locations_.empty()) 
+    if (listen_.empty())
         throw configServerError("server block has no listen directive", srcLoc_);
 
-    // validate location directive
-    std::vector<cfg::Location>::const_iterator location = locations_.begin();
-    for (; location != locations_.end(); ++location)
-        location->validate(location->getSrcLoc());
+    // Validate listen directives
+    std::vector<ConfigValue<cfg::ListenDirective> >::const_iterator listen = listen_.begin();
+    for (; listen != listen_.end(); ++listen) listen->getValue().validate();
 
-    // validate listen directive
-    std::vector<ConfigValue<cfg::ListenDirective> >::const_iterator listen_directive;
-    for (listen_directive = listen_.begin(); listen_directive != listen_.end(); ++listen_directive)
-        listen_directive->getValue().validate();
+    // Reject duplicate listen addresses inside the same server block
+    std::vector<ConfigValue<cfg::ListenDirective> >::const_iterator a = listen_.begin();
+    for (; a != listen_.end(); ++a)
+    {
+        std::vector<ConfigValue<cfg::ListenDirective> >::const_iterator b = a;
+        ++b;
+
+        for (; b != listen_.end(); ++b)
+        {
+            if (a == b)
+                throw configServerError(
+                    "duplicate listen address in server block", 
+                    a->getLocation()
+                );
+        }
+    }
+
+    // Validate locations if any
+    std::vector<cfg::Location>::const_iterator loc = locations_.begin();
+    for (; loc != locations_.end(); ++loc) loc->validate(loc->getSrcLoc());
     
 }
 

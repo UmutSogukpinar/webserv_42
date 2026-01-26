@@ -22,7 +22,11 @@ namespace cfg
                 bool isDefault
             );
 
+            // Destructor
             ~ListenDirective();
+
+            // operator overload
+            bool operator==(const ListenDirective& other) const;
 
             // ========= Getters =========
 
@@ -34,9 +38,6 @@ namespace cfg
 
             void               validate() const;
 
-            // ========= Helpers =========
-
-            bool equalsAddress(const ListenDirective& other) const;
     };
 }
 

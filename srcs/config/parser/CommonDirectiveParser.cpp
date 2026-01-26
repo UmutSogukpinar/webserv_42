@@ -1,9 +1,9 @@
 #include "config/parser/Parser.hpp"
 #include "utils.hpp"
 
-// * ================================
+// * ================================================================
 // * Individual directive handlers
-// * ================================
+// * ================================================================
 
 /**
  * @brief Parse the 'index' directive.
@@ -60,7 +60,7 @@ void cfg::Parser::parseRoot(
     if (values.size() > 1)
         errorAt(token, "too many arguments in 'root' directive");
 
-    directive.setRoot( ConfigValue<std::string>(values[0], token, file_));
+    directive.setRoot(ConfigValue<std::string>(values[0], token, file_));
 }
 
 /**
