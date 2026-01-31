@@ -2,58 +2,71 @@
 
 // ===== Custom includes =====
 #include "server/Server.hpp"
-#include "server/exceptions/SocketError.hpp"
+#include "server/context/ASocketContext.hpp"
+#include "server/exceptions/ServerError.hpp"
 
 // Function body declarations
-static void add_listen_fd_to_epoll(int ep_fd, int listenSocketFd);
+static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx);
 
 /**
- * @brief Registers all listening sockets to the epoll instance.
+ * @brief Registers all listening socket contexts to the epoll instance.
  *
- * Iterates over the server's listening socket file descriptors and
- * registers each of them to the epoll instance using EPOLLIN.
+ * Creates a ListenerContext for each listening socket file descriptor
+ * owned by the server and registers it to the epoll instance with
+ * EPOLLIN interest.
  *
- * These sockets are expected to be:
- * - Already created and bound.
- * - Put into listening state via listen().
- * - Configured as non-blocking.
+ * Each listening socket is expected to:
+ * - Be already created, bound, and listening.
+ * - Be configured as non-blocking.
  *
- * After registration, the event loop can monitor incoming
- * connection requests on all configured listening sockets.
+ * Once registered, the event loop will receive EPOLLIN events when
+ * incoming connection requests are ready to be accepted.
  *
- * @throws SocketError
- *         Thrown if registering any listening socket to epoll fails.
+ * @throws http::ServerError
+ *         Thrown if adding any listening socket to epoll fails.
  */
 void http::Server::register_listen_sockets()
 {
-    std::vector<int>::iterator listenSocketFd = listenSockets_.begin();
+    std::set<int>::iterator listenSocketFd = listenSockets_.begin();
 
     for (; listenSocketFd != listenSockets_.end(); ++listenSocketFd)
     {
-        add_listen_fd_to_epoll(epfd_, *listenSocketFd);
+		ListenerContext* ctx = new ListenerContext(*listenSocketFd);
+        try 
+		{
+            add_listen_fd_to_epoll(epfd_, ctx);
+        }
+		catch (const http::ServerError&) 
+		{
+            delete ctx;
+            throw ;
+        }
     }
 }
 
 /**
- * @brief Adds a listening socket file descriptor to an epoll instance.
+ * @brief Registers a socket context to an epoll instance.
  *
+ * Adds the file descriptor associated with the given socket context
+ * to the epoll instance using EPOLL_CTL_ADD and EPOLLIN events.
  *
  * @param ep_fd
- *        The epoll file descriptor returned by epoll_create or epoll_create1.
+ *        The epoll file descriptor.
  *
- * @param listenSocketFd
- *        A file descriptor referring to a listening socket.
+ * @param ctx
+ *        A pointer to an ASocketContext representing a listening socket.
  *
- * @throws SocketError
- *         Thrown if epoll_ctl fails while adding the socket to epoll.
+ * @throws http::ServerError
+ *         Thrown if epoll_ctl fails while adding the file descriptor.
  */
-static void add_listen_fd_to_epoll(int ep_fd, int listenSocketFd)
+static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx)
 {
     struct epoll_event ev = {};
+	std::memset(&ev, 0, sizeof(ev));
 
     ev.events = EPOLLIN;
-    ev.data.fd = listenSocketFd;
+    ev.data.ptr = static_cast<void*>(ctx);
 
-    if (epoll_ctl(ep_fd, EPOLL_CTL_ADD, listenSocketFd, &ev) < 0)
-		throw SocketError("epoll_ctl");
+    if (epoll_ctl(ep_fd, EPOLL_CTL_ADD, ctx->getFd(), &ev) < 0)
+		throw http::ServerError("epoll_ctl");
 }

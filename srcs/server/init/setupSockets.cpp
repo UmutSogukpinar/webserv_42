@@ -159,7 +159,7 @@ int http::Server::createListeningSocket(const std::string &ip, uint16_t port)
  *
  * @throws http::ServerError If fcntl(F_GETFL) or fcntl(F_SETFL) fails.
  */
-void http::Server::setNonBlocking(int fd)
+void setNonBlocking(int fd)
 {
 	int flags = fcntl(fd, F_GETFL, 0);
 	if (flags < 0) throw http::ServerError("fcntl(F_GETFL)");
