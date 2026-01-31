@@ -3,7 +3,7 @@
 
 // Standard Library Includes
 # include <string>
-# include <vector>
+# include <set>
 # include <iostream>
 # include <sstream>
 # include <cstring>
@@ -19,12 +19,19 @@
 # include <unistd.h>
 # include <fcntl.h>
 
-// Local includes
+// ===== Custom includes =====
 # include "config/Config.hpp"
 
-// TODO: Move hpp files to their corresponding folders instead of putting everything in includes/
+// ======= Server & epoll constants =======
 
-// ========= namespace http =========
+# define INVALID_EPFD -1
+# define INVALID_FD -1
+
+# define MAX_EVENTS 1024
+
+extern volatile sig_atomic_t g_running;
+
+// * ========= namespace http =========
 
 namespace http {
 
@@ -32,7 +39,8 @@ namespace http {
 	{
 		private:
 			const cfg::Config&	config_;
-			std::vector<int>	sockets_;
+			std::set<int>	listenSockets_;
+			int					epfd_;
 
 		public:
 			// ===== Constructors / Destructors =====
@@ -48,16 +56,19 @@ namespace http {
 
 			// ========== Methods ==========
 
-			std::vector<int> setupListeningSockets();
+			std::set<int> setupListeningSockets();
 			std::vector<cfg::ListenDirective> collectListensFromConfig() const;
 			int createListeningSocket(const std::string& ip, uint16_t port);
 			void setNonBlocking(int fd);
 
-			int		createListeningSocket(int port);
-			void	serveLoop(int server_fd, int port);
-			void	acceptConnections(int server_fd, fd_set &master, int &max_fd, std::vector<int> &clients);
-			void	handleClients(fd_set &master, fd_set &readfds, std::vector<int> &clients);
-			void	closeAll(int server_fd, fd_set &master, std::vector<int> &clients);
+			void register_listen_sockets();
+			bool isListenSocket(int fd);
+
+			void	serveLoop();
+			void	handleNewConnection(int fd);
+			
+			
+
 	};
 }
 

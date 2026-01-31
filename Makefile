@@ -23,7 +23,6 @@ UTILS_DIR	:=	utils
 
 # Source and object files
 SRC_FILES	:=	main.cpp										\
-				$(SRV_DIR)/Server.cpp							\
 				$(CFG_DIR)/SourceLocation.cpp					\
 				$(CFG_DIR)/Config.cpp							\
 				$(CFG_DIR)/parser/Token.cpp						\
@@ -44,7 +43,6 @@ SRC_FILES	:=	main.cpp										\
 				$(CFG_DIR)/directives/LocationValidation.cpp	\
 				$(UTILS_DIR)/quote.cpp							\
 				$(UTILS_DIR)/sto.cpp							\
-				$(RES_DIR)/Response.cpp							\
 
 
 OBJ_FILES	=	$(SRC_FILES:.cpp=.o)
