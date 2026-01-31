@@ -11,7 +11,6 @@
 #include "config/ConfigValue.hpp"
 #include "config/directives/ListenDirective.hpp"
 
-
 // * ================== Constructor & Destructor ==================
 
 extern std::ofstream g_accessLog;
@@ -22,8 +21,7 @@ http::Server::Server(const cfg::Config &config)
 listenSockets_(setupListeningSockets()),
 epfd_(epoll_create1(EPOLL_CLOEXEC))
 {
-	if (epfd_ == INVALID_EPFD)
-		throw http::ServerError("epoll_create1()");
+	if (epfd_ == INVALID_EPFD) throw http::ServerError("epoll_create1()");
 
 	register_listen_sockets();
 	g_accessLog	<< INFO << SPACE
@@ -62,38 +60,6 @@ static void handle_sigint(int)
 }
 
 /**
- * @brief Reads all available data from a client socket.
- *
- * @param cfd (int): Client file descriptor.
- * @param request (std::string &): Reference to store received data.
- *
- * @return void
- */
-static void readClient(int cfd, std::string &request)
-{
-	char buf[BUFFER_SIZE];
-
-	for (;;)
-	{
-		ssize_t n = recv(cfd, buf, sizeof(buf), 0);
-		if (n > 0)
-		{
-			request.append(buf, static_cast<size_t>(n));
-			if (request.find("\r\n\r\n") != std::string::npos) // end of HTTP headers
-				break;
-		}
-		else
-			break;
-	}
-}
-
-static void sendResponse(int cfd, http::Response &res)
-{
-    std::string resp = res.build();
-    (void)send(cfd, resp.c_str(), resp.size(), 0);
-}
-
-/**
  * @brief Runs the server.
  *
  * Starts the server loop and listens for requests.
@@ -102,7 +68,7 @@ static void sendResponse(int cfd, http::Response &res)
  */
 void http::Server::run()
 {
-	g_accessLog   << GREEN << RUNNING << RESET << SPACE
+	g_accessLog	<< GREEN << RUNNING << RESET << SPACE
 				<< "Server is running..." << std::endl;
 
 	signal(SIGINT, handle_sigint);

@@ -39,7 +39,7 @@ namespace http {
 	{
 		private:
 			const cfg::Config&	config_;
-			std::set<int>	listenSockets_;
+			std::set<int>		listenSockets_;
 			int					epfd_;
 
 		public:
@@ -59,17 +59,17 @@ namespace http {
 			std::set<int> setupListeningSockets();
 			std::vector<cfg::ListenDirective> collectListensFromConfig() const;
 			int createListeningSocket(const std::string& ip, uint16_t port);
-			void setNonBlocking(int fd);
 
 			void register_listen_sockets();
-			bool isListenSocket(int fd);
 
-			void	serveLoop();
-			void	handleNewConnection(int fd);
-			
-			
+			void	serveLoop();	
 
 	};
 }
+
+// ==================== Util Functions ====================
+
+void setNonBlocking(int fd);
+
 
 #endif
