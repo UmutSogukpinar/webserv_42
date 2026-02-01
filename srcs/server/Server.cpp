@@ -6,6 +6,7 @@
 // ===== Custom includes =====
 #include "server/Server.hpp"
 #include "server/exceptions/ServerError.hpp"
+#include "server/context/ASocketContext.hpp"
 #include "utils.hpp"
 #include "Response.hpp"
 #include "config/ConfigValue.hpp"
@@ -22,6 +23,8 @@ listenSockets_(setupListeningSockets()),
 epfd_(epoll_create1(EPOLL_CLOEXEC))
 {
 	if (epfd_ == INVALID_EPFD) throw http::ServerError("epoll_create1()");
+
+	ASocketContext::setEpollFd(epfd_);
 
 	register_listen_sockets();
 	g_accessLog	<< INFO << SPACE

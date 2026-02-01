@@ -143,7 +143,7 @@
 // ============== Buffer Size ==============
 
 # ifndef BUFFER_SIZE
-#  define BUFFER_SIZE 8192
+#  define BUFFER_SIZE 4096
 # endif
 
 // ============== Functions ==============

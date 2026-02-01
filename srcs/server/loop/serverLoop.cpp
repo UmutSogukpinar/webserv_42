@@ -23,7 +23,16 @@ void http::Server::serveLoop()
         for (int i = 0; i < nfds; ++i)
         {
             ASocketContext* ctx = static_cast<ASocketContext*>(events[i].data.ptr);
-            ctx->handleEvent(events[i].events);
+            try
+            {
+                ctx->handleEvent(events[i].events);
+            }
+            catch(const http::ServerError & e)
+            {
+                if (e.appCode() == FATAL_HTTP_SERVER_ERROR)
+                    throw ;
+            }
+            
         }
     }
 }

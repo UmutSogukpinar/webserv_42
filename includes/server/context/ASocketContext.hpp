@@ -7,6 +7,7 @@ class ASocketContext
 {
 	protected:
 		int fd_;
+		static int epfd_; 
 
 	public:
 		// Destructor
@@ -18,6 +19,9 @@ class ASocketContext
 
 		int getFd() const;
 		void setFd(int fd);
+
+		static void setEpollFd(int epfd);
+		static int getEpollFd();
 };
 
 class ListenerContext : public ASocketContext
@@ -36,6 +40,8 @@ class ClientContext : public ASocketContext
 		~ClientContext();
 		
 		void handleEvent(uint32_t events);
+		bool handleRead();
+		bool handleWrite();
 };
 
 #endif
