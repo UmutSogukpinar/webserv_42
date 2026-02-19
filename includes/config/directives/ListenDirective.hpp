@@ -27,8 +27,10 @@ namespace cfg
             // Destructor
             ~ListenDirective();
 
-            // operator overload
+            // ========= operator overloading =========
+            
             bool operator==(const ListenDirective& other) const;
+            bool operator<(const ListenDirective& other) const;
 
             // ========= Getters =========
 

@@ -5,84 +5,83 @@
 #include "server/Server.hpp"
 #include "server/exceptions/ServerError.hpp"
 #include "utils.hpp"
+#include <cstring>
 
 // Log stream declaration
 std::ofstream g_accessLog;
 
 /**
- * @brief Creates and initializes all listening sockets defined in the config.
+ * @brief Builds listener groups from config:
  *
- * @return std::set<int> A set of listening socket file descriptors.
- *
- * @throws std::runtime_error 
- * 			If no listen directives exist in the configuration.
- * 
- * @throws http::ServerError 
- * 			If any socket syscall fails (socket/setsockopt/bind/listen/fcntl).
+ * Iterates over all servers and their listen directives, grouping servers by
+ * their listen address and port. For each unique listen directive, a ListenerRuntime
+ * is created that holds pointers to all servers that listen on that address/port.
  */
-std::set<int> http::Server::setupListeningSockets()
+void http::Server::buildListenerGroupsFromConfig()
 {
-	std::vector<cfg::ListenDirective> listens = collectListensFromConfig();
+    const std::vector<cfg::Server>& servers = config_.getServers();
 
-	if (listens.empty()) throw std::runtime_error("No listen directives found");
+    if (servers.empty())
+        throw std::runtime_error("No servers configured");
 
-	std::set<int> fds;
-
-	std::vector<cfg::ListenDirective>::const_iterator listen = listens.begin();
-	for (; listen != listens.end(); ++listen)
+	std::vector<cfg::Server>::const_iterator server = servers.begin();
+	for (; server != servers.end(); ++server)
 	{
-		const std::string& ip = listen->getIp();
-		const uint16_t port  = listen->getPort();
+        cfg::Server& srv = const_cast<cfg::Server&>(*server);
+        const std::vector<cfg::ListenDirective> & listens = srv.getListenDirectives();
 
-		int fd = createListeningSocket(ip, port);
+        if (listens.empty()) continue;
 
-		g_accessLog << BLUE << INFO << RESET << SPACE
-					<< "Listening on " << YELLOW
-					<< ip << ":" << port
-					<< RESET << std::endl;
+		std::vector<cfg::ListenDirective>::const_iterator listen = listens.begin();
+		for (; listen != listens.end(); ++listen)
+		{
+            const cfg::ListenDirective& key = *listen;
 
-		fds.insert(fd);
-	}
+			ListenerRuntime & lr = listeners_[key];
+            lr.addServer(&srv);
 
-	return (fds);
+            // first server becomes default unless explicit default exists
+            if (key.isDefault() || lr.getDefaultServer() == NULL) lr.setDefaultServer(&srv);
+
+            // map all server names for quick lookup later
+            const std::vector<std::string>& names = srv.getServerNames();
+			std::vector<std::string>::const_iterator name = names.begin();
+			for (; name != names.end(); ++name) lr.addServerName(*name, &srv);
+		}
+    }
+
+    if (listeners_.empty()) throw std::runtime_error("No listen directives found");
 }
 
 /**
- * @brief Collects all listen directives from the loaded configuration.
+ * @brief Creates and initializes all UNIQUE listening sockets defined in the config.
  *
- * Iterates over all configured server blocks and extracts their listen directives
- * into a flat list. This function does not validate duplicates; 
- * it simply collects.
+ * This opens exactly one socket per (ip,port) group and fills:
+ * - ListenerRuntime.listenFd
+ * - fdToListener_[listenFd] = &ListenerRuntime
  *
- * @return std::vector<cfg::ListenDirective> A flat list of listen directives.
- *
- * @throws std::runtime_error If no servers are configured.
+ * @throws std::runtime_error if no listener groups exist.
+ * @throws http::ServerError  if any socket syscall fails.
  */
-std::vector<cfg::ListenDirective>
-http::Server::collectListensFromConfig() const
+void http::Server::setupListeningSockets()
 {
-	const std::vector<cfg::Server> &servers = config_.getServers();
+    if (listeners_.empty())
+        throw std::runtime_error("No listen groups built (listeners_ is empty)");
 
-	if (servers.empty()) throw std::runtime_error("No servers configured");
+	std::map<cfg::ListenDirective, ListenerRuntime>::iterator listenersNode = listeners_.begin();
+    for ( ; listenersNode != listeners_.end(); ++listenersNode)
+    {
+        const cfg::ListenDirective& key = listenersNode->first;
+        ListenerRuntime & lr = listenersNode->second;
 
-	std::vector<cfg::ListenDirective> out;
-	std::vector<cfg::Server>::const_iterator server = servers.begin();
+		lr.setListenFd(createListeningSocket(key.getIp(), key.getPort()));
+        fdToListener_[lr.getListenFd()] = &lr;
 
-	for (; server != servers.end(); ++server)
-	{
-		const std::vector<ConfigValue<cfg::ListenDirective>> &listens =
-			server->getListen();
-
-		std::vector<ConfigValue<cfg::ListenDirective>>::const_iterator listen =
-			listens.begin();
-
-		for (; listen != listens.end(); ++listen)
-		{
-			out.push_back(listen->getValue());
-		}
-	}
-
-	return (out);
+        g_accessLog << BLUE << INFO << RESET << SPACE
+                    << "Listening on " << YELLOW
+                    << key.getIp() << ":" << key.getPort()
+                    << RESET << std::endl;
+    }
 }
 
 /**
@@ -124,16 +123,14 @@ int http::Server::createListeningSocket(const std::string &ip, uint16_t port)
 
 		if (ip == IPV4_ANY_ADDRESS) addr.sin_addr.s_addr = htonl(INADDR_ANY);
 		else if (inet_pton(AF_INET, ip.c_str(), &addr.sin_addr) != 1)
-		{
 			throw std::runtime_error("inet_pton: invalid IPv4 address: " + ip);
-		}
 
-		if (bind(fd,
-				reinterpret_cast<const sockaddr *>(&addr),
-				sizeof(addr)) < 0)
-			throw http::ServerError(
-				"bind(" + ip + ":" + std::to_string(port) + ")"
-			);
+        if (bind(fd, reinterpret_cast<const sockaddr *>(&addr), sizeof(addr)) < 0)
+        {
+            std::ostringstream oss;
+            oss << "bind(" << ip << ":" << port << ")";
+            throw http::ServerError(oss.str());
+        }
 
 		if (listen(fd, SOMAXCONN) < 0) throw http::ServerError("listen");
 

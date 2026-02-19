@@ -1,10 +1,16 @@
+// System includes
 #include <sys/epoll.h>
 
+// Custom includes
 #include "server/Server.hpp"
 #include "server/context/ASocketContext.hpp"
 #include "server/exceptions/ServerError.hpp"
 
+// global variables
 extern std::ofstream g_accessLog;
+
+// forward declaration
+static void deleteContext(ASocketContext* ctx);
 
 void http::Server::serveLoop()
 {
@@ -29,10 +35,33 @@ void http::Server::serveLoop()
             }
             catch(const http::ServerError & e)
             {
-                if (e.appCode() == FATAL_HTTP_SERVER_ERROR)
-                    throw ;
+                if (e.appCode() == FATAL_HTTP_SERVER_ERROR) throw ;
+
+                ctx->markForDeletion();
             }
-            
+
+            if (ctx->isMarkedForDeletion()) deleteContext(ctx);
         }
     }
+}
+
+/**
+ * @brief Safely removes and destroys a socket context.
+ *
+ * @param ctx Pointer to the ASocketContext to be deleted.
+ *
+ **/
+static void deleteContext(ASocketContext* ctx)
+{
+    if (ctx == NULL) return ;
+
+    int fd = ctx->getFd();
+
+    if (fd >= 0)
+    {
+        epoll_ctl(ASocketContext::getEpollFd(), EPOLL_CTL_DEL, fd, NULL);
+        close(fd);
+    }
+
+    delete ctx;
 }

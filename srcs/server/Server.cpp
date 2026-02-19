@@ -18,15 +18,15 @@ extern std::ofstream g_accessLog;
 
 // ctor
 http::Server::Server(const cfg::Config &config)
-: config_(config),
-listenSockets_(setupListeningSockets()),
-epfd_(epoll_create1(EPOLL_CLOEXEC))
+: config_(config), epfd_(epoll_create1(EPOLL_CLOEXEC))
 {
 	if (epfd_ == INVALID_EPFD) throw http::ServerError("epoll_create1()");
-
 	ASocketContext::setEpollFd(epfd_);
 
-	register_listen_sockets();
+	buildListenerGroupsFromConfig();
+	setupListeningSockets();
+	registerListenSockets();
+
 	g_accessLog	<< INFO << SPACE
 				<< "HTTP Server initialized" << std::endl;
 }
@@ -34,17 +34,35 @@ epfd_(epoll_create1(EPOLL_CLOEXEC))
 // destructor
 http::Server::~Server()
 {
-	std::set<int>::iterator listenSocket = listenSockets_.begin();
-	for (; listenSocket != listenSockets_.end(); ++listenSocket)
+	// Delete all owned socket contexts
+	std::vector<ASocketContext*>::iterator ctxIt = ownedCtx_.begin();
+	for (; ctxIt != ownedCtx_.end(); ++ctxIt)
 	{
-		if (*listenSocket >= 0) close(*listenSocket);
+		delete *ctxIt;
 	}
+	ownedCtx_.clear();
 
-	listenSockets_.clear();
+    // Close all listening sockets
+	std::map<cfg::ListenDirective, ListenerRuntime>::iterator listener = listeners_.begin();
+    for (; listener != listeners_.end(); ++listener)
+    {
+        int fd = listener->second.getListenFd();
+        if (fd >= 0) close(fd);
+        listener->second.setListenFd(INVALID_FD);
+    }
 
-	g_accessLog << SHUTDOWN << RESET << SPACE
-				<< "HTTP Server destroyed." << std::endl;
+    // Clear runtime indexes
+    fdToListener_.clear();
+    listeners_.clear();
+
+    // Close epoll fd
+    if (epfd_ >= 0) close(epfd_);
+    epfd_ = INVALID_EPFD;
+
+    g_accessLog << SHUTDOWN << RESET << SPACE
+                << "HTTP Server destroyed." << std::endl;
 }
+
 
 // * =========================== Methods ===========================
 

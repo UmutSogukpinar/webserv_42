@@ -27,6 +27,14 @@ namespace cfg
     }
 
 
+    // '<' overload
+    bool ListenDirective::operator< (const ListenDirective& other) const
+    {
+        if (ip_ == other.ip_) return (port_ < other.port_);
+
+        return (ip_ < other.ip_);
+    }
+
     // * ======= Getters =======
 
     const std::string& ListenDirective::getIp() const

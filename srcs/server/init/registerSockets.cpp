@@ -1,9 +1,11 @@
+// ===== Built-in includes =====
 #include <sys/epoll.h>
 
 // ===== Custom includes =====
 #include "server/Server.hpp"
 #include "server/context/ASocketContext.hpp"
 #include "server/exceptions/ServerError.hpp"
+#include <cstring>
 
 // Function body declarations
 static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx);
@@ -25,19 +27,23 @@ static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx);
  * @throws http::ServerError
  *         Thrown if adding any listening socket to epoll fails.
  */
-void http::Server::register_listen_sockets()
+void http::Server::registerListenSockets()
 {
-    std::set<int>::iterator listenSocketFd = listenSockets_.begin();
+    std::map<int, ListenerRuntime*>::iterator node = fdToListener_.begin();
 
-    for (; listenSocketFd != listenSockets_.end(); ++listenSocketFd)
+    for (; node != fdToListener_.end(); ++node)
     {
-		ListenerContext* ctx = new ListenerContext(*listenSocketFd);
-        try 
-		{
+        int listenFd = node->first;
+        ListenerRuntime* runtime = node->second;
+
+        ListenerContext * ctx = new ListenerContext(listenFd, runtime);
+        try
+        {
             add_listen_fd_to_epoll(epfd_, ctx);
+            ownedCtx_.push_back(ctx);
         }
-		catch (const http::ServerError&) 
-		{
+        catch (const http::ServerError&)
+        {
             delete ctx;
             throw ;
         }

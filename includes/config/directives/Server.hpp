@@ -33,8 +33,9 @@ namespace cfg
 
 		const std::vector<ConfigValue<ListenDirective> >
 		& getListen() const;
+		std::vector<cfg::ListenDirective> getListenDirectives() const;
 
-		const std::vector<ConfigValue<std::string> > & getServerNames() const;
+		std::vector<std::string> cfg::Server::getServerNames() const;
 		const std::vector<cfg::Location> & getLocations() const;
 		const ConfigValue<std::size_t> & getClientMaxBodySize() const;
 

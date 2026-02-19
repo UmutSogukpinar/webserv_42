@@ -23,10 +23,28 @@ cfg::Server::getListen() const
     return (listen_);
 }
 
-const std::vector<ConfigValue<std::string> > &
-cfg::Server::getServerNames() const
+std::vector<cfg::ListenDirective>
+cfg::Server::getListenDirectives() const
 {
-    return (serverNames_);
+    std::vector<cfg::ListenDirective> result;
+    result.reserve(listen_.size());
+
+    for (size_t i = 0; i < listen_.size(); ++i)
+        result.push_back(listen_[i].getValue());
+
+    return (result);
+}
+
+
+std::vector<std::string> cfg::Server::getServerNames() const
+{
+    std::vector<std::string> names;
+    names.reserve(serverNames_.size());
+
+    std::vector<ConfigValue<std::string> >::const_iterator it = serverNames_.begin();
+    for (; it != serverNames_.end(); ++it) names.push_back(it->getValue());
+
+    return (names);
 }
 
 const std::vector<cfg::Location> &
