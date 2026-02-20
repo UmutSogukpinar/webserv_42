@@ -3,20 +3,72 @@
 
 # include "stdint.h"
 
+# ifndef HEADER_BUFFER_SIZE
+#  define HEADER_BUFFER_SIZE 8192 // 8 KB
+# endif
+
+# ifndef MAX_BODY_SIZE
+#  define MAX_BODY_SIZE 10485760 // 10 MB
+# endif
+
+# ifndef HEADER_END
+# define HEADER_END "\r\n\r\n"
+# endif
+
 namespace cfg  { class Server; }             // forward declare
 namespace http { struct ListenerRuntime; }   // forward declare
 
 class Connection
 {
-    int clientFd;
-    http::ListenerRuntime* listener;
-    cfg::Server* server;
+	private:
+		int clientFd_;
+		http::ListenerRuntime* listener_;
+		cfg::Server* server_;
+
+		enum State
+		{
+			READING_HEADERS,
+			READING_BODY,
+			PROCESSING,
+			WRITING,
+			CLOSED
+		};
+
+		State state_;
+
+		std::string inputBuffer_;
+		std::string outputBuffer_;
+
+		size_t contentLength_;
+		bool headersComplete_;
+		bool keepAlive_;
+		bool shouldClose_;
+
+		http::Request  request_;
+		http::Response response_;
 
 	public:
-	// =========== Ctor / Dtor ===========
-		Connection();
-		Connection(int clientFd, http::ListenerRuntime* listener, cfg::Server* server);
+		Connection(
+			int clientFd,
+			http::ListenerRuntime* listener,
+			cfg::Server* server
+		);
 		~Connection();
+
+		void feed(const char* data, size_t len);
+		void readingProcess();
+
+		// Getters
+		std::string& getInputBuffer();
+		bool hasOutput() const;
+		bool wantsClose() const;
+
+	private:
+		void parseHeaders();
+		void parseBody();
+
+		ssize_t flush();
+		void reset();
 };
 
 class ASocketContext
@@ -74,6 +126,9 @@ class ClientContext : public ASocketContext
 		void handleEvent(uint32_t events);
 		bool handleRead();
 		bool handleWrite();
+
+	private:
+		void onData(const char* data, size_t len);
 };
 
 #endif
