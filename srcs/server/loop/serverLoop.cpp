@@ -12,7 +12,7 @@ extern std::ofstream g_accessLog;
 // forward declaration
 static void deleteContext(ASocketContext* ctx);
 
-void http::Server::serveLoop()
+void core::Server::serveLoop()
 {
     struct epoll_event events[MAX_EVENTS];
 
@@ -23,7 +23,7 @@ void http::Server::serveLoop()
         if (nfds == -1)
         {
             if (errno == EINTR) continue;
-            throw http::ServerError("epoll_wait");
+            throw core::ServerError("epoll_wait");
         }
 
         for (int i = 0; i < nfds; ++i)
@@ -33,7 +33,7 @@ void http::Server::serveLoop()
             {
                 ctx->handleEvent(events[i].events);
             }
-            catch(const http::ServerError & e)
+            catch(const core::ServerError & e)
             {
                 if (e.appCode() == FATAL_HTTP_SERVER_ERROR) throw ;
 
@@ -45,6 +45,7 @@ void http::Server::serveLoop()
     }
 }
 
+// TODO: Check out the context are removed from vector after deleting
 /**
  * @brief Safely removes and destroys a socket context.
  *

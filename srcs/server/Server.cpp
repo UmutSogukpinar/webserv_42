@@ -17,10 +17,10 @@
 extern std::ofstream g_accessLog;
 
 // ctor
-http::Server::Server(const cfg::Config &config)
+core::Server::Server(const cfg::Config &config)
 : config_(config), epfd_(epoll_create1(EPOLL_CLOEXEC))
 {
-	if (epfd_ == INVALID_EPFD) throw http::ServerError("epoll_create1()");
+	if (epfd_ == INVALID_EPFD) throw core::ServerError("epoll_create1()");
 	ASocketContext::setEpollFd(epfd_);
 
 	buildListenerGroupsFromConfig();
@@ -32,7 +32,7 @@ http::Server::Server(const cfg::Config &config)
 }
 
 // destructor
-http::Server::~Server()
+core::Server::~Server()
 {
 	// Delete all owned socket contexts
 	std::vector<ASocketContext*>::iterator ctxIt = ownedCtx_.begin();
@@ -87,7 +87,7 @@ static void handle_sigint(int)
  *
  * @return void
  */
-void http::Server::run()
+void core::Server::run()
 {
 	g_accessLog	<< GREEN << RUNNING << RESET << SPACE
 				<< "Server is running..." << std::endl;

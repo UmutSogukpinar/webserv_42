@@ -5,6 +5,10 @@
 #include <map>
 #include <string>
 
+# ifndef CONTENT_LENGTH_HEADER
+#  define CONTENT_LENGTH_HEADER "Content-Length:"
+# endif
+
 namespace http
 {
 	class Request

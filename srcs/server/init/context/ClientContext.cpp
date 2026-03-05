@@ -10,7 +10,7 @@
 
 ClientContext::ClientContext(
     int fd,
-    http::ListenerRuntime * listener
+    core::ListenerRuntime * listener
 )
     : ASocketContext(fd, listener),
     conn_(fd, listener, listener ? listener->getDefaultServer() : NULL)
@@ -23,9 +23,9 @@ ClientContext::~ClientContext() {}
 
 void ClientContext::handleEvent(uint32_t events) 
 {
+	// peer closed or socket error, close and cleanup
     if (events & (EPOLLHUP | EPOLLERR | EPOLLRDHUP))
     {
-        // peer closed or socket error, close and cleanup
         markForDeletion();
         return ;
     }
@@ -62,12 +62,10 @@ bool ClientContext::handleRead()
 
 		if (bytes > 0)
 		{
-			// append to input buffer / feed parser
 			onData(buffer, static_cast<size_t>(bytes));
 			continue ;
 		}
 
-        // peer closed connection gracefully
 		if (bytes == 0) return (true);
 
         // ====== case: bytes < 0 ======
@@ -78,7 +76,7 @@ bool ClientContext::handleRead()
 		if (errno == EAGAIN || errno == EWOULDBLOCK) return (false);
 
 		// critical socket error
-		throw http::ServerError("recv", "", FATAL_HTTP_SERVER_ERROR, errno);
+		throw core::ServerError("recv", "", FATAL_HTTP_SERVER_ERROR, errno);
 	}
 }
 

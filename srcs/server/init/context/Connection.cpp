@@ -7,7 +7,7 @@
 
 // ============= Ctor & Dtor =============
 
-Connection::Connection(int clientFd, http::ListenerRuntime *listener, cfg::Server *server)
+Connection::Connection(int clientFd, core::ListenerRuntime *listener, cfg::Server *server)
     : clientFd_(clientFd),
       listener_(listener),
       server_(server),

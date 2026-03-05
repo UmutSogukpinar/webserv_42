@@ -17,7 +17,7 @@ std::ofstream g_accessLog;
  * their listen address and port. For each unique listen directive, a ListenerRuntime
  * is created that holds pointers to all servers that listen on that address/port.
  */
-void http::Server::buildListenerGroupsFromConfig()
+void core::Server::buildListenerGroupsFromConfig()
 {
     const std::vector<cfg::Server>& servers = config_.getServers();
 
@@ -61,9 +61,9 @@ void http::Server::buildListenerGroupsFromConfig()
  * - fdToListener_[listenFd] = &ListenerRuntime
  *
  * @throws std::runtime_error if no listener groups exist.
- * @throws http::ServerError  if any socket syscall fails.
+ * @throws core::ServerError  if any socket syscall fails.
  */
-void http::Server::setupListeningSockets()
+void core::Server::setupListeningSockets()
 {
     if (listeners_.empty())
         throw std::runtime_error("No listen groups built (listeners_ is empty)");
@@ -95,26 +95,23 @@ void http::Server::setupListeningSockets()
  *
  * @return int The listening socket file descriptor.
  *
- * @throws http::ServerError  
+ * @throws core::ServerError  
  * 			If any socket syscall fails (socket/setsockopt/bind/listen/fcntl).
  * 
  * @throws std::runtime_error 
  * 			If the IPv4 address string is invalid (inet_pton != 1).
- *
- * @note This function closes the created socket 
- * if an exception occurs after socket() succeeds.
  */
-int http::Server::createListeningSocket(const std::string &ip, uint16_t port)
+int core::Server::createListeningSocket(const std::string &ip, uint16_t port)
 {
 	int fd = socket(AF_INET, SOCK_STREAM, 0);
 
-	if (fd < 0) throw http::ServerError("socket");
+	if (fd < 0) throw core::ServerError("socket");
 
 	try
 	{
 		int opt = 1;
 		if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
-			throw http::ServerError("setsockopt(SO_REUSEADDR)");
+			throw core::ServerError("setsockopt(SO_REUSEADDR)");
 
 		sockaddr_in addr;
 		std::memset(&addr, 0, sizeof(addr));
@@ -129,10 +126,10 @@ int http::Server::createListeningSocket(const std::string &ip, uint16_t port)
         {
             std::ostringstream oss;
             oss << "bind(" << ip << ":" << port << ")";
-            throw http::ServerError(oss.str());
+            throw core::ServerError(oss.str());
         }
 
-		if (listen(fd, SOMAXCONN) < 0) throw http::ServerError("listen");
+		if (listen(fd, SOMAXCONN) < 0) throw core::ServerError("listen");
 
 		setNonBlocking(fd);
 
@@ -154,13 +151,13 @@ int http::Server::createListeningSocket(const std::string &ip, uint16_t port)
  *
  * @param fd A valid file descriptor.
  *
- * @throws http::ServerError If fcntl(F_GETFL) or fcntl(F_SETFL) fails.
+ * @throws core::ServerError If fcntl(F_GETFL) or fcntl(F_SETFL) fails.
  */
 void setNonBlocking(int fd)
 {
 	int flags = fcntl(fd, F_GETFL, 0);
-	if (flags < 0) throw http::ServerError("fcntl(F_GETFL)");
+	if (flags < 0) throw core::ServerError("fcntl(F_GETFL)");
 
 	if (fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0)
-		throw http::ServerError("fcntl(F_SETFL | O_NONBLOCK)");
+		throw core::ServerError("fcntl(F_SETFL | O_NONBLOCK)");
 }

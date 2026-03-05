@@ -36,6 +36,12 @@ bool http::Request::parseHeaderBlock(const std::string &headerBlock, int &errorS
 
         const std::string headerLine = headerBlock.substr(pos, end - pos);
         pos = end + lineEnder.size();
+
+        std::size_t colonPos = headerLine.find(':');
+        if (colonPos == std::string::npos) return (false);
+
+        std::string headerName = headerLine.substr(0, colonPos);
+        std::string headerValue = headerLine.substr(colonPos + 1);
     }
 }
 

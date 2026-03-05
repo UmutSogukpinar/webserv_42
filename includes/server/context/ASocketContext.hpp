@@ -22,7 +22,7 @@ class Connection
 {
 	private:
 		int clientFd_;
-		http::ListenerRuntime* listener_;
+		core::ListenerRuntime* listener_;
 		cfg::Server* server_;
 
 		enum State
@@ -50,7 +50,7 @@ class Connection
 	public:
 		Connection(
 			int clientFd,
-			http::ListenerRuntime* listener,
+			core::ListenerRuntime* listener,
 			cfg::Server* server
 		);
 		~Connection();
@@ -77,11 +77,11 @@ class ASocketContext
 		bool isClosed_;
 		int fd_;
 		static int epfd_; 
-		http::ListenerRuntime * listener_;
+		core::ListenerRuntime * listener_;
 
 	public:
 		// Destructor
-		ASocketContext(int fd, http::ListenerRuntime * listener);
+		ASocketContext(int fd, core::ListenerRuntime * listener);
 		void markForDeletion();
 		virtual ~ASocketContext();
 		virtual void handleEvent(uint32_t events) = 0;
@@ -94,7 +94,7 @@ class ASocketContext
 		static void setEpollFd(int epfd);
 		static int getEpollFd();
 
-		http::ListenerRuntime* getListener() const;
+		core::ListenerRuntime* getListener() const;
 
 		bool isMarkedForDeletion() const;
 };
@@ -102,7 +102,7 @@ class ASocketContext
 class ListenerContext : public ASocketContext
 {
 	public:
-		ListenerContext(int fd, http::ListenerRuntime * listener);
+		ListenerContext(int fd, core::ListenerRuntime * listener);
 		~ListenerContext();
 
 		void handleEvent(uint32_t events);
@@ -120,7 +120,7 @@ class ClientContext : public ASocketContext
 		Connection conn_;
 
 	public:
-		ClientContext(int fd, http::ListenerRuntime * listener);
+		ClientContext(int fd, core::ListenerRuntime * listener);
 		~ClientContext();
 		
 		void handleEvent(uint32_t events);

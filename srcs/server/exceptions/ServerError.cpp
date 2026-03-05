@@ -4,7 +4,7 @@
 #include <cstring>
 #include <cstdio>
 
-std::string http::ServerError::buildMessage(
+std::string core::ServerError::buildMessage(
 	const std::string& where,
 	const std::string& detail,
 	int sys_errno,
@@ -41,19 +41,19 @@ std::string http::ServerError::buildMessage(
 	return (msg);
 }
 
-http::ServerError::ServerError(const std::string& where)
+core::ServerError::ServerError(const std::string& where)
 	: std::runtime_error(buildMessage(where, "", errno, 0)),
 	  sys_errno_(errno),
 	  app_code_(0)
 {}
 
-http::ServerError::ServerError(const std::string& where, int sys_errno)
+core::ServerError::ServerError(const std::string& where, int sys_errno)
 	: std::runtime_error(buildMessage(where, "", sys_errno, 0)),
 	  sys_errno_(sys_errno),
 	  app_code_(0)
 {}
 
-http::ServerError::ServerError(
+core::ServerError::ServerError(
 	const std::string& where,
 	const std::string& detail,
 	int app_code
@@ -63,7 +63,7 @@ http::ServerError::ServerError(
 	  app_code_(app_code)
 {}
 
-http::ServerError::ServerError(
+core::ServerError::ServerError(
 	const std::string& where,
 	const std::string& detail,
 	int app_code,
@@ -74,14 +74,14 @@ http::ServerError::ServerError(
 	  app_code_(app_code)
 {}
 
-http::ServerError::~ServerError() throw() {}
+core::ServerError::~ServerError() throw() {}
 
-int http::ServerError::sysErrno() const
+int core::ServerError::sysErrno() const
 {
 	return (sys_errno_);
 }
 
-int http::ServerError::appCode() const
+int core::ServerError::appCode() const
 {
 	return (app_code_);
 }

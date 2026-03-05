@@ -15,7 +15,7 @@ int ASocketContext::epfd_ = -1;
 // Ctor
 ASocketContext::ASocketContext(
     int fd, 
-    http::ListenerRuntime * listener
+    core::ListenerRuntime * listener
 )
     : fd_(fd), listener_(listener), isClosed_(false) {}
 
@@ -44,7 +44,7 @@ int ASocketContext::getEpollFd()
     return (epfd_);
 }
 
-http::ListenerRuntime* ASocketContext::getListener() const
+core::ListenerRuntime* ASocketContext::getListener() const
 {
 	return (listener_);
 }
@@ -65,7 +65,7 @@ void ASocketContext::markForDeletion()
 
 ListenerContext::ListenerContext(
     int fd, 
-    http::ListenerRuntime * listener
+    core::ListenerRuntime * listener
 ) : ASocketContext(fd, listener) {}
 
 ListenerContext::~ListenerContext() {}
@@ -97,7 +97,7 @@ void ListenerContext::acceptDrain(int epfd)
             if (errno == EAGAIN || errno == EWOULDBLOCK) break;
 
             if (errno == EMFILE || errno == ENFILE || errno == ENOMEM || errno == ENOBUFS)
-                throw http::ServerError("accept", "", FATAL_HTTP_SERVER_ERROR, errno);
+                throw core::ServerError("accept", "", FATAL_HTTP_SERVER_ERROR, errno);
 
             perror("accept");
             break;
@@ -147,17 +147,15 @@ void ListenerContext::registerClientToEpoll(int epfd, int clientFd, ASocketConte
 
         if (errno == EEXIST)
         {
-            if (epoll_ctl(epfd, EPOLL_CTL_MOD, clientFd, &ev) == 0) return;
-            if (errno == EINTR) continue;
+            if (epoll_ctl(epfd, EPOLL_CTL_MOD, clientFd, &ev) == 0) return  ;
+            if (errno == EINTR) continue ;
         }
 
         if (errno == ENOMEM || errno == EBADF || errno == EINVAL)
-            throw http::ServerError("epoll_ctl(ADD/MOD)", "", FATAL_HTTP_SERVER_ERROR, errno);
+            throw core::ServerError("epoll_ctl(ADD/MOD)", "", FATAL_HTTP_SERVER_ERROR, errno);
 
         perror("epoll_ctl: client_fd");
         return ;
     }
 
 }
-
-// * ===================== ClientContext =====================

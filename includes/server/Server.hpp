@@ -1,5 +1,5 @@
-#ifndef SERVER_HPP
-# define SERVER_HPP
+#ifndef CORE_SERVER_HPP
+# define CORE_SERVER_HPP
 
 // Standard Library Includes
 # include <string>
@@ -28,7 +28,7 @@
 
 extern volatile sig_atomic_t g_running;
 
-namespace http {
+namespace core {
 
 	class ListenerRuntime
 	{

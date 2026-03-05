@@ -1,13 +1,14 @@
-#ifndef HTTP_SERVER_ERROR_HPP
-# define HTTP_SERVER_ERROR_HPP
+#ifndef CORE_SERVER_ERROR_HPP
+# define CORE_SERVER_ERROR_HPP
 
 # include <stdexcept>
 # include <string>
 
 // ================== App codes ==================
+
 # define FATAL_HTTP_SERVER_ERROR 1001
 
-namespace http
+namespace core
 {
 	class ServerError : public std::runtime_error
 	{

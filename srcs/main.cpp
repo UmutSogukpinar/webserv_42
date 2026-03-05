@@ -93,10 +93,10 @@ int main(int argc, char **argv)
  */
 // static void startHttpServer(cfg::Config * config)
 // {
-//     http::Server * server = NULL;
+//     core::Server * server = NULL;
 //     try
 //     {
-//         server = new http::Server(*config);
+//         server = new core::Server(*config);
 //         server->run();
 //     }
 //     catch (const std::exception &e)

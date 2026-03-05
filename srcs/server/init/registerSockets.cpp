@@ -24,10 +24,10 @@ static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx);
  * Once registered, the event loop will receive EPOLLIN events when
  * incoming connection requests are ready to be accepted.
  *
- * @throws http::ServerError
+ * @throws core::ServerError
  *         Thrown if adding any listening socket to epoll fails.
  */
-void http::Server::registerListenSockets()
+void core::Server::registerListenSockets()
 {
     std::map<int, ListenerRuntime*>::iterator node = fdToListener_.begin();
 
@@ -42,7 +42,7 @@ void http::Server::registerListenSockets()
             add_listen_fd_to_epoll(epfd_, ctx);
             ownedCtx_.push_back(ctx);
         }
-        catch (const http::ServerError&)
+        catch (const core::ServerError&)
         {
             delete ctx;
             throw ;
@@ -62,7 +62,7 @@ void http::Server::registerListenSockets()
  * @param ctx
  *        A pointer to an ASocketContext representing a listening socket.
  *
- * @throws http::ServerError
+ * @throws core::ServerError
  *         Thrown if epoll_ctl fails while adding the file descriptor.
  */
 static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx)
@@ -74,5 +74,5 @@ static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx)
     ev.data.ptr = static_cast<void*>(ctx);
 
     if (epoll_ctl(ep_fd, EPOLL_CTL_ADD, ctx->getFd(), &ev) < 0)
-		throw http::ServerError("epoll_ctl");
+		throw core::ServerError("epoll_ctl");
 }
