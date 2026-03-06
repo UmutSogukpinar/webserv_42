@@ -14,6 +14,7 @@ namespace http
 	class Request
 	{
 		private:
+
 			size_t contentLength_;
 			std::string target_;
 			std::string body_;

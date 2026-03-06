@@ -166,6 +166,7 @@ inline std::string boolToStr(bool value)
 
 std::string quote(const std::string& text);
 std::string trim(const std::string& str);
+std::string toLower(std::string str);
 int ft_stoi(const std::string& input);
 
 #endif

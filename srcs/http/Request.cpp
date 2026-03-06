@@ -42,13 +42,21 @@ bool http::Request::parseHeaderBlock(const std::string &headerBlock, int &errorS
 
         std::string headerName = headerLine.substr(0, colonPos);
         std::string headerValue = headerLine.substr(colonPos + 1);
+
+        std::string trimmedHeaderName = trim(headerName);
+        std::string value = trim(headerValue);
+        std::string key = toLower(trimmedHeaderName);
+
+        headers_[key] = value;
+
+        errorStatus = HTTP_OK;
     }
+    return (true);
 }
 
 // Forward declare static helper functions
 static bool isVersionValid(const std::string &version);
 static bool isMethodValid(const std::string &method);
-static bool isTargetValid(const std::string &target);
 
 bool http::Request::parseRequestLine(const std::string &line)
 {
@@ -68,13 +76,16 @@ bool http::Request::parseRequestLine(const std::string &line)
     version_ = line.substr(targetIndex + 1, versionIndex - (targetIndex + 1));
 
     // Validate request line directives
-    if (method_.empty() || target_.empty() || version_.empty()) return (false);
-    if (doesRequestLineDirectivesHaveSpaces()) return (false);
-    if (!isVersionValid(version_)) return (false);
+    if (!isMethodValid(method_) || !isVersionValid(version_)) return (false);
 
     return (true);
 }
 
+/**
+ * @brief Checks whether the request line directives contain spaces.
+ *
+ * @return true if any directive contains a space, false otherwise.
+ */
 bool http::Request::doesRequestLineDirectivesHaveSpaces() const
 {
     return (method_.find(' ') != std::string::npos || 
@@ -82,46 +93,42 @@ bool http::Request::doesRequestLineDirectivesHaveSpaces() const
             version_.find(' ') != std::string::npos);
 }
 
+/**
+ * @brief Validates the HTTP version string.
+ *
+ * @param version The HTTP version string to validate.
+ * 
+ * @return true if the version is supported, false otherwise.
+ */
 static bool isVersionValid(const std::string &version)
 {
-    const std::vector<std::string> validVersions =
-        std::vector<std::string>(1, "HTTP/1.0");
-
-    std::vector<std::string>::const_iterator it = validVersions.begin();
-    std::vector<std::string>::const_iterator end = validVersions.end();
-
-    for (; it != end; ++it)
-    {
-        if (version == *it) return (true);
-    }
-    return (false);
+    return (version == "HTTP/1.1" || version == "HTTP/1.0");
 }
 
+/**
+ * @brief Validates the HTTP request method.
+ *
+ * Checks whether the provided method is one of the supported
+ * HTTP methods.
+ *
+ * Supported methods:
+ * - GET
+ * - POST
+ * - DELETE
+ * - PUT
+ * - HEAD
+ *
+ * @param method The HTTP method to validate.
+ * 
+ * @return true if the method is supported, false otherwise.
+ */
 static bool isMethodValid(const std::string &method)
 {
-    static const std::vector<std::string> validMethods =
-    {
-        "GET",
-        "POST",
-        "HEAD",
-        "PUT",
-        "DELETE"
-    };
+    if (method == "GET" || method == "POST" || method == "DELETE" || 
+        method == "PUT" || method == "HEAD")
+        return (true);
 
-    std::vector<std::string>::const_iterator it = validMethods.begin();
-    std::vector<std::string>::const_iterator end = validMethods.end();
-
-    for (; it != end; ++it)
-    {
-        if (method == *it) return (true);
-    }
-    return (false);
-}
-
-static bool isTargetValid(const std::string &target)
-{
-    // TODO: Implement more comprehensive target validation
-    return (!target.empty());
+    return false;
 }
 
 void http::Request::reset()

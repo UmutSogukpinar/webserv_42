@@ -57,20 +57,6 @@ void Connection::parseHeaders()
 
     inputBuffer_.erase(0, pos + headerLen);
 
-    // detect content-length
-    size_t clPos = headerPart.find("Content-Length:");
-    if (clPos != std::string::npos)
-    {
-        std::stringstream ss(
-            headerPart.substr(clPos + 15));
-        ss >> contentLength_;
-    }
-
-    // detect keep-alive
-    if (headerPart.find("Connection: close") != std::string::npos)
-        keepAlive_ = false;
-
-
     if (contentLength_ > 0)
         state_ = READING_BODY;
     else
