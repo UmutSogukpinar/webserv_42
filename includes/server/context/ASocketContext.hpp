@@ -47,8 +47,8 @@ class Connection
 		bool keepAlive_;
 		bool shouldClose_;
 
-		http::Response * response_;
-		http::Request  * request_;
+		http::Response response_;
+		http::Request  request_;
 
 	public:
 		Connection(
@@ -67,7 +67,7 @@ class Connection
 		bool wantsClose() const;
 
 	private:
-		void parseHeaders();
+		void parseHeader();
 		void parseBody();
 
 		ssize_t flush();

@@ -61,10 +61,9 @@ bool http::Request::parseHeaderBlock(const std::string &headerBlock, int &errorS
 
         if (key == COOKIES_HEADER) parseCookies(value);
         else headers_[key] = value;
-
-        errorStatus = HTTP_OK;
     }
-
+    
+    errorStatus = HTTP_OK;
     return (processHeaders(errorStatus));
 }
 

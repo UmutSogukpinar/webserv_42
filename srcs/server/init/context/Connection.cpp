@@ -15,27 +15,25 @@ Connection::Connection(int clientFd, core::ListenerRuntime * listener, cfg::Serv
       contentLength_(0),
       headersComplete_(false),
       keepAlive_(true),
-      shouldClose_(false),
-      request_(new http::Request())
-{
-}
+      shouldClose_(false)
+{}
 
-Connection::~Connection() 
-{
-    delete request_;
-}
+Connection::~Connection() {}
+
+// ======================= Methods =======================
 
 void Connection::feed(const char *data, size_t len)
 {
-    // headers too large
-    if (!headersComplete_ && inputBuffer_.size() > HEADER_BUFFER_SIZE)
+    if (!headersComplete_)
     {
-        keepAlive_ = false;
-        state_ = WRITING;
-        // TODO: Implement response
-        // response_.setStatusCode(HTTP_HEADERS_TOO_LARGE);
-        // generateResponse();
-        return ;
+        // (413 Payload Too Large)
+        if (inputBuffer_.size() > HEADER_BUFFER_SIZE)
+        {
+            keepAlive_ = false;
+            shouldClose_ = true;
+            state_ = WRITING;
+            return ;
+        }
     }
 
     inputBuffer_.append(data, len);
@@ -43,16 +41,43 @@ void Connection::feed(const char *data, size_t len)
 
 void Connection::readingProcess()
 {
-    if (state_ == WRITING) return ;
+    bool isWorking = true;
 
-    if (state_ == READING_HEADERS) parseHeaders();
+    while (isWorking)
+    {
+        int startingState = state_;
 
-    if (state_ == READING_BODY) parseBody();
+        switch (state_)
+        {
+            case WRITING:
+                isWorking = false;
+                break;
+
+            case READING_HEADERS:
+                parseHeader();
+                break;
+
+            case READING_BODY:
+                parseBody();
+                break;
+
+            case PROCESSING:
+                isWorking = false;
+                break;
+
+            default:
+                isWorking = false;
+                break;
+        }
+
+        if (state_ == startingState || inputBuffer_.empty())
+            isWorking = false;
+    }
 }
 
-void Connection::parseHeaders()
+void Connection::parseHeader()
 {
-    int errorStatus = HTTP_BAD_REQUEST;
+    int status = HTTP_BAD_REQUEST;
     size_t pos = inputBuffer_.find(HEADER_END);
     if (pos == std::string::npos) return ;
 
@@ -60,14 +85,14 @@ void Connection::parseHeaders()
     std::string headerPart = inputBuffer_.substr(0, headerLen);
     inputBuffer_.erase(0, pos + headerLen);
 
-    if (!request_->parseHeaderBlock(headerPart, errorStatus))
+    if (!request_.parseHeaderBlock(headerPart, status))
     {
         state_ = WRITING;
         return ;
     }
 
     headersComplete_ = true;
-    int contentLength = request_->getContentLength();
+    int contentLength = request_.getContentLength();
 
     if (contentLength_ > 0) state_ = READING_BODY;
     else generateResponse();
@@ -114,6 +139,8 @@ void Connection::reset()
 {
     state_ = READING_HEADERS;
     headersComplete_ = false;
+    keepAlive_ = true;
+    shouldClose_ = false;
     contentLength_ = 0;
     inputBuffer_.clear();
 }
