@@ -3,54 +3,130 @@
 #include "Request.hpp"
 #include "utils.hpp"
 
-// ============= Ctor & Dtor =============
+// ========================== Ctor & Dtor ==========================
 
 http::Request::Request()
     : contentLength_(0)
-{
-}
+{}
 
 http::Request::~Request() {}
 
-// ============= Methods =============
+// ========================== Methods ==========================
+
+void http::Request::reset()
+{
+    method_.clear();
+    version_.clear();
+    headers_.clear();
+    body_.clear();
+    path_.clear();
+    contentLength_ = 0;
+}
 
 bool http::Request::parseHeaderBlock(const std::string &headerBlock, int &errorStatus)
 {
+    const std::string LINE_ENDER = "\r\n";
+    const char HEADER_SEPARATOR = ':';
+    const std::size_t NEXT_CHAR = 1;
+
     errorStatus = HTTP_BAD_REQUEST;
     reset();
 
-    const std::string lineEnder = "\r\n";
-    std::size_t lineEnd = headerBlock.find(lineEnder);
+    std::size_t lineEnd = headerBlock.find(LINE_ENDER);
     if (lineEnd == std::string::npos) return (false);
 
     const std::string requestLine = headerBlock.substr(0, lineEnd);
     if (!parseRequestLine(requestLine)) return (false);
 
-    std::size_t pos = lineEnd + lineEnder.size();
+    std::size_t pos = lineEnd + LINE_ENDER.size();
 
     while (pos < headerBlock.size())
     {
-        std::size_t end = headerBlock.find(lineEnder, pos);
+        std::size_t end = headerBlock.find(LINE_ENDER, pos);
 
         if (end == std::string::npos || end <= pos) break;
 
         const std::string headerLine = headerBlock.substr(pos, end - pos);
-        pos = end + lineEnder.size();
+        pos = end + LINE_ENDER.size();
 
-        std::size_t colonPos = headerLine.find(':');
+        std::size_t colonPos = headerLine.find(HEADER_SEPARATOR);
         if (colonPos == std::string::npos) return (false);
 
         std::string headerName = headerLine.substr(0, colonPos);
-        std::string headerValue = headerLine.substr(colonPos + 1);
+        std::string headerValue = headerLine.substr(colonPos + NEXT_CHAR);
 
         std::string trimmedHeaderName = trim(headerName);
         std::string value = trim(headerValue);
         std::string key = toLower(trimmedHeaderName);
 
-        headers_[key] = value;
+        if (key == COOKIES_HEADER) parseCookies(value);
+        else headers_[key] = value;
 
         errorStatus = HTTP_OK;
     }
+
+    return (processHeaders(errorStatus));
+}
+
+/**
+ * @brief Parses the Cookie header value.
+ *
+ * @param value The Cookie header value.
+ */
+void http::Request::parseCookies(const std::string & value)
+{
+    const char COOKIE_SEPARATOR = ';';
+    const char COOKIE_ASSIGN = '=';
+    const std::string::size_type NEXT_CHAR = 1;
+
+    std::string::size_type start = 0;
+    std::string::size_type end = 0;
+
+    while (start < value.length())
+    {
+        end = value.find(COOKIE_SEPARATOR, start);
+        if (end == std::string::npos) end = value.length();
+
+        std::string pair = value.substr(start, end - start);
+        std::string::size_type eqPos = pair.find(COOKIE_ASSIGN);
+
+        if (eqPos != std::string::npos)
+        {
+            std::string cookieName = trim(pair.substr(0, eqPos));
+            std::string cookieValue = trim(pair.substr(eqPos + NEXT_CHAR));
+
+            if (!cookieName.empty()) cookies_[cookieName] = cookieValue;
+        }
+
+        start = end + NEXT_CHAR;
+    }
+}
+
+/**
+ * @brief Processes and validates HTTP request headers.
+ *
+ * Performs the main header validation steps including:
+ * - Host header validation
+ * - Content-Length extraction
+ * - Body requirement checks for specific HTTP methods
+ * - Determining keep-alive status
+ *
+ * If any validation fails, the appropriate HTTP error status is set.
+ *
+ * @param errorStatus Reference to store the HTTP error code if validation fails.
+ * 
+ * @return true if headers are valid, false otherwise.
+ */
+bool http::Request::processHeaders(int &errorStatus)
+{
+    if (!validateHostHeader(errorStatus)) return (false);
+    
+    if (!extractContentLength(errorStatus)) return (false);
+    
+    if (!validateBodyRequirements(errorStatus)) return (false);
+    
+    determineKeepAliveStatus();
+
     return (true);
 }
 
@@ -58,22 +134,32 @@ bool http::Request::parseHeaderBlock(const std::string &headerBlock, int &errorS
 static bool isVersionValid(const std::string &version);
 static bool isMethodValid(const std::string &method);
 
+/**
+ * @brief Parses the HTTP request line.
+ *
+ * After extraction, the method and version are validated.
+ *
+ * @param line The raw HTTP request line.
+ * 
+ * @return true if parsing and validation succeed, false otherwise.
+ */
 bool http::Request::parseRequestLine(const std::string &line)
 {
     char spaceChar = ' ';
+    int NEXT_CHAR = 1;
 
     std::size_t methodIndex = line.find(spaceChar);
     if (methodIndex == std::string::npos) return (false);
 
-    std::size_t targetIndex = line.find(spaceChar, methodIndex + 1);
+    std::size_t targetIndex = line.find(spaceChar, methodIndex + NEXT_CHAR);
     if (targetIndex == std::string::npos) return (false);
 
-    std::size_t versionIndex = line.find(spaceChar, targetIndex + 1);
+    std::size_t versionIndex = line.find(spaceChar, targetIndex + NEXT_CHAR);
     if (versionIndex == std::string::npos) return (false);
 
     method_ = line.substr(0, methodIndex);
-    target_ = line.substr(methodIndex + 1, targetIndex - (methodIndex + 1));
-    version_ = line.substr(targetIndex + 1, versionIndex - (targetIndex + 1));
+    target_ = line.substr(methodIndex + NEXT_CHAR, targetIndex - (methodIndex + NEXT_CHAR));
+    version_ = line.substr(targetIndex + NEXT_CHAR, versionIndex - (targetIndex + NEXT_CHAR));
 
     // Validate request line directives
     if (!isMethodValid(method_) || !isVersionValid(version_)) return (false);
@@ -81,17 +167,7 @@ bool http::Request::parseRequestLine(const std::string &line)
     return (true);
 }
 
-/**
- * @brief Checks whether the request line directives contain spaces.
- *
- * @return true if any directive contains a space, false otherwise.
- */
-bool http::Request::doesRequestLineDirectivesHaveSpaces() const
-{
-    return (method_.find(' ') != std::string::npos || 
-            target_.find(' ') != std::string::npos || 
-            version_.find(' ') != std::string::npos);
-}
+// ================== Utils of parseRequestLine() ==================
 
 /**
  * @brief Validates the HTTP version string.
@@ -102,7 +178,7 @@ bool http::Request::doesRequestLineDirectivesHaveSpaces() const
  */
 static bool isVersionValid(const std::string &version)
 {
-    return (version == "HTTP/1.1" || version == "HTTP/1.0");
+    return (version == HTTP_VERSION_1_1 || version == HTTP_VERSION_1_0);
 }
 
 /**
@@ -128,15 +204,109 @@ static bool isMethodValid(const std::string &method)
         method == "PUT" || method == "HEAD")
         return (true);
 
-    return false;
+    return (false);
 }
 
-void http::Request::reset()
+// ===================== Getters && Setters =====================
+
+int http::Request::getContentLength() const
 {
-    method_.clear();
-    version_.clear();
-    headers_.clear();
-    body_.clear();
-    path_.clear();
-    contentLength_ = 0;
+    return (contentLength_);
+}
+
+// ================== Utils of processHeader() ==================
+
+/**
+ * @brief Validates the Host header for HTTP/1.1 requests.
+ *
+ * HTTP/1.1 requires the presence of the Host header. If it is missing,
+ * the request is considered invalid.
+ *
+ * @param errorStatus Reference where the HTTP error code will be stored.
+ * 
+ * @return true if the Host header is valid, false otherwise.
+ */
+bool http::Request::validateHostHeader(int &errorStatus)
+{
+    if (version_ == HTTP_VERSION_1_1 && headers_.find(HOST_HEADER) == headers_.end())
+    {
+        errorStatus = HTTP_BAD_REQUEST;
+        return (false);
+    }
+
+    return (true);
+}
+
+/**
+ * @brief Extracts and validates the Content-Length header.
+ *
+ * @param errorStatus Reference where the HTTP error code will be stored.
+ * 
+ * @return true if Content-Length is valid or absent, false otherwise.
+ */
+bool http::Request::extractContentLength(int &errorStatus)
+{
+    if (headers_.find(CONTENT_LENGTH_HEADER) != headers_.end())
+    {
+        try
+        {
+            long parsedLength = ft_stoi(headers_[CONTENT_LENGTH_HEADER]);
+
+            if (parsedLength < 0)
+            {
+                errorStatus = HTTP_BAD_REQUEST; 
+                return (false);
+            }
+            contentLength_ = static_cast<size_t>(parsedLength);
+        }
+        catch(const std::exception& e)
+        {
+            errorStatus = HTTP_BAD_REQUEST;
+            return (false);
+        }
+    }
+
+    return (true);
+}
+
+/**
+ * @brief Validates body requirements for specific HTTP methods.
+ *
+ * POST and PUT requests must include either a Content-Length header
+ * or a Transfer-Encoding header. If neither is present, the request
+ * is rejected.
+ *
+ * @param errorStatus Reference where the HTTP error code will be stored.
+ * 
+ * @return true if body requirements are satisfied, false otherwise.
+ */
+bool http::Request::validateBodyRequirements(int &errorStatus)
+{
+    if (method_ == "POST" || method_ == "PUT")
+    {
+        if (
+            headers_.find(CONTENT_LENGTH_HEADER) == headers_.end() && 
+            headers_.find(TRANSFER_ENCODING_HEADER) == headers_.end()
+        )
+        {
+            errorStatus = HTTP_LENGTH_REQUIRED;
+            return (false);
+        }
+    }
+
+    return (true);
+}
+
+/**
+ * @brief Determines whether the connection should use keep-alive.
+ */
+void http::Request::determineKeepAliveStatus()
+{
+    if (headers_.find(CONNECTION_HEADER) != headers_.end())
+    {
+        if (headers_[CONNECTION_HEADER] == CONNECTION_CLOSE) keepAlive_ = false;
+        else if (headers_[CONNECTION_HEADER] == CONNECTION_OPEN) keepAlive_ = true;
+        else  keepAlive_ = (version_ == HTTP_VERSION_1_1);
+    }
+    else keepAlive_ = (version_ == HTTP_VERSION_1_1);
 }

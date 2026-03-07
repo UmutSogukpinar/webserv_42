@@ -2,6 +2,9 @@
 # define ASOCKET_CONTEXT_HPP
 
 # include "stdint.h"
+# include "../../http/Response.hpp"
+# include "../../http/Request.hpp"
+
 
 # ifndef HEADER_BUFFER_SIZE
 #  define HEADER_BUFFER_SIZE 8192 // 8 KB
@@ -16,7 +19,7 @@
 # endif
 
 namespace cfg  { class Server; }             // forward declare
-namespace http { struct ListenerRuntime; }   // forward declare
+namespace core { class ListenerRuntime; }   // forward declare
 
 class Connection
 {
@@ -44,8 +47,8 @@ class Connection
 		bool keepAlive_;
 		bool shouldClose_;
 
-		http::Request  request_;
-		http::Response response_;
+		http::Response * response_;
+		http::Request  * request_;
 
 	public:
 		Connection(

@@ -7,7 +7,7 @@
 
 // ============= Ctor & Dtor =============
 
-Connection::Connection(int clientFd, core::ListenerRuntime *listener, cfg::Server *server)
+Connection::Connection(int clientFd, core::ListenerRuntime * listener, cfg::Server *server)
     : clientFd_(clientFd),
       listener_(listener),
       server_(server),
@@ -15,11 +15,15 @@ Connection::Connection(int clientFd, core::ListenerRuntime *listener, cfg::Serve
       contentLength_(0),
       headersComplete_(false),
       keepAlive_(true),
-      shouldClose_(false)
+      shouldClose_(false),
+      request_(new http::Request())
 {
 }
 
-Connection::~Connection() {}
+Connection::~Connection() 
+{
+    delete request_;
+}
 
 void Connection::feed(const char *data, size_t len)
 {
@@ -28,8 +32,9 @@ void Connection::feed(const char *data, size_t len)
     {
         keepAlive_ = false;
         state_ = WRITING;
-        response_.setStatusCode(HTTP_HEADERS_TOO_LARGE);
-        generateResponse();
+        // TODO: Implement response
+        // response_.setStatusCode(HTTP_HEADERS_TOO_LARGE);
+        // generateResponse();
         return ;
     }
 
@@ -47,20 +52,25 @@ void Connection::readingProcess()
 
 void Connection::parseHeaders()
 {
+    int errorStatus = HTTP_BAD_REQUEST;
     size_t pos = inputBuffer_.find(HEADER_END);
     if (pos == std::string::npos) return ;
 
-    headersComplete_ = true;
-
     const std::size_t headerLen = pos + sizeof(HEADER_END) - 1;
     std::string headerPart = inputBuffer_.substr(0, headerLen);
-
     inputBuffer_.erase(0, pos + headerLen);
 
-    if (contentLength_ > 0)
-        state_ = READING_BODY;
-    else
-        generateResponse();
+    if (!request_->parseHeaderBlock(headerPart, errorStatus))
+    {
+        state_ = WRITING;
+        return ;
+    }
+
+    headersComplete_ = true;
+    int contentLength = request_->getContentLength();
+
+    if (contentLength_ > 0) state_ = READING_BODY;
+    else generateResponse();
 }
 
 void Connection::parseBody()
@@ -77,10 +87,12 @@ ssize_t Connection::flush()
 {
     if (outputBuffer_.empty()) return (0);
 
-    ssize_t sent = send(clientFd_,
-                        outputBuffer_.c_str(),
-                        outputBuffer_.size(),
-                        0);
+    ssize_t sent = send(
+        clientFd_,
+        outputBuffer_.c_str(),
+        outputBuffer_.size(),
+        0
+    );
 
     if (sent > 0) outputBuffer_.erase(0, sent);
 
