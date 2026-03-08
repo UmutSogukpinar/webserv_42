@@ -5,41 +5,22 @@
 #include <map>
 #include <string>
 
-# ifndef CONTENT_LENGTH_HEADER
-#  define CONTENT_LENGTH_HEADER "content-length:"
-# endif
+namespace http
+{
+    static const char CONTENT_LENGTH_HEADER[] = "content-length";
+    static const char HOST_HEADER[] = "host";
+    static const char TRANSFER_ENCODING_HEADER[] = "transfer-encoding";
+    static const char CONNECTION_HEADER[] = "connection";
+    static const char COOKIES_HEADER[] = "cookie";
 
-# ifndef HOST_HEADER
-#  define HOST_HEADER "host"
-# endif
+    static const char HTTP_VERSION_1_0[] = "HTTP/1.0";
+    static const char HTTP_VERSION_1_1[] = "HTTP/1.1";
 
-# ifndef TRANSFER_ENCODING_HEADER
-#  define TRANSFER_ENCODING_HEADER "transfer-encoding:"
-#endif
+    static const char CONNECTION_CLOSE[] = "close";
+    static const char CONNECTION_OPEN[] = "keep-alive";
 
-# ifndef CONNECTION_HEADER
-#  define CONNECTION_HEADER "connection"
-# endif
-
-# ifndef COOKIES_HEADER
-#  define COOKIES_HEADER "cookie"
-# endif
-
-# ifndef HTTP_VERSION_1_0
-#  define HTTP_VERSION_1_0 "HTTP/1.0"
-#endif
-
-# ifndef HTTP_VERSION_1_1
-#  define HTTP_VERSION_1_1 "HTTP/1.1"
-#endif
-
-# ifndef CONNECTION_CLOSE
-#  define CONNECTION_CLOSE "close"
-# endif
-
-# ifndef CONNECTION_OPEN
-#  define CONNECTION_OPEN "keep-alive"
-# endif
+    static const char TRANSFER_ENCODING_CHUNKED[] = "chunked";
+}
 
 namespace http
 {
@@ -48,6 +29,7 @@ namespace http
 		private:
 
 			bool keepAlive_;
+			bool isChunked_;
 
 			size_t contentLength_;
 			std::string target_;
@@ -66,21 +48,30 @@ namespace http
 
 			bool parseHeaderBlock(
 				const std::string& headerBlock, 
-				int & status
+				http_status & status
 			);
 
-			// Getters & Setters
+			// ======Getters & Setters ======
+
+			bool getIsChunked() const;
 			int getContentLength() const;
+			size_t getBodySize() const;
+			const std::string & getBody() const;
+
+			void setBody(const std::string & body);
+
+			void appendBody(const std::string & chunk);
 
 		private:
 			void reset();
 
 			// ====== utils of processHeaders() ======
 
-			bool validateHostHeader(int &status);
-			bool extractContentLength(int &status);
-			bool validateBodyRequirements(int &status);
 			void determineKeepAliveStatus();
+			bool extractContentLength(http_status &status);
+			bool isHostHeaderValid(http_status &status);
+			bool isBodyRequirementsValid(http_status &status);
+			bool extractTransferEncoding(http_status &status);
 
 			// ====== utils of parseHeaderBlock() ======
 
@@ -90,16 +81,16 @@ namespace http
 			); 
 
 			bool parseHeaderLine(const std::string& headerLine);
-			bool processHeaders(int &status);
+			bool processHeaders(http_status &status);
 			bool parseRequestLine(
 				const std::string &line, 
-				int &status
+				http_status &status
 			);
 			void parseCookies(const std::string& value);
 
 			// ====== utils of parseRequestLine() ======
 			
-			bool isRequestLineValid(int &status) const;
+			bool isRequestLineValid(http_status&status) const;
 
 	};
 }

@@ -4,11 +4,14 @@
 
 #include "server/context/ASocketContext.hpp"
 #include "utils.hpp"
+#include <cstring>
+#include "server/Server.hpp"
 
 // ============= Ctor & Dtor =============
 
 Connection::Connection(int clientFd, core::ListenerRuntime * listener, cfg::Server *server)
     : clientFd_(clientFd),
+      status_(HTTP_BAD_REQUEST),
       listener_(listener),
       server_(server),
       state_(READING_HEADERS),
@@ -22,16 +25,22 @@ Connection::~Connection() {}
 
 // ======================= Methods =======================
 
+/**
+ * @brief Feeds incoming data into the connection's input buffer.
+ *
+ * @param data Pointer to the incoming data received from the client socket.
+ * @param len  Number of bytes contained in the incoming data buffer.
+ */
 void Connection::feed(const char *data, size_t len)
 {
     if (!headersComplete_)
     {
-        // (413 Payload Too Large)
-        if (inputBuffer_.size() > HEADER_BUFFER_SIZE)
+        if (inputBuffer_.size() > http::HEADER_BUFFER_SIZE)
         {
             keepAlive_ = false;
             shouldClose_ = true;
             state_ = WRITING;
+            status_ = HTTP_HEADERS_TOO_LARGE;
             return ;
         }
     }
@@ -39,6 +48,17 @@ void Connection::feed(const char *data, size_t len)
     inputBuffer_.append(data, len);
 }
 
+/**
+ * @brief Processes incoming request data based on the current connection state.
+ *
+ * This function drives the request parsing state machine. While work can still
+ * be performed, it repeatedly executes the appropriate parsing routine
+ * depending on the current state:
+ *
+ * - READING_HEADERS → parses HTTP headers.
+ * 
+ * - READING_BODY    → parses the request body.
+ */
 void Connection::readingProcess()
 {
     bool isWorking = true;
@@ -49,20 +69,12 @@ void Connection::readingProcess()
 
         switch (state_)
         {
-            case WRITING:
-                isWorking = false;
-                break;
-
             case READING_HEADERS:
                 parseHeader();
                 break;
 
             case READING_BODY:
                 parseBody();
-                break;
-
-            case PROCESSING:
-                isWorking = false;
                 break;
 
             default:
@@ -75,39 +87,148 @@ void Connection::readingProcess()
     }
 }
 
+/**
+ * @brief Parses the HTTP header section from the input buffer.
+ *
+ * When a complete header block is available:
+ * 
+ * - The header portion is extracted from the buffer.
+ * 
+ * - The extracted header is passed to Request::parseHeaderBlock().
+ * 
+ * - If parsing fails, the connection transitions to WRITING in order
+ *   to send an error response.
+ *
+ * If parsing succeeds:
+ * 
+ * - The headers are marked as complete.
+ * 
+ * - The Content-Length value is retrieved.
+ * 
+ * - The connection state transitions to:
+ *     READING_BODY  → if a request body is expected.
+ *     PROCESSING    → if no body is present.
+ */
 void Connection::parseHeader()
 {
-    int status = HTTP_BAD_REQUEST;
-    size_t pos = inputBuffer_.find(HEADER_END);
+    size_t pos = inputBuffer_.find(http::HEADER_END);
     if (pos == std::string::npos) return ;
 
-    const std::size_t headerLen = pos + sizeof(HEADER_END) - 1;
+    const std::size_t headerLen = pos + std::strlen(http::HEADER_END);
     std::string headerPart = inputBuffer_.substr(0, headerLen);
     inputBuffer_.erase(0, pos + headerLen);
 
-    if (!request_.parseHeaderBlock(headerPart, status))
+    if (!request_.parseHeaderBlock(headerPart, status_))
     {
         state_ = WRITING;
         return ;
     }
 
     headersComplete_ = true;
-    int contentLength = request_.getContentLength();
+    contentLength_ = request_.getContentLength();
 
     if (contentLength_ > 0) state_ = READING_BODY;
-    else generateResponse();
+    else state_ = PROCESSING;
 }
 
+/**
+ * @brief Parses the HTTP request body from the input buffer.
+ *
+ * - If the request uses chunked transfer encoding, parsing is delegated
+ *   to parseChunkedBody().
+ * 
+ * - Otherwise the function waits until the buffer contains at least
+ *   `contentLength_` bytes before extracting the body.
+ */
 void Connection::parseBody()
 {
+    bool isChunked = request_.getIsChunked();
+
+    if (isChunked)
+    {
+        parseChunkedBody();
+        return ;
+    }
+
+    if (contentLength_ > getMaxBodyClient())
+    {
+        status_ = HTTP_PAYLOAD_TOO_LARGE;
+        state_ = WRITING;
+        return ;
+    }
+
     if (inputBuffer_.size() < contentLength_) return ;
 
     std::string body = inputBuffer_.substr(0, contentLength_);
     inputBuffer_.erase(0, contentLength_);
-
-    generateResponse();
+    request_.setBody(body);
+    state_ = PROCESSING;
 }
 
+/**
+ * @brief Parses a chunked HTTP request body.
+ *
+ * Each chunk consists of:
+ *
+ *     <hex chunk size>\r\n
+ *     <chunk data>\r\n
+ *
+ * The function repeatedly:
+ * 
+ * - Reads the chunk size in hexadecimal.
+ * 
+ * - Waits until the complete chunk data is available in the buffer.
+ * 
+ * - Appends the chunk data to the request body.
+ * 
+ * - Removes the processed data from the input buffer.
+ */
+// TODO: bool maybe?
+void Connection::parseChunkedBody()
+{
+    const std::string CRLF = "\r\n";
+    const size_t CRLF_LEN = CRLF.length();
+
+    while (true)
+    {
+        size_t pos = inputBuffer_.find(CRLF);
+        if (pos == std::string::npos) return;
+
+        std::string hexSize = inputBuffer_.substr(0, pos);
+        long chunkSize = std::strtol(hexSize.c_str(), NULL, 16);
+
+        if (request_.getBodySize() + chunkSize > getMaxBodyClient())
+        {
+            status_ = HTTP_PAYLOAD_TOO_LARGE;
+            state_ = WRITING;
+            return ;
+        }
+
+        const size_t requiredSize = pos + CRLF_LEN + chunkSize + CRLF_LEN;
+        if (inputBuffer_.size() < requiredSize) return ;
+
+        if (chunkSize == 0)
+        {
+            inputBuffer_.erase(0, pos + CRLF_LEN + CRLF_LEN);
+            state_ = PROCESSING;
+            return ;
+        }
+
+        std::string chunkData = inputBuffer_.substr(pos + CRLF_LEN, chunkSize);
+        request_.appendBody(chunkData);
+
+        inputBuffer_.erase(0, pos + CRLF_LEN + chunkSize + CRLF_LEN);
+    }
+}
+
+/**
+ * @brief Flushes the pending response data to the client socket.
+ *
+ * @return ssize_t
+ *         Number of bytes sent on success,
+ *         0 if there is nothing to send,
+ *         or -1 if the send() system call fails.
+ */
 ssize_t Connection::flush()
 {
     if (outputBuffer_.empty()) return (0);
@@ -135,8 +256,12 @@ ssize_t Connection::flush()
     return (sent);
 }
 
+/**
+ * @brief Resets the connection state to prepare for the next HTTP request.
+ */
 void Connection::reset()
 {
+    status_  = HTTP_BAD_REQUEST;
     state_ = READING_HEADERS;
     headersComplete_ = false;
     keepAlive_ = true;
@@ -162,3 +287,10 @@ std::string& Connection::getInputBuffer()
     return (inputBuffer_);
 }
 
+// TODO: Check that should I use exception on NULL listener_ case?
+size_t Connection::getMaxBodyClient() const
+{
+    if (!listener_) return (0);
+
+    return (listener_->getMaxBodySize());
+}

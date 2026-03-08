@@ -6,28 +6,20 @@
 # include "../../http/Request.hpp"
 
 
-# ifndef HEADER_BUFFER_SIZE
-#  define HEADER_BUFFER_SIZE 8192 // 8 KB
-# endif
+namespace http
+{
+    static const std::size_t HEADER_BUFFER_SIZE = 8192;      // 8 KB
+    static const std::size_t MAX_BODY_SIZE = 10485760;       // 10 MB
 
-# ifndef MAX_BODY_SIZE
-#  define MAX_BODY_SIZE 10485760 // 10 MB
-# endif
+    static const char HEADER_END[] = "\r\n\r\n";
+}
 
-# ifndef HEADER_END
-# define HEADER_END "\r\n\r\n"
-# endif
-
-namespace cfg  { class Server; }             // forward declare
+namespace cfg  { class Server; }            // forward declare
 namespace core { class ListenerRuntime; }   // forward declare
 
 class Connection
 {
 	private:
-		int clientFd_;
-		core::ListenerRuntime* listener_;
-		cfg::Server* server_;
-
 		enum State
 		{
 			READING_HEADERS,
@@ -36,6 +28,12 @@ class Connection
 			WRITING,
 			CLOSED
 		};
+
+	private:
+		int clientFd_;
+		http_status status_;
+		core::ListenerRuntime* listener_;
+		cfg::Server* server_;
 
 		State state_;
 
@@ -61,14 +59,19 @@ class Connection
 		void feed(const char* data, size_t len);
 		void readingProcess();
 
-		// Getters
+		// ========= Getters =========
+
 		std::string& getInputBuffer();
 		bool hasOutput() const;
 		bool wantsClose() const;
+		size_t getMaxBodyClient() const;
 
 	private:
+
 		void parseHeader();
 		void parseBody();
+
+		void parseChunkedBody();
 
 		ssize_t flush();
 		void reset();

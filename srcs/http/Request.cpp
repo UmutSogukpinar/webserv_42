@@ -6,7 +6,9 @@
 // ========================== Ctor & Dtor ==========================
 
 http::Request::Request()
-    : contentLength_(0)
+    :   keepAlive_(true),
+        isChunked_(false), 
+        contentLength_(0)
 {}
 
 http::Request::~Request() {}
@@ -41,10 +43,9 @@ void http::Request::reset()
  * @return false if the request line is malformed, headers are invalid,
  * or header processing fails.
  */
-bool http::Request::parseHeaderBlock(const std::string &headerBlock, int &status)
+bool http::Request:: parseHeaderBlock(const std::string &headerBlock, http_status &status)
 {
     const std::string LINE_ENDER = "\r\n";
-
     status = HTTP_BAD_REQUEST;
     reset();
 
@@ -71,7 +72,7 @@ bool http::Request::parseHeaderBlock(const std::string &headerBlock, int &status
  * 
  * @return true if parsing and validation succeed, false otherwise.
  */
-bool http::Request::parseRequestLine(const std::string &line, int &status)
+bool http::Request::parseRequestLine(const std::string &line, http_status &status)
 {
     char SPACE_CHAR = ' ';
     int NEXT_CHAR = 1;
@@ -178,14 +179,15 @@ bool http::Request::parseHeaderLine(const std::string& headerLine)
  * 
  * @return true if headers are valid, false otherwise.
  */
-bool http::Request::processHeaders(int &status)
+bool http::Request::processHeaders(http_status &status)
 {
-    if (!validateHostHeader(status)) return (false);
+    if (!isHostHeaderValid(status)) return (false);
     
     if (!extractContentLength(status)) return (false);
+    if (!extractTransferEncoding(status)) return (false);
     
-    if (!validateBodyRequirements(status)) return (false);
-    
+    if (!isBodyRequirementsValid(status)) return (false);
+
     determineKeepAliveStatus();
     status = HTTP_OK;
     return (true);
@@ -236,7 +238,7 @@ void http::Request::parseCookies(const std::string & value)
  */
 static bool isVersionValid(const std::string &version)
 {
-    return (version == HTTP_VERSION_1_1 || version == HTTP_VERSION_1_0);
+    return (version == http::HTTP_VERSION_1_1 || version == http::HTTP_VERSION_1_0);
 }
 
 /**
@@ -265,7 +267,7 @@ static bool isMethodValid(const std::string &method)
     return (false);
 }
 
-bool http::Request::isRequestLineValid(int &status) const
+bool http::Request::isRequestLineValid(http_status &status) const
 {
     if (!isMethodValid(method_)) return (false);
 
@@ -290,7 +292,7 @@ bool http::Request::isRequestLineValid(int &status) const
  * 
  * @return true if the Host header is valid, false otherwise.
  */
-bool http::Request::validateHostHeader(int &status)
+bool http::Request::isHostHeaderValid(http_status &status)
 {
     if (
         version_ == HTTP_VERSION_1_1 && 
@@ -311,7 +313,7 @@ bool http::Request::validateHostHeader(int &status)
  * 
  * @return true if Content-Length is valid or absent, false otherwise.
  */
-bool http::Request::extractContentLength(int &status)
+bool http::Request::extractContentLength(http_status &status)
 {
     if (headers_.find(CONTENT_LENGTH_HEADER) != headers_.end())
     {
@@ -347,7 +349,7 @@ bool http::Request::extractContentLength(int &status)
  * 
  * @return true if body requirements are satisfied, false otherwise.
  */
-bool http::Request::validateBodyRequirements(int &status)
+bool http::Request::isBodyRequirementsValid(http_status &status)
 {
     if (method_ == "POST" || method_ == "PUT")
     {
@@ -357,6 +359,38 @@ bool http::Request::validateBodyRequirements(int &status)
         )
         {
             status = HTTP_LENGTH_REQUIRED;
+            return (false);
+        }
+    }
+
+    return (true);
+}
+
+/**
+ * @brief Extracts and validates the Transfer-Encoding header.
+ * 
+ * @param status Reference used to store the HTTP error status when the
+ *               header validation fails.
+ *
+ * @return true  If the header is valid or not present.
+ * @return false If the header combination is invalid or unsupported.
+ */
+bool http::Request::extractTransferEncoding(http_status &status)
+{
+    if (headers_.find(TRANSFER_ENCODING_HEADER) != headers_.end())
+    {
+        if (headers_.find(CONTENT_LENGTH_HEADER) != headers_.end())
+        {
+            status = HTTP_BAD_REQUEST;
+            return (false);
+        }
+
+        const std::string transferEncoding = headers_[TRANSFER_ENCODING_HEADER];
+
+        if (transferEncoding == TRANSFER_ENCODING_CHUNKED) isChunked_ = true;
+        else
+        {
+            status = HTTP_NOT_IMPLEMENTED;
             return (false);
         }
     }
@@ -383,4 +417,29 @@ void http::Request::determineKeepAliveStatus()
 int http::Request::getContentLength() const
 {
     return (contentLength_);
+}
+
+bool http::Request::getIsChunked() const
+{
+    return (isChunked_);
+}
+
+const std::string & http::Request::getBody() const
+{
+    return (body_);
+}
+
+size_t http::Request::getBodySize() const
+{
+    return (body_.size());
+}
+
+void http::Request::setBody(const std::string & body)
+{
+    body_ = body;
+}
+
+void http::Request::appendBody(const std::string& chunk)
+{
+    body_.append(chunk);
 }

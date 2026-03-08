@@ -55,7 +55,7 @@ void ClientContext::handleEvent(uint32_t events)
 
 bool ClientContext::handleRead()
 {
-	while (1)
+	while (true)
 	{
 		char buffer[BUFFER_SIZE];
 		const ssize_t bytes = recv(fd_, buffer, sizeof(buffer), 0);

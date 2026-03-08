@@ -32,6 +32,13 @@ const std::vector<cfg::Server*>& core::ListenerRuntime::getServers() const
     return (servers_);
 }
 
+size_t core::ListenerRuntime::getMaxBodySize() const
+{
+    if (!defaultServer_) return (0);
+
+    return (defaultServer_->getClientMaxBodySize().getValue());
+}
+
 // ======= Setters =====
 
 void core::ListenerRuntime::setDefaultServer(cfg::Server* server)

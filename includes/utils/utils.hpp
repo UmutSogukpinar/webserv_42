@@ -6,6 +6,12 @@
 #include <sstream>
 #include <string>  
 
+
+// ============= Typedefs =============
+
+typedef uint8_t http_status;
+
+
 // ============== Color codes for terminal output ==============
 
 # ifndef RED

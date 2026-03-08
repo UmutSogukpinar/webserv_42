@@ -47,12 +47,15 @@ namespace core {
 			~ListenerRuntime();
 
 			// ======= Getters =====
+
 			int getListenFd() const;
 			cfg::Server* getDefaultServer() const;
 			const std::map<std::string, cfg::Server*>& getNameMap() const;
 			const std::vector<cfg::Server*>& getServers() const;
+			size_t getMaxBodySize() const;
 
 			// ======= Setters =====
+
 			void setDefaultServer(cfg::Server* server);
 			void addServer(cfg::Server* server);
 			void addServerName(const std::string& name, cfg::Server* server);
