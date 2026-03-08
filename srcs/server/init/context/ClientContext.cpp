@@ -71,11 +71,8 @@ bool ClientContext::handleRead()
         // ====== case: bytes < 0 ======
 
 		if (errno == EINTR) continue;
-
-		// drained all available data for now
 		if (errno == EAGAIN || errno == EWOULDBLOCK) return (false);
 
-		// critical socket error
 		throw core::ServerError("recv", "", FATAL_HTTP_SERVER_ERROR, errno);
 	}
 }

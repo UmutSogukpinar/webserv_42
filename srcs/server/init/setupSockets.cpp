@@ -21,8 +21,7 @@ void core::Server::buildListenerGroupsFromConfig()
 {
     const std::vector<cfg::Server>& servers = config_.getServers();
 
-    if (servers.empty())
-        throw std::runtime_error("No servers configured");
+    if (servers.empty()) throw std::runtime_error("No servers configured");
 
 	std::vector<cfg::Server>::const_iterator server = servers.begin();
 	for (; server != servers.end(); ++server)
@@ -65,8 +64,7 @@ void core::Server::buildListenerGroupsFromConfig()
  */
 void core::Server::setupListeningSockets()
 {
-    if (listeners_.empty())
-        throw std::runtime_error("No listen groups built (listeners_ is empty)");
+    if (listeners_.empty()) throw std::runtime_error("No listen groups built");
 
 	std::map<cfg::ListenDirective, ListenerRuntime>::iterator listenersNode = listeners_.begin();
     for ( ; listenersNode != listeners_.end(); ++listenersNode)

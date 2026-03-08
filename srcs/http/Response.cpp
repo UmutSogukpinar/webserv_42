@@ -141,5 +141,5 @@ void http::Response::initStatusCode()
 
 	statusMap_[HTTP_INTERNAL_SERVER_ERROR] = "Internal Server Error";
 	statusMap_[HTTP_NOT_IMPLEMENTED] = "Not Implemented";
-	statusMap_[HTTP_HTTP_VERSION_NOT_SUPPORTED] = "HTTP Version Not Supported";
+	statusMap_[HTTP_VERSION_NOT_SUPPORTED] = "HTTP Version Not Supported";
 }

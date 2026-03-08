@@ -64,25 +64,44 @@ namespace http
 			Request();
 			~Request();
 
-			bool parseHeaderBlock(const std::string& headerBlock, int & errorStatus);
+			bool parseHeaderBlock(
+				const std::string& headerBlock, 
+				int & status
+			);
 
 			// Getters & Setters
 			int getContentLength() const;
 
 		private:
 			void reset();
-			bool parseRequestLine(const std::string &line);
-			bool processHeaders(int &errorStatus);
+
+			// ====== utils of processHeaders() ======
+
+			bool validateHostHeader(int &status);
+			bool extractContentLength(int &status);
+			bool validateBodyRequirements(int &status);
+			void determineKeepAliveStatus();
+
+			// ====== utils of parseHeaderBlock() ======
+
+			bool extractAndParseHeaders(
+				const std::string& headerBlock,
+				std::size_t startPos
+			); 
+
+			bool parseHeaderLine(const std::string& headerLine);
+			bool processHeaders(int &status);
+			bool parseRequestLine(
+				const std::string &line, 
+				int &status
+			);
 			void parseCookies(const std::string& value);
 
-			// ====== utils of processHeaders ======
-			bool validateHostHeader(int &errorStatus);
-			bool extractContentLength(int &errorStatus);
-			bool validateBodyRequirements(int &errorStatus);
-			void determineKeepAliveStatus();
+			// ====== utils of parseRequestLine() ======
+			
+			bool isRequestLineValid(int &status) const;
 
 	};
 }
-
 
 #endif
