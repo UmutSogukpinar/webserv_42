@@ -6,21 +6,24 @@
 
 // ================== App codes ==================
 
-# define FATAL_HTTP_SERVER_ERROR 1001
-
 namespace core
 {
+	enum AppErrorCode
+    {
+        FATAL_HTTP_SERVER_ERROR = 1001
+    };
+
 	class ServerError : public std::runtime_error
 	{
 	private:
 		int sys_errno_; // 0 if none
-		int app_code_;  // 0 if none
+		int exitCode_;  // 0 if none
 
 		static std::string buildMessage(
 			const std::string& where,
 			const std::string& detail,
 			int sys_errno,
-			int app_code
+			int exit_code
 		);
 
 	public:
@@ -31,15 +34,15 @@ namespace core
 		ServerError(const std::string& where, int sys_errno);
 
 		// App error (no errno)
-		ServerError(const std::string& where, const std::string& detail, int app_code);
+		ServerError(const std::string& where, const std::string& detail, int exit_code);
 
 		// App error + explicit errno (rare, but sometimes useful)
-		ServerError(const std::string& where, const std::string& detail, int app_code, int sys_errno);
+		ServerError(const std::string& where, const std::string& detail, int exit_code, int sys_errno);
 
 		~ServerError() throw();
 
 		int sysErrno() const;
-		int appCode() const;
+		int exitCode() const;
 	};
 }
 

@@ -72,20 +72,16 @@ namespace cfg
 	 */
     void ListenDirective::validate() const
     {
-        // IP empty check
-        if (ip_.empty())
-            throw std::runtime_error("listen: IP address is empty");
+        if (ip_.empty()) throw std::runtime_error("listen: IP address is empty");
+        if (port_ == 0) throw std::runtime_error("listen: port cannot be 0");
 
-        // Port check
-        if (port_ == 0)
-            throw std::runtime_error("listen: port cannot be 0");
-
-        // IPv4 basic validation
+        // ========= IPv4 validation =========
         std::stringstream ss(ip_);
         std::string segment;
         int count = 0;
+        const static char DOT = '.';
 
-        while (std::getline(ss, segment, '.'))
+        while (std::getline(ss, segment, DOT))
         {
             if (segment.empty())
                 throw std::runtime_error("listen: invalid IP format");
@@ -99,8 +95,7 @@ namespace cfg
             ++count;
         }
 
-        if (count != 4)
-            throw std::runtime_error("listen: invalid IP format");
+        if (count != 4) throw std::runtime_error("listen: invalid IP format");
     }
 
 }

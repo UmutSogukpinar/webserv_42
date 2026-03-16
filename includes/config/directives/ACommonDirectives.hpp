@@ -10,7 +10,7 @@
 
 namespace cfg
 {
-	class ADirectiveBlocks
+	class ACommonDirectives
 	{
 	protected:
 
@@ -27,8 +27,8 @@ namespace cfg
 		bool isAutoIndexSet_;
 
 	public:
-		ADirectiveBlocks();
-		virtual ~ADirectiveBlocks();
+		ACommonDirectives();
+		virtual ~ACommonDirectives();
 
 		// ========== Getters ==========
 

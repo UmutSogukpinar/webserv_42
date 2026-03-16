@@ -7,7 +7,7 @@
 #include "server/exceptions/ServerError.hpp"
 #include <cstring>
 
-// Function body declarations
+// forwrad function declaration
 static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx);
 
 /**
@@ -16,10 +16,6 @@ static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx);
  * Creates a ListenerContext for each listening socket file descriptor
  * owned by the server and registers it to the epoll instance with
  * EPOLLIN interest.
- *
- * Each listening socket is expected to:
- * - Be already created, bound, and listening.
- * - Be configured as non-blocking.
  *
  * Once registered, the event loop will receive EPOLLIN events when
  * incoming connection requests are ready to be accepted.
@@ -30,13 +26,12 @@ static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx);
 void core::Server::registerListenSockets()
 {
     std::map<int, ListenerRuntime*>::iterator node = fdToListener_.begin();
-
     for (; node != fdToListener_.end(); ++node)
     {
         int listenFd = node->first;
-        ListenerRuntime* runtime = node->second;
+        ListenerRuntime* listenerRunTimeObj = node->second;
 
-        ListenerContext * ctx = new ListenerContext(listenFd, runtime);
+        ListenerContext * ctx = new ListenerContext(listenFd, listenerRunTimeObj);
         try
         {
             add_listen_fd_to_epoll(epfd_, ctx);

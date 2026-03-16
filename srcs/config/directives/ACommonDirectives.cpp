@@ -1,86 +1,86 @@
-#include "../../../includes/config/directives/ADirectiveBlock.hpp"
+#include "../../../includes/config/directives/ACommonDirectives.hpp"
 
 // ===== Constructor & Destructor =====
 
-cfg::ADirectiveBlocks::ADirectiveBlocks()
+cfg::ACommonDirectives::ACommonDirectives()
     : 
 	autoIndex_(ConfigValue<bool>(false, SourceLocation())),
 	isRootSet_(false),
 	isAutoIndexSet_(false)
 	{}
 
-cfg::ADirectiveBlocks::~ADirectiveBlocks() {}
+cfg::ACommonDirectives::~ACommonDirectives() {}
 
 // * ==================== Getters ====================
 
 const std::vector<ConfigValue<std::string> >&
-cfg::ADirectiveBlocks::getIndexes() const
+cfg::ACommonDirectives::getIndexes() const
 {
     return (indexes_);
 }
 
 const std::map<uint16_t, ConfigValue<std::string> >&
-cfg::ADirectiveBlocks::getErrorPages() const
+cfg::ACommonDirectives::getErrorPages() const
 {
     return (errorPages_);
 }
 
 const ConfigValue<std::string>&
-cfg::ADirectiveBlocks::getRoot() const
+cfg::ACommonDirectives::getRoot() const
 {
     return (root_);
 }
 
 const ConfigValue<bool>&
-cfg::ADirectiveBlocks::getAutoIndex() const
+cfg::ACommonDirectives::getAutoIndex() const
 {
     return (autoIndex_);
 }
 
-bool cfg::ADirectiveBlocks::getIsRootSet() const
+bool cfg::ACommonDirectives::getIsRootSet() const
 {
 	return (isRootSet_);
 }
 
-bool cfg::ADirectiveBlocks::getIsAutoIndexSet() const
+bool cfg::ACommonDirectives::getIsAutoIndexSet() const
 {
 	return (isAutoIndexSet_);
 }
 
 // * ==================== Setters ====================
 
-void cfg::ADirectiveBlocks::setRoot(
+void cfg::ACommonDirectives::setRoot(
     const ConfigValue<std::string>& root)
 {
     root_ = root;
 }
 
-void cfg::ADirectiveBlocks::setAutoIndex(
+void cfg::ACommonDirectives::setAutoIndex(
     const ConfigValue<bool>& autoIndex)
 {
     autoIndex_ = autoIndex;
 }
 
-void cfg::ADirectiveBlocks::setRootSet(bool isRootSet)
+void cfg::ACommonDirectives::setRootSet(bool isRootSet)
 {
 	isRootSet_ = isRootSet;
 }
 
-void cfg::ADirectiveBlocks::setAutoIndexSet(bool isAutoIndexSet)
+void cfg::ACommonDirectives::setAutoIndexSet(bool isAutoIndexSet)
 {
 	isAutoIndexSet_ = isAutoIndexSet;
 }
 
 // * ==================== Adders ====================
 
-void cfg::ADirectiveBlocks::addErrorPage(
+void cfg::ACommonDirectives::addErrorPage(
     uint16_t code,
     const ConfigValue<std::string>& path)
 {
     errorPages_[code] = path;
 }
 
-void cfg::ADirectiveBlocks::addIndexes(
+void cfg::ACommonDirectives::addIndexes(
     const std::vector<ConfigValue<std::string> > & files)
 {
 	// clear indexes_ vector

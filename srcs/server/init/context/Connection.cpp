@@ -47,6 +47,15 @@ void Connection::feed(const char *data, size_t len)
 
     inputBuffer_.append(data, len);
 }
+// TODO: 
+// void Connection::writingProcess()
+// {
+//     if (!hasPendingWriteData())
+//     {
+//         if (shouldCloseAfterWrite_) state_ = CONNECTION_CLOSED;
+//         else reset();
+//     }
+// }
 
 /**
  * @brief Processes incoming request data based on the current connection state.
@@ -183,7 +192,6 @@ void Connection::parseBody()
  * 
  * - Removes the processed data from the input buffer.
  */
-// TODO: bool maybe?
 void Connection::parseChunkedBody()
 {
     const std::string CRLF = "\r\n";
@@ -247,10 +255,9 @@ ssize_t Connection::flush()
         if (!keepAlive_)
         {
             shouldClose_ = true;
-            state_ = CLOSED;
+            state_ = CONNECTION_CLOSED;
         }
-        else
-            reset();
+        else reset();
     }
 
     return (sent);
@@ -293,4 +300,9 @@ size_t Connection::getMaxBodyClient() const
     if (!listener_) return (0);
 
     return (listener_->getMaxBodySize());
+}
+
+ConnectionState Connection::getState() const
+{
+	return (state_);
 }

@@ -5,14 +5,14 @@
 # include <string>
 # include <vector>
 
-# include "ADirectiveBlock.hpp"
+# include "ACommonDirectives.hpp"
 # include "config/directives/Location.hpp"
 # include "config/directives/ListenDirective.hpp"
 
 
 namespace cfg
 {
-	class Server : public ADirectiveBlocks
+	class Server : public ACommonDirectives
 	{
 	private:
 

@@ -35,8 +35,7 @@ void core::Server::serveLoop()
             }
             catch(const core::ServerError & e)
             {
-                if (e.appCode() == FATAL_HTTP_SERVER_ERROR) throw ;
-
+                if (e.exitCode() == FATAL_HTTP_SERVER_ERROR) throw ;
                 ctx->markForDeletion();
             }
 

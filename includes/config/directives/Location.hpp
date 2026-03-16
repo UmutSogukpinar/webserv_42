@@ -5,13 +5,13 @@
 # include <vector>
 # include <stdint.h>
 
-# include "ADirectiveBlock.hpp"
+# include "ACommonDirectives.hpp"
 
 namespace cfg
 {
     class Server;
 
-    class Location : public ADirectiveBlocks
+    class Location : public ACommonDirectives
     {
     private:
 
@@ -93,8 +93,6 @@ namespace cfg
         // =============== Utils ===============
 
         static bool isValidHttpMethod(const std::string& method);
-
-
 
     private:
 

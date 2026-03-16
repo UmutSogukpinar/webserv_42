@@ -17,25 +17,24 @@ namespace http
 namespace cfg  { class Server; }            // forward declare
 namespace core { class ListenerRuntime; }   // forward declare
 
-class Connection
-{
-	private:
-		enum State
+enum ConnectionState
 		{
 			READING_HEADERS,
 			READING_BODY,
 			PROCESSING,
 			WRITING,
-			CLOSED
+			CONNECTION_CLOSED
 		};
 
+class Connection
+{
 	private:
 		int clientFd_;
 		http_status status_;
-		core::ListenerRuntime* listener_;
+		core::ListenerRuntime * listener_;
 		cfg::Server* server_;
 
-		State state_;
+		ConnectionState state_;
 
 		std::string inputBuffer_;
 		std::string outputBuffer_;
@@ -58,6 +57,8 @@ class Connection
 
 		void feed(const char* data, size_t len);
 		void readingProcess();
+		void writingProcess();
+
 
 		// ========= Getters =========
 
@@ -65,6 +66,7 @@ class Connection
 		bool hasOutput() const;
 		bool wantsClose() const;
 		size_t getMaxBodyClient() const;
+		ConnectionState getState() const;
 
 	private:
 
@@ -134,7 +136,15 @@ class ClientContext : public ASocketContext
 		bool handleWrite();
 
 	private:
-		void onData(const char* data, size_t len);
+
+		bool handleReadEvent(uint32_t events);
+		bool handleWriteEvent(uint32_t events);
+		bool shouldCloseFromEvents(uint32_t events) const;
+		bool processReadyRequest();
+
+
+
+
 };
 
 #endif

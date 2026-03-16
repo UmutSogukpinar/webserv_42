@@ -34,7 +34,7 @@ namespace core {
 	{
 		private:
 			int listenFd_;
-			cfg::Server* defaultServer_;
+			cfg::Server * defaultServer_;
 			std::map<std::string, cfg::Server*> nameMap_;
 			std::vector<cfg::Server*> servers_;
 
@@ -72,6 +72,7 @@ namespace core {
 			std::vector<ASocketContext*> ownedCtx_;
 
 			std::map<int, ListenerRuntime*> fdToListener_;
+			// ! perhaps to be removed 
 			std::map<cfg::ListenDirective, ListenerRuntime> listeners_;
 
 		public:
