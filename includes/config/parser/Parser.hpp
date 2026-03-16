@@ -13,26 +13,35 @@
 
 class Tokenizer; // ? is necessary
 
-// ===== Directive keywords =====
+namespace directive
+{
+    // ===== Server directives =====
 
-# define KYWD_SERVER		"server"
-# define KYWD_LISTEN		"listen"
-# define KYWD_SERVER_NAME	"server_name"
-# define KYWD_ROOT			"root"
-# define KYWD_INDEX			"index"
-# define KYWD_CMBS			"client_max_body_size"
-# define KYWD_ERROR_PAGE	"error_page"
-# define KYWD_LOCATION		"location"
+    static const char SERVER[]               = "server";
+    static const char LISTEN[]               = "listen";
+    static const char SERVER_NAME[]          = "server_name";
+    static const char ROOT[]                 = "root";
+    static const char INDEX[]                = "index";
+    static const char CLIENT_MAX_BODY_SIZE[] = "client_max_body_size";
+    static const char ERROR_PAGE[]           = "error_page";
+    static const char LOCATION[]             = "location";
 
-// ===== Directive keywords for Location =====
+    // ===== Location directives =====
 
-# define KYWD_CGI_PASS          "cgi_pass"
-# define KYWD_CGI_SCRIPT        "cgi_script"
-# define KYWD_UPLOAD_PATH       "upload_path"
-# define KYWD_ACCEPTED_METHODS  "allowed_methods"
-# define KYWD_AUTO_INDEX        "autoindex"
-# define KYWD_UPLOAD_ENABLE     "upload_enable"
-# define KYWD_RETURN            "return"
+    static const char CGI_PASS[]        = "cgi_pass";
+    static const char CGI_SCRIPT[]      = "cgi_script";
+    static const char UPLOAD_PATH[]     = "upload_path";
+    static const char ALLOWED_METHODS[] = "allowed_methods";
+    static const char AUTOINDEX[]       = "autoindex";
+    static const char UPLOAD_ENABLE[]   = "upload_enable";
+    static const char RETURN[]          = "return";
+}
+
+namespace symbol
+{
+    static const char LBRACE[] = "{";
+    static const char RBRACE[] = "}";
+}
 
 namespace cfg
 {
@@ -108,23 +117,23 @@ namespace cfg
                 const Token& token
             );
             void parseIndexes(
-                ADirectiveBlocks& directive,
+                ACommonDirectives& directive,
                 const std::vector<std::string>& values,
                 const Token& token
             
             );
             void parseRoot(
-                ADirectiveBlocks& directive,
+                ACommonDirectives& directive,
                 const std::vector<std::string>& values,
                 const Token& token
             );
             void parseErrorPage(
-                ADirectiveBlocks& directive,
+                ACommonDirectives& directive,
                 const std::vector<std::string>& values,
                 const Token& token
             );
 			void parseAutoIndex(
-                ADirectiveBlocks& directive,
+                ACommonDirectives& directive,
                 const std::vector<std::string>& values,
 				const Token& token
             );
@@ -176,8 +185,9 @@ namespace cfg
             // ===== Helpers =====
 
             const Token& current() const;
-            const Token& peek(size_t offset) const;
             bool is(TokenType type) const;
+            bool isValue(const std::string& val) const;
+            bool cfg::Parser::isLine(size_t line) const;
             void consume(TokenType type, const std::string& what);
             void consumeSemicolon(const std::string& directive);
             void skipTrivials();

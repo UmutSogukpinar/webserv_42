@@ -108,7 +108,7 @@ void cfg::Parser::parseReturnSingleArg(
 	{
 		const int code = parseStatusCode(value, token, this);
 		loc.setReturnCode(ConfigValue<int>(code, token, file_));
-		return;
+		return  ;
 	}
 
 	// return <uri_or_text>;

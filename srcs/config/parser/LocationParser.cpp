@@ -70,8 +70,8 @@ void cfg::Parser::parseLocationDirective(cfg::Location& loc)
 {
     const Token& token = current();
     const std::string key = token.getValue();
-    const int directiveLine = token.getLine(); // store line where directive starts
-    ++pos_; // consume directive name
+    const int directiveLine = token.getLine();
+    ++pos_;
 
     std::vector<std::string> values;
 
@@ -133,25 +133,25 @@ void cfg::Parser::dispatchLocationDirective(
                 const Token & token
 )
 {
-    if (key == KYWD_ROOT)
+    if (key == directive::ROOT)
         parseRoot(location, values, token);
-    else if (key == KYWD_INDEX)
+    else if (key == directive::INDEX)
         parseIndexes(location, values, token);
-    else if (key == KYWD_ERROR_PAGE)
+    else if (key == directive::ERROR_PAGE)
         parseErrorPage(location, values, token);
-    else if (key == KYWD_ACCEPTED_METHODS)
+    else if (key == directive::ALLOWED_METHODS)
         parseAcceptedMethods(location, values, token);
-    else if (key == KYWD_AUTO_INDEX)
+    else if (key == directive::AUTOINDEX)
         parseAutoIndex(location, values, token);
-    else if (key == KYWD_UPLOAD_PATH)
+    else if (key == directive::UPLOAD_PATH)
         parseUploadPath(location, values, token);
-    else if (key == KYWD_UPLOAD_ENABLE)
+    else if (key == directive::UPLOAD_ENABLE)
         parseUploadEnable(location, values, token);
-    else if (key == KYWD_CGI_PASS)
+    else if (key == directive::CGI_PASS)
         parseCgi(location, values, key, token);
-    else if (key == KYWD_CGI_SCRIPT)
+    else if (key == directive::CGI_SCRIPT)
         parseCgi(location, values, key, token);
-    else if (key == KYWD_RETURN)
+    else if (key == directive::RETURN)
         parseRedirect(location, values, token);
     else
         errorAt(

@@ -20,16 +20,14 @@
  * @throws std::runtime_error on syntax errors or invalid arguments.
  **/
 void cfg::Parser::parseIndexes(
-    cfg::ADirectiveBlocks& directive,
+    cfg::ACommonDirectives& directive,
     const std::vector<std::string>& values,
     const Token& token)
 {
     if (values.empty())
         errorAt(token, "missing argument in 'index' directive");
 
-    directive.addIndexes(
-        makeConfigValues(values, token)
-    );
+    directive.addIndexes(makeConfigValues(values, token));
 }
 
 /**
@@ -39,7 +37,7 @@ void cfg::Parser::parseIndexes(
  * - Expects exactly one path argument.
  * - Sets the root directory for the current directive block.
  *
- * @param directive (cfg::ADirectiveBlocks&): The directive block to configure.
+ * @param directive (cfg::ACommonDirectives&): The directive block to configure.
  * @param values (const std::vector<std::string>&): The directive arguments.
  * @param token (const Token&): The token where the directive starts
  *        (used for error reporting).
@@ -47,7 +45,7 @@ void cfg::Parser::parseIndexes(
  * @throws std::runtime_error if the directive has missing or extra arguments.
  */
 void cfg::Parser::parseRoot(
-    cfg::ADirectiveBlocks& directive,
+    cfg::ACommonDirectives& directive,
     const std::vector<std::string>& values,
     const Token& token
 )
@@ -71,7 +69,7 @@ void cfg::Parser::parseRoot(
  * - Validates each status code.
  * - Maps each status code to the specified URI/path.
  *
- * @param directive (cfg::ADirectiveBlocks&): The directive block to configure.
+ * @param directive (cfg::ACommonDirectives&): The directive block to configure.
  * @param values (const std::vector<std::string>&): The directive arguments.
  * @param token (const Token&): The token where the directive starts
  *        (used for error reporting).
@@ -79,15 +77,13 @@ void cfg::Parser::parseRoot(
  * @throws std::runtime_error if the directive has invalid or missing arguments.
  */
 void cfg::Parser::parseErrorPage(
-    cfg::ADirectiveBlocks& directive,
+    cfg::ACommonDirectives& directive,
     const std::vector<std::string>& values,
     const Token& token)
 {
     if (values.size() < 2)
-	{
         errorAt(token, "missing URI in 'error_page' directive");
-	}
-
+	
 	std::vector<std::string>::const_iterator errorCode = values.begin();
     std::vector<std::string>::const_iterator it_last = values.end() - 1;
     ConfigValue<std::string> pathValue(*it_last, token, file_);
@@ -96,10 +92,12 @@ void cfg::Parser::parseErrorPage(
     {
         int code;
 
-        try {
+        try 
+        {
             code = ft_stoi(*errorCode);
         }
-        catch (const std::exception&){
+        catch (const std::exception&)
+        {
             errorAt(token, "invalid status code in 'error_page' directive");
         }
 
@@ -117,7 +115,7 @@ void cfg::Parser::parseErrorPage(
  * - Expects exactly one argument: "on" or "off".
  * - Sets the autoindex flag for the current directive block.
  *
- * @param directive (cfg::ADirectiveBlocks&): The directive block to configure.
+ * @param directive (cfg::ACommonDirectives&): The directive block to configure.
  * @param values (const std::vector<std::string>&): The directive arguments.
  * @param token (const Token&): The token where the directive starts
  *        						(used for error reporting).
@@ -125,24 +123,26 @@ void cfg::Parser::parseErrorPage(
  * @throws std::runtime_error if the directive has invalid arguments.
  */
 void cfg::Parser::parseAutoIndex(
-    cfg::ADirectiveBlocks& directive,
+    cfg::ACommonDirectives& directive,
     const std::vector<std::string>& values,
     const Token& token)
 {
 	directive.setAutoIndexSet(true);
+    const std::string ON = "on";
+    const std::string OFF = "off";
 
     if (values.size() != 1)
         errorAt(token, "invalid number of arguments in 'auto_index' directive");
 
     const std::string& val = values[0];
 
-    if (val != "on" && val != "off")
+    if (val != ON && val != OFF)
         errorAt(
             token,
             "invalid value for 'auto_index' directive (expected 'on' or 'off')"
         );
 
     directive.setAutoIndex(
-        ConfigValue<bool>(val == "on", token, file_)
+        ConfigValue<bool>(val == ON, token, file_)
     );
 }

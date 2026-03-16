@@ -35,17 +35,6 @@ const Token& cfg::Parser::current() const
     return ((*toks_)[pos_]);
 }
 
-/**
- * @brief Peek ahead at a token by an offset.
- * 
- * @param offset (size_t): The number of tokens to look ahead.
- * @return (const Token&): The token at the given offset.
- **/
-const Token& cfg::Parser::peek(size_t offset) const
-{
-    const size_t i = pos_ + offset;
-    return ((*toks_)[i]);
-}
 
 /**
  * @brief Consume a token of the expected type.
@@ -58,7 +47,7 @@ const Token& cfg::Parser::peek(size_t offset) const
 void cfg::Parser::consume(TokenType type, const std::string& what)
 {
     if (current().getType() != type)
-        errorAt(current(), std::string("expecting ") + what);
+        errorAt(current(), std::string("expecting \"") + what + "\"");
     ++pos_;
 }
 
@@ -83,15 +72,11 @@ void cfg::Parser::consumeSemicolon(const std::string& directive)
  **/
 void cfg::Parser::skipTrivials()
 {
-    while (current().getType() == TOKEN_COMMENT)
-        ++pos_;
+    while (is(TOKEN_COMMENT)) ++pos_;
 }
 
 /**
  * @brief Check whether the current token matches the given type.
- *
- * Performs a non-consuming check against the current token.
- * The parser position is NOT advanced.
  *
  * @param type Token type to check.
  *
@@ -102,3 +87,26 @@ bool cfg::Parser::is(TokenType type) const
     return (current().getType() == type);
 }
 
+/**
+ * @brief Check whether the current token value matches the given string.
+ *
+ * @param val String value to compare with the current token.
+ *
+ * @return true If the current token value matches; false otherwise.
+ */
+bool cfg::Parser::isValue(const std::string& val) const
+{
+    return (current().getValue() == val);
+}
+
+/**
+ * @brief Check whether the current token is on the given line.
+ *
+ * @param line Line number to compare with the current token.
+ *
+ * @return true If the current token is on the given line; false otherwise.
+ */
+bool cfg::Parser::isLine(size_t line) const
+{
+    return (current().getLine() == line);
+}

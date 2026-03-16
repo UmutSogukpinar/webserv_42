@@ -6,102 +6,73 @@
 
 // * ========== Constructors & Destructor ==========
 
-cfg::Parser::Parser(cfg::Config& config, const Tokenizer& tokenizer)
+cfg::Parser::Parser(cfg::Config &config, const Tokenizer &tokenizer)
     : config_(config), tokenizer_(tokenizer), toks_(0), pos_(0)
-    {
-        parse();
-    }
+{
+    parse();
+}
 
 cfg::Parser::~Parser() {}
-
-
-// * =============== Getters ===============
-
-const cfg::Config& cfg::Parser::getConfig() const
-{
-    return (config_);
-}
-
-const std::string& cfg::Parser::getFile() const
-{
-    return (file_);
-}
 
 // * =============== Core parsing logic ===============
 
 /**
-    * @brief Main parsing loop.
-    *
-    * @details
-    * - Iterates through tokens from the tokenizer.
-    * - Identifies and processes server blocks.
-    * - Handles comments and unexpected tokens.
-    *
-    * @throws std::runtime_error on syntax errors.
-**/
+ * @brief Main parsing loop.
+ *
+ * @details
+ * - Iterates through tokens from the tokenizer.
+ * - Identifies and processes server blocks.
+ * - Handles comments and unexpected tokens.
+ *
+ * @throws std::runtime_error on syntax errors.
+ **/
 void cfg::Parser::parse()
 {
     toks_ = &tokenizer_.getTokens();
     pos_ = 0;
 
-    while (current().getType() != TOKEN_EOF)
+    while (!is(TOKEN_EOF))
     {
-        if (current().getType() == TOKEN_COMMENT)
-        {
-            ++pos_;
-            continue;
-        }
+        skipTrivials();
 
-        if (current().getType() == TOKEN_STRING &&
-            current().getValue() == KYWD_SERVER)
+        if (is(TOKEN_STRING) && isValue(directive::SERVER))
         {
             parseServerBlock();
             continue;
         }
 
         errorAt(current(),
-            std::string("unexpected token ") + quote(current().getValue()));
+                std::string("unexpected token ") + quote(current().getValue()));
     }
 }
 
 /**
  * @brief Parse a 'server' block.
- * 
- * @details
- * - Expects the 'server' keyword followed by '{'.
- * - Parses directives within the server block.
- * - Expects the closing '}'.
- * - Adds the parsed server to the configuration.
- * 
+ *
  * @throws std::runtime_error on syntax errors.
  **/
 void cfg::Parser::parseServerBlock()
 {
     SourceLocation srcLoc(current(), file_);
-    consume(TOKEN_STRING, "\"server\"");
-    consume(TOKEN_LBRACE, "\"{\"");
+    consume(TOKEN_STRING, directive::SERVER);
+    consume(TOKEN_LBRACE, symbol::LBRACE);
 
     cfg::Server srv(srcLoc);
 
-    while (current().getType() != TOKEN_RBRACE)
+    while (!is(TOKEN_RBRACE))
     {
-        if (current().getType() == TOKEN_EOF)
+        if (is(TOKEN_EOF))
             errorAt(current(), "unexpected end of file, expecting \"}\"");
 
-        if (current().getType() == TOKEN_COMMENT)
-        {
-            ++pos_;
-            continue;
-        }
+        skipTrivials();
 
-        if (current().getType() != TOKEN_STRING)
-            errorAt(current(), 
-                "expected directive name inside 'server' block");
+        if (!is(TOKEN_STRING))
+            errorAt(current(), "expected directive name inside 'server' block");
 
         parseServerDirective(srv);
     }
 
-    consume(TOKEN_RBRACE, "\"}\"");
+    consume(TOKEN_RBRACE, symbol::RBRACE);
     config_.addServer(srv);
 }
 
@@ -113,55 +84,45 @@ void cfg::Parser::parseServerBlock()
  * Reads the directive name, collects its arguments, and dispatches to the
  * corresponding parser.
  *
- * Errors:
- * - Throws on unexpected EOF while collecting directive tokens.
- * - Throws if '{' appears in a non-`location` directive (likely missing ';').
- * - Throws if '}' appears before a terminating ';' (missing ';' before '}').
- * - Throws on multiline directive values.
- * - Throws on unknown directives (handled in the dispatch step).
- *
  * @param srv Server instance being configured by the parsed directive.
  *
  * @throws std::runtime_error On syntax errors or unknown directives.
  */
-void cfg::Parser::parseServerDirective(cfg::Server& srv)
+void cfg::Parser::parseServerDirective(cfg::Server &srv)
 {
-    const Token& token = current();
+    const Token &token = current();
     const std::string key = token.getValue();
-    const int directiveLine = token.getLine(); // store line where directive starts
-    ++pos_; // consume directive name
+    const size_t directiveLine = token.getLine(); // store line where directive starts
+    ++pos_;                                    // consume directive name
 
     std::vector<std::string> values;
 
     while (!is(TOKEN_SEMICOLON))
     {
         if (is(TOKEN_EOF))
-            errorAt(current(), 
-                "unexpected end of file while parsing directive");
+            errorAt(current(),
+                    "unexpected end of file while parsing directive");
 
         if (is(TOKEN_LBRACE))
-		{
-			if (key == KYWD_LOCATION)
-				break ;
-            errorAt(current(), 
+        {
+            if (key == directive::LOCATION) break;
+            errorAt(current(),
                     "unexpected '{' inside directive (missing ';'?)");
-		}
+        }
 
-        if (is(TOKEN_RBRACE))
-            errorAt(current(), "missing ';' before '}'");
+        if (is(TOKEN_RBRACE)) errorAt(current(), "missing ';' before '}'");
 
         // Newline / line mismatch check
-        if (current().getLine() != directiveLine)
+        if (!isLine(directiveLine))
             errorAt(current(), "directive values cannot span multiple lines");
- 
+
         values.push_back(current().getValue());
         ++pos_;
     }
 
-	if (key != KYWD_LOCATION)
-    	consume(TOKEN_SEMICOLON, "';' to terminate directive");
+    if (key != directive::LOCATION)
+        consume(TOKEN_SEMICOLON, "';' to terminate directive");
 
-    // dispatch by directive name
     dispatchServerDirective(key, srv, values, token);
 }
 
@@ -180,32 +141,43 @@ void cfg::Parser::parseServerDirective(cfg::Server& srv)
  *         reports a syntax/semantic error.
  */
 void cfg::Parser::dispatchServerDirective(
-    const std::string & key,
-    cfg::Server & server,
-    const std::vector<std::string> & values,
-    const Token & token
-)
+    const std::string &key,
+    cfg::Server &server,
+    const std::vector<std::string> &values,
+    const Token &token)
 {
-    if (key == KYWD_LISTEN)
+    if (key == directive::LISTEN)
         parseListen(server, values, token);
-    else if (key == KYWD_SERVER_NAME)
+    else if (key == directive::SERVER_NAME)
         parseServerName(server, values, token);
-    else if (key == KYWD_ROOT)
+    else if (key == directive::ROOT)
         parseRoot(server, values, token);
-    else if (key == KYWD_INDEX)
+    else if (key == directive::INDEX)
         parseIndexes(server, values, token);
-    else if (key == KYWD_ERROR_PAGE)
+    else if (key == directive::ERROR_PAGE)
         parseErrorPage(server, values, token);
-	else if (key == KYWD_AUTO_INDEX)
+    else if (key == directive::AUTOINDEX)
         parseAutoIndex(server, values, token);
-    else if (key == KYWD_LOCATION)
+    else if (key == directive::LOCATION)
         parseLocationBlock(server, values, token);
-	else if (key == KYWD_CMBS)
-		parseCMBS(server, values, token);
+    else if (key == directive::CLIENT_MAX_BODY_SIZE)
+        parseCMBS(server, values, token);
     else
     {
         errorAt(current(),
-            std::string("unknown directive '") + key +
-            "' in 'server' block");
+                std::string("unknown directive '") + key +
+                    "' in 'server' block");
     }
+}
+
+// * =============== Getters ===============
+
+const cfg::Config &cfg::Parser::getConfig() const
+{
+    return (config_);
+}
+
+const std::string &cfg::Parser::getFile() const
+{
+    return (file_);
 }

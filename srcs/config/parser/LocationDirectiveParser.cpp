@@ -66,18 +66,23 @@ void cfg::Parser::parseUploadEnable(
 	const Token& token
 )
 {
+    const std::string ON = "on";
+    const std::string OFF = "off";
+
     if (values.size() != 1)
-        errorAt(token, "invalid number of arguments in 'upload' directive");
+        errorAt(
+            token, 
+            "invalid number of arguments in 'upload' directive"
+        );
 
     const std::string& val = values[0];
-    if (val == "on")
-        loc.setUploadEnabled(true);
-    else if (val == "off")
-        loc.setUploadEnabled(false);
+    if (val == ON) loc.setUploadEnabled(true);
+    else if (val == OFF) loc.setUploadEnabled(false);
     else
         errorAt(token,
 			"invalid value '" + val +
-			"' in 'upload' directive (expected 'on' or 'off')");
+			"' in 'upload' directive (expected 'on' or 'off')"
+        );
 }
 
 /**
@@ -137,6 +142,8 @@ void cfg::Parser::parseCgi(
     const Token& token
 )
 {
+    const static char DOT = '.';
+
     if (values.size() != 1)
         errorAt(token, "invalid number of arguments in '" + key + "' directive");
 
@@ -145,16 +152,16 @@ void cfg::Parser::parseCgi(
 
     if (value.empty()) errorAt(token, "empty argument in '" + key + "' directive");
 
-    if (key == KYWD_CGI_PASS)
+    if (key == directive::CGI_PASS)
     {
         loc.setHasCgiPass(true);
         loc.setCgiPass(ConfigValue<std::string>(value, token, file_));
     }
-    else if (key == KYWD_CGI_SCRIPT)
+    else if (key == directive::CGI_SCRIPT)
     {
         loc.setHasCgiScript(true);
 
-        if (value[0] != '.')
+        if (value[0] != DOT)
             errorAt(token,
                 "invalid cgi_script extension (must start with '.')");
 
