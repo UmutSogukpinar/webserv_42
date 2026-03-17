@@ -1,10 +1,8 @@
 #ifndef SOURCE_LOCATION_HPP
-#define SOURCE_LOCATION_HPP
+# define SOURCE_LOCATION_HPP
 
-#include <cstddef>
-#include <string>
-
-#include "parser/Token.hpp"
+// ===== Standard includes =====
+# include "parser/Token.hpp"
 
 class SourceLocation
 {

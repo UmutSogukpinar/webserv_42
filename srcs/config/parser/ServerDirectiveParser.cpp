@@ -1,7 +1,7 @@
-#include "config/directives/ListenDirective.hpp"
-#include "config/parser/Parser.hpp"
-#include "config/ConfigValue.hpp"
-#include "utils.hpp"
+#include "../../../includes/config/directives/ListenDirective.hpp"
+#include "../../../includes/config/parser/Parser.hpp"
+#include "../../../includes/config/ConfigValue.hpp"
+#include "../../../includes/utils/utils.hpp"
 
 // ===== Individual directive handlers =====
 

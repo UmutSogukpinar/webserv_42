@@ -1,9 +1,8 @@
 #ifndef RESPONSE_HPP
 # define RESPONSE_HPP
 
-// # include <cstring> // TODO: Check if this is needed for memset
-# include <sstream> // ? for building strings
-// # include <string> // TODO: Check if this is needed
+// ======= Standard includes =======
+# include <string> 
 # include <map>
 
 namespace http

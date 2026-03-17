@@ -1,9 +1,11 @@
+// ===== Standard includes =====
 #include <stdexcept>
 #include <sstream>
 
-#include "../../includes/config/parser/Parser.hpp"
-#include "../../includes/config/parser/Tokenizer.hpp"
-#include "utils.hpp"
+// ===== Custom includes =====
+#include "../../../includes/config/parser/Parser.hpp"
+#include "../../../includes/config/parser/Tokenizer.hpp"
+#include "../../../includes/utils/utils.hpp"
 
 /**
  * @brief Report a parsing error at the given token.

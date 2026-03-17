@@ -1,13 +1,14 @@
 #ifndef CONFIG_LOCATION_ERROR_HPP
 # define CONFIG_LOCATION_ERROR_HPP
 
+// ===== Standard includes =====
 # include <exception>
-# include <string>
+
+// ===== Custom includes =====
 # include "SourceLocation.hpp"
 
 class ConfigLocationError : public std::exception
 {
-
     private:
         std::string     message_;
         SourceLocation  srcLoc_;

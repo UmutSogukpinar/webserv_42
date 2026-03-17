@@ -1,9 +1,11 @@
 #ifndef REQUEST_HPP
 # define REQUEST_HPP
 
-#include <cstddef>
+// ===== Standard includes =====
 #include <map>
-#include <string>
+
+// ===== Custom includes =====
+#include "../utils/utils.hpp"
 
 namespace http
 {

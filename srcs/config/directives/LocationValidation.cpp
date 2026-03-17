@@ -1,7 +1,9 @@
+// ===== Standard includes =====
 #include <sys/stat.h>
 #include <unistd.h>
 #include <set>
 
+// ===== Custom includes =====
 #include "../../../includes/config/directives/Location.hpp"
 #include "../../../includes/config/exceptions/ConfigLocationError.hpp"
 

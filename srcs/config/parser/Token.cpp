@@ -2,7 +2,7 @@
 #include <sstream>
 
 // * ===== Custom includes =====
-#include "config/parser/Token.hpp"
+#include "../../../includes/config/parser/Token.hpp"
 
 // * ========= Constructors & Destructor =========
 

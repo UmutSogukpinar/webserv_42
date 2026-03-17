@@ -1,13 +1,13 @@
 #ifndef CFG_SERVER_HPP
 # define CFG_SERVER_HPP
 
+// ===== Standard includes =====
 # include <stdint.h>
-# include <string>
-# include <vector>
 
+// ===== Custom includes =====
 # include "ACommonDirectives.hpp"
-# include "config/directives/Location.hpp"
-# include "config/directives/ListenDirective.hpp"
+# include "Location.hpp"
+# include "ListenDirective.hpp"
 
 
 namespace cfg

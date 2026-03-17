@@ -1,4 +1,5 @@
-#include "config/exceptions/ConfigServerError.hpp"
+#include "../../../includes/config/exceptions/ConfigServerError.hpp"
+#include "../../../includes/config/SourceLocation.hpp"
 #include <sstream>
 
 // * =========== Constructions ===========

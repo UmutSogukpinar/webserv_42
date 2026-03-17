@@ -1,7 +1,10 @@
+// ===== Standard includes =====
 #include <iostream>
 #include <fstream>
-#include "Config.hpp"
-#include "utils.hpp"
+
+// ===== Custom includes =====
+#include "../../includes/config/Config.hpp"
+#include "../../includes/utils/utils.hpp"
 
 // * ======= Extern global log(s) =======
 

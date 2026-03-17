@@ -1,18 +1,6 @@
 // ===== Standard includes =====
 
-#include <iostream>
-#include <fstream>
-#include <sstream>
-#include <stdexcept>
-#include <string>
-#include <cstdlib>
-
 // ===== Custom includes =====
-
-#include "config/parser/Tokenizer.hpp"
-#include "config/parser/Parser.hpp"
-#include "Server.hpp"
-#include "utils.hpp"
 
 // Log file paths
 const char * const ACCESS_LOG_PATH = "access.log";

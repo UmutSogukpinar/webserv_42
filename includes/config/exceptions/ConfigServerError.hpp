@@ -1,9 +1,11 @@
 #ifndef CONFIG_SERVER_ERROR_HPP
 # define CONFIG_SERVER_ERROR_HPP
 
+// ===== Standard includes =====
 # include <exception>
-# include <string>
-# include "SourceLocation.hpp"
+
+// ===== Custom includes =====
+# include "../SourceLocation.hpp"
 
 class configServerError : public std::exception
 {
@@ -26,7 +28,6 @@ class configServerError : public std::exception
         virtual ~configServerError() throw();
 
         virtual const char* what() const throw();
-
 
 };
 

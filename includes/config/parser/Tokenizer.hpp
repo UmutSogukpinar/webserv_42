@@ -2,18 +2,14 @@
 # define TOKENIZER_HPP
 
 // ===== Standard includes =====
-
-# include "string"
 # include "vector"
 
 // ===== Custom includes =====
-
 # include "Token.hpp"
 
 class Tokenizer
 {
     private:
-
         std::vector<Token>  tokens_;
         std::string         input_;
         std::string         filename_;

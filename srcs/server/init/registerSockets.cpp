@@ -1,11 +1,11 @@
 // ===== Built-in includes =====
 #include <sys/epoll.h>
+#include <cstring>
 
 // ===== Custom includes =====
 #include "server/Server.hpp"
 #include "server/context/ASocketContext.hpp"
 #include "server/exceptions/ServerError.hpp"
-#include <cstring>
 
 // forwrad function declaration
 static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx);

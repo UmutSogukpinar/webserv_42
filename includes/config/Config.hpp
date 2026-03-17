@@ -9,11 +9,9 @@ namespace cfg
     class Config
     {
         private:
-
             std::vector<cfg::Server> servers_;
 
         public:
-
             // ========= Constructors & Destructor =========
 
             Config();

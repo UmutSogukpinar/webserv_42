@@ -1,6 +1,7 @@
+// ======= Custom includes =======
 #include "../../../includes/config/directives/ACommonDirectives.hpp"
 
-// ===== Constructor & Destructor =====
+// ========== Constructor & Destructor ==========
 
 cfg::ACommonDirectives::ACommonDirectives()
     : 

@@ -1,8 +1,9 @@
-
+// ===== Standard includes =====
 #include <cerrno>
 
-#include "config/parser/Parser.hpp"
-#include "utils.hpp"
+// ===== Custom includes =====
+#include "../../../includes/config/parser/Parser.hpp"
+#include "../../../includes/utils/utils.hpp"
 
 // * ================================================
 // * ========== Location Directive Parsing ==========

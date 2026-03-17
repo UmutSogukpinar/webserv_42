@@ -1,17 +1,17 @@
+// ======= Standard includes =======
 #include <sstream>
 #include <fstream>
 
-
-#include "utils.hpp"
+// ======= Custom includes =======
+#include "../../../includes/utils/utils.hpp"
 #include "../../../includes/config/directives/Location.hpp"
 #include "../../../includes/config/directives/Server.hpp"
 #include "../../../includes/config/exceptions/ConfigLocationError.hpp"
 
 // Global Variable
-
 extern std::ofstream g_accessLog;
 
-// * ========== Constructors / Destructor ==========
+// ========== Constructors / Destructor ==========
 
 cfg::Location::Location()
     : uploadEnabled_(false),
@@ -43,7 +43,7 @@ bool cfg::Location::operator==(const Location & other) const
     return (path_.getValue() == other.getPath().getValue());
 }
 
-// * =============== Getters ===============
+// =============== Getters ===============
 
 const ConfigValue<std::string>& cfg::Location::getPath() const
 {
@@ -101,7 +101,7 @@ bool cfg::Location::doesNotHaveCgi() const
 	return (!hasCgiPass_ && !hasCgiScript_);
 }
 
-// * ==================== Setters ====================
+// ==================== Setters ====================
 
 
 void cfg::Location::setPath(const ConfigValue<std::string>& path)
@@ -159,7 +159,7 @@ void cfg::Location::setHasRedirectUrl(bool doesHaveRedirectUrl)
     hasRedirectUrl_ = doesHaveRedirectUrl;
 }
 
-// * ==================== Adders ====================
+// ==================== Adders ====================
 
 /**
  * @brief Checks whether a given string is a supported HTTP method.

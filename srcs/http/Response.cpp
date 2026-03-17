@@ -1,5 +1,6 @@
+// ===== Custom includes =====
 #include "Response.hpp"
-#include "utils.hpp"
+#include "../../includes/utils/utils.hpp"
 
 // * ================== Constructor & Destructor ==================
 

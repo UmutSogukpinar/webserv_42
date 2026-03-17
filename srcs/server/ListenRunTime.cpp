@@ -1,4 +1,5 @@
-#include "server/Server.hpp"
+// ===== Custom includes =====
+#include "../../includes/server/Server.hpp"
 
 // ======= Constructors / Destructors =====
 

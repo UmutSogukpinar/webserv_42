@@ -1,16 +1,13 @@
 #ifndef UTILS_HPP
 # define UTILS_HPP
 
-// ============= Includes ==============
-
+// ======= Standard includes =======
 #include <sstream>
 #include <string>  
 
-
-// ============= Typedefs =============
+// ======= Typedefs =======
 
 typedef uint8_t http_status;
-
 
 // ============== Color codes for terminal output ==============
 

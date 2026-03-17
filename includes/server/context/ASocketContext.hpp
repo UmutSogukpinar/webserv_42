@@ -1,10 +1,9 @@
 #ifndef ASOCKET_CONTEXT_HPP
 # define ASOCKET_CONTEXT_HPP
 
-# include "stdint.h"
+// ======= Custom includes =======
 # include "../../http/Response.hpp"
 # include "../../http/Request.hpp"
-
 
 namespace http
 {

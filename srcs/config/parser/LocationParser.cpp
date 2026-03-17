@@ -1,9 +1,11 @@
+// ===== Standard includes =====
 #include <stdexcept>
 
-#include "config/parser/Parser.hpp"
-#include "config/parser/Tokenizer.hpp"
-#include "config/Config.hpp"
-#include "utils.hpp"
+// ===== Custom includes =====
+#include "../../../includes/config/parser/Parser.hpp"
+#include "../../../includes/config/parser/Tokenizer.hpp"
+#include "../../../includes/config/Config.hpp"
+#include "../../../includes/utils/utils.hpp"
 
 // * ======================================
 // * ========== Location Parsing ==========

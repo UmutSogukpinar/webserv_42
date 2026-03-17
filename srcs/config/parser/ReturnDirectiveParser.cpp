@@ -1,10 +1,11 @@
-#include "config/parser/Parser.hpp"
-#include "utils.hpp"
+#include "../../../includes/config/parser/Parser.hpp"
+#include "../../../includes/utils/utils.hpp"
 
 // * ================================================
 // * =========== Return Directive Parsing ===========
 // * ================================================ 
 
+// Forward Declarations
 static bool isDigitsOnly(const std::string& s);
 static int parseStatusCode(
 	const std::string& s,

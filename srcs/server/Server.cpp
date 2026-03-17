@@ -4,13 +4,11 @@
 #include <sys/epoll.h>
 
 // ===== Custom includes =====
-#include "server/Server.hpp"
-#include "server/exceptions/ServerError.hpp"
-#include "server/context/ASocketContext.hpp"
-#include "utils.hpp"
-#include "Response.hpp"
-#include "config/ConfigValue.hpp"
-#include "config/directives/ListenDirective.hpp"
+#include "../../includes/server/Server.hpp"
+#include "../../includes/server/exceptions/ServerError.hpp"
+#include "../../includes/utils/utils.hpp"
+#include "../../includes/config/ConfigValue.hpp"
+#include "../../includes/config/directives/ListenDirective.hpp"
 
 // * ================== Constructor & Destructor ==================
 

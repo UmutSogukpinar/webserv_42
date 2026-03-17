@@ -1,15 +1,9 @@
 #ifndef PARSER_HPP
 # define PARSER_HPP
 
-// ===== Standard includes =====
-
-# include <string>
-# include <vector>
-
 // ===== Custom includes =====
-
 # include "Token.hpp"
-# include "../config/Config.hpp"
+# include "../Config.hpp"
 
 class Tokenizer; // ? is necessary
 

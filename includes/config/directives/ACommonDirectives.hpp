@@ -1,12 +1,13 @@
 #ifndef A_DIRECTIVE_BLOCK_HPP
 # define A_DIRECTIVE_BLOCK_HPP
 
+// ===== Standard includes =====
 # include <map>
-# include <stdint.h>
 # include <string>
 # include <vector>
 
-# include "ConfigValue.hpp"
+// ===== Custom includes =====
+# include "../ConfigValue.hpp"
 
 namespace cfg
 {

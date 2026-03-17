@@ -1,15 +1,15 @@
-// * ===== Standard includes =====
+// ===== Standard includes =====
 #include <stdexcept>
 #include <fstream>
 
-// * ===== Custom includes =====
-#include "config/parser/Tokenizer.hpp"
-#include "utils.hpp"
+// ===== Custom includes =====
+#include "../../../includes/config/parser/Tokenizer.hpp"
+#include "../../../includes/utils/utils.hpp"
 
 // External log stream declarations
 extern std::ofstream g_accessLog;
 
-// * ========= Constructors & Destructor =========
+// ========= Constructors & Destructor =========
 
 // Default constructor
 Tokenizer::Tokenizer() : tokens_(), input_(""),
@@ -134,14 +134,12 @@ Token Tokenizer::getNextToken()
     {
         char currentChar = input_[pos_];
 
-        // Skip whitespace
         if (std::isspace(static_cast<unsigned char>(currentChar)))
         {
             skipWhitespace();
             continue;
         }
 
-        // Handle comments
         if (currentChar == '#')
         {
             skipComment();

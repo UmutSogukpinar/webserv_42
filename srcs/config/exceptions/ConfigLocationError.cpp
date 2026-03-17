@@ -1,4 +1,4 @@
-#include "config/exceptions/ConfigLocationError.hpp"
+#include "../../../includes/config/exceptions/ConfigLocationError.hpp"
 #include <sstream>
 
 // * =========== Constructions ===========

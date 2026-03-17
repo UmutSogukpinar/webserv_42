@@ -2,22 +2,11 @@
 # define CORE_SERVER_HPP
 
 // Standard Library Includes
-# include <string>
-# include <map>
-# include <vector>
 # include <csignal>
 
-// System Includes
-# include <sys/socket.h>
-# include <netinet/in.h>
-# include <sys/types.h>
-# include <arpa/inet.h>
-# include <unistd.h>
-# include <fcntl.h>
-
 // Custom includes
-# include "config/Config.hpp"
-# include "server/context/ASocketContext.hpp"
+# include "../config/Config.hpp"
+# include "context/ASocketContext.hpp"
 
 // ======= Server & epoll constants =======
 
@@ -68,11 +57,8 @@ namespace core {
 
 			int epfd_;
 			const cfg::Config& config_;
-
 			std::vector<ASocketContext*> ownedCtx_;
-
 			std::map<int, ListenerRuntime*> fdToListener_;
-			// ! perhaps to be removed 
 			std::map<cfg::ListenDirective, ListenerRuntime> listeners_;
 
 		public:

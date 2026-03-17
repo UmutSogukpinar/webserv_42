@@ -1,6 +1,7 @@
 #ifndef CORE_SERVER_ERROR_HPP
 # define CORE_SERVER_ERROR_HPP
 
+// ======= Standard includes =======
 # include <stdexcept>
 # include <string>
 

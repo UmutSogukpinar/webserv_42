@@ -1,10 +1,11 @@
+// ===== Standard includes =====
 #include <sstream>
 #include <fstream>
 
+// ===== Custom includes =====
 #include "../../../includes/config/directives/Server.hpp"
 #include "../../../includes/config/exceptions/ConfigServerError.hpp"
-#include "utils.hpp"
-
+#include "../../../includes/utils/utils.hpp"
 
 // Global Variables
 extern std::ofstream g_accessLog;

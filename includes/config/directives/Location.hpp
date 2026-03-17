@@ -1,10 +1,12 @@
 #ifndef LOCATION_HPP
 # define LOCATION_HPP
 
+// ===== Standard includes =====
 # include <string>
 # include <vector>
 # include <stdint.h>
 
+// ===== Custom includes =====
 # include "ACommonDirectives.hpp"
 
 namespace cfg
