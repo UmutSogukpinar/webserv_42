@@ -1,6 +1,7 @@
 #include <cstddef>
 #include <string>
 #include <sys/socket.h>
+#include <cstdlib>
 
 #include "server/context/ASocketContext.hpp"
 #include "utils.hpp"
@@ -203,7 +204,7 @@ void Connection::parseChunkedBody()
         if (pos == std::string::npos) return;
 
         std::string hexSize = inputBuffer_.substr(0, pos);
-        long chunkSize = std::strtol(hexSize.c_str(), NULL, 16);
+        long chunkSize = strtol(hexSize.c_str(), NULL, 16);
 
         if (request_.getBodySize() + chunkSize > getMaxBodyClient())
         {

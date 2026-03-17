@@ -1,11 +1,16 @@
+// ======= Standard includes =======
+#include <sys/epoll.h>
+#include <sys/socket.h>
+#include <cstring>
+#include <cerrno>
+#include <iostream>
+
+// ======= Custom includes =======
 #include "server/context/ASocketContext.hpp"
 #include "server/Server.hpp"
 #include "server/exceptions/ServerError.hpp"
 #include "utils.hpp"
 
-#include <sys/epoll.h>
-#include <sys/socket.h>
-#include <cstring>
 
 // * ===================== ASocketContext =====================
 
@@ -15,9 +20,9 @@ int ASocketContext::epfd_ = -1;
 // Ctor
 ASocketContext::ASocketContext(
     int fd, 
-    core::ListenerRuntime * listener
+    core::ListenerRuntime* listener
 )
-    : fd_(fd), listener_(listener), isClosed_(false) {}
+    : isClosed_(false) , fd_(fd), listener_(listener){}
 
 // Destructor
 ASocketContext::~ASocketContext() {}
@@ -26,7 +31,7 @@ ASocketContext::~ASocketContext() {}
 
 ListenerContext::ListenerContext(
     int fd, 
-    core::ListenerRuntime * listener
+    core::ListenerRuntime* listener
 ) : ASocketContext(fd, listener) {}
 
 ListenerContext::~ListenerContext() {}
@@ -90,7 +95,7 @@ void ListenerContext::acceptDrain(int epfd)
                     "accept", "", core::FATAL_HTTP_SERVER_ERROR, errno
                 );
 
-            perror("accept");
+            std::cerr << "accept failed: " << strerror(errno) << std::endl;
             break;
         }
 
@@ -175,7 +180,7 @@ void ListenerContext::registerClientToEpoll(int epfd, int clientFd, ASocketConte
                 errno
             );
 
-        perror("epoll_ctl: client_fd");
+        std::cerr << "epoll_ctl: client_fd: " << strerror(errno) << std::endl;
         return ;
     }
 

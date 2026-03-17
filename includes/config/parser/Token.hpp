@@ -22,8 +22,8 @@ class Token
     private:
 
         std::string value_;
-        int         line_;
-        int         column_;
+        size_t       line_;
+        size_t       column_;
         TokenType   type_;
 
     public:
@@ -43,8 +43,8 @@ class Token
 
         TokenType getType() const;
         const std::string& getValue() const;
-        int getLine() const;
-        int getColumn() const;
+        size_t getLine() const;
+        size_t getColumn() const;
 
         // toString method for debugging
         std::string toString() const;

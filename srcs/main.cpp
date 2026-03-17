@@ -1,6 +1,15 @@
 // ===== Standard includes =====
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <cstdlib>
 
 // ===== Custom includes =====
+#include "../includes/utils/utils.hpp"
+#include "../includes/config/Config.hpp"
+#include "../includes/config/parser/Tokenizer.hpp"
+#include "../includes/config/parser/Parser.hpp"
+#include "../includes/server/Server.hpp"
 
 // Log file paths
 const char * const ACCESS_LOG_PATH = "access.log";
@@ -12,12 +21,12 @@ std::ofstream g_accessLog;
 
 static bool open_log_file();
 static std::string loadFile(const std::string &path);
-static cfg::Config *parseConfig(
+static cfg::Config* parseConfig(
     const std::string& source,
     const std::string& filename
 );
-static cfg::Config * createConfig(const char * configFilePath);
-// static void startHttpServer(cfg::Config * config);
+static cfg::Config * createConfig(const char* configFilePath);
+static void startHttpServer(cfg::Config* config);
 
 // ====== Entrypoint of the program ======
 int main(int argc, char **argv)
@@ -39,29 +48,19 @@ int main(int argc, char **argv)
         return (EXIT_FAILURE);
     }
 
-    char * configFilePath = argv[1];
+    char* configFilePath = argv[1];
 
     try
     {
         config = createConfig(configFilePath);
+        startHttpServer(config);
     }
     catch (const std::exception& e) 
     {
 		g_accessLog.close();
+        if (config) delete config;
 		return (EXIT_FAILURE);
     }
-
-    // ====== Start HTTP Server ======
-    // try
-    // {
-    //     startHttpServer(config);
-    // } 
-    // catch (const std::exception& e)
-    // {
-    //     g_accessLog.close();
-    //     delete config;
-    //     return (EXIT_FAILURE);
-    // }
 
     g_accessLog.close();
     delete config;
@@ -79,26 +78,26 @@ int main(int argc, char **argv)
  * @throws std::exception if the server fails to start or encounters
  *                        an error during execution.
  */
-// static void startHttpServer(cfg::Config * config)
-// {
-//     core::Server * server = NULL;
-//     try
-//     {
-//         server = new core::Server(*config);
-//         server->run();
-//     }
-//     catch (const std::exception &e)
-//     {
-//         std::cerr << RED << ERROR << RESET << SPACE
-//                   << "Server error: " << e.what() << "\n";
+static void startHttpServer(cfg::Config* config)
+{
+    core::Server * server = NULL;
+    try
+    {
+        server = new core::Server(*config);
+        server->run();
+    }
+    catch (const std::exception &e)
+    {
+        std::cerr << RED << ERROR << RESET << SPACE
+                  << "Server error: " << e.what() << "\n";
 
-//         if (server) delete server;
+        if (server) delete server;
 
-//         throw ;
-//     }
+        throw ;
+    }
 
-//     if (server) delete server;
-// }
+    if (server) delete server;
+}
 
 /**
  * @brief Loads, parses, resolves, and validates a configuration file.
@@ -123,21 +122,13 @@ static cfg::Config * createConfig(const char * configFilePath)
 
     try
     {
-        // Load configuration file content into a string
         std::string fileContent = loadFile(configFilePath);
-
-        // Parse configuration file
         config = parseConfig(fileContent, configFilePath);
-
-        // resolve directives
         config->resolveDirectives();
-
-        // validate final form of config
         config->validate();
 
         // debug
         config->debugPrint();
-
         return (config);
     }
     catch (const std::exception &e)

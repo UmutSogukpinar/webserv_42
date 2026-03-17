@@ -16,7 +16,7 @@ extern std::ofstream g_accessLog;
 
 // ctor
 core::Server::Server(const cfg::Config &config)
-: config_(config), epfd_(epoll_create1(EPOLL_CLOEXEC))
+: epfd_(epoll_create1(EPOLL_CLOEXEC)), config_(config)
 {
 	if (epfd_ == INVALID_EPFD) throw core::ServerError("epoll_create1()");
 	ASocketContext::setEpollFd(epfd_);

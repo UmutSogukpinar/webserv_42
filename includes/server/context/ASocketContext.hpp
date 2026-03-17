@@ -1,6 +1,9 @@
 #ifndef ASOCKET_CONTEXT_HPP
 # define ASOCKET_CONTEXT_HPP
 
+// ======= Standard includes =======
+#include <sys/types.h>
+
 // ======= Custom includes =======
 # include "../../http/Response.hpp"
 # include "../../http/Request.hpp"
@@ -30,7 +33,7 @@ class Connection
 	private:
 		int clientFd_;
 		http_status status_;
-		core::ListenerRuntime * listener_;
+		core::ListenerRuntime* listener_;
 		cfg::Server* server_;
 
 		ConnectionState state_;
@@ -81,17 +84,19 @@ class Connection
 class ASocketContext
 {
 	protected:
+		static int epfd_;
 		bool isClosed_;
 		int fd_;
-		static int epfd_; 
-		core::ListenerRuntime * listener_;
+		core::ListenerRuntime* listener_;
 
 	public:
-		// Destructor
-		ASocketContext(int fd, core::ListenerRuntime * listener);
-		void markForDeletion();
+		// ======== Ctor & Dtor ========
+		ASocketContext(int fd, core::ListenerRuntime* listener);
 		virtual ~ASocketContext();
+
+		// ======== Member functions ========
 		virtual void handleEvent(uint32_t events) = 0;
+		void markForDeletion();
 
 		//  ========== Setters & Getters ==========
 

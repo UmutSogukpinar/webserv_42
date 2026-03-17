@@ -23,7 +23,7 @@ namespace core {
 	{
 		private:
 			int listenFd_;
-			cfg::Server * defaultServer_;
+			cfg::Server* defaultServer_;
 			std::map<std::string, cfg::Server*> nameMap_;
 			std::vector<cfg::Server*> servers_;
 

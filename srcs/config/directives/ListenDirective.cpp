@@ -89,7 +89,7 @@ namespace cfg
                 throw std::runtime_error("listen: invalid IP format");
 
             char* end;
-            long value = std::strtol(segment.c_str(), &end, 10);
+            long value = strtol(segment.c_str(), &end, 10);
 
             if (*end != '\0' || value < 0 || value > 255)
                 throw std::runtime_error("listen: invalid IP format");

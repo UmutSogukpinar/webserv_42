@@ -2,7 +2,7 @@
 #include <vector>
 
 // ===== Custom includes =====
-#include "Request.hpp"
+#include "../../includes/http/Request.hpp"
 #include "../../includes/utils/utils.hpp"
 
 // ========================== Ctor & Dtor ==========================
@@ -32,10 +32,7 @@ void http::Request::reset()
  *
  * Resets the current request state, parses the request line, extracts and
  * parses all header lines, and then performs post-processing and validation
- * on the parsed headers.
- *
- * The function expects the header block to begin with a valid HTTP request
- * line followed by zero or more header lines separated by CRLF ("\r\n").
+ * on the parsed headers.z
  *
  * @param headerBlock The raw HTTP header block to parse.
  * @param status Reference to the HTTP status code updated during parsing.
@@ -294,7 +291,7 @@ bool http::Request::isRequestLineValid(http_status &status) const
  * 
  * @return true if the Host header is valid, false otherwise.
  */
-bool http::Request::isHostHeaderValid(http_status &status)
+bool http::Request::isHostHeaderValid(http_status& status)
 {
     if (
         version_ == HTTP_VERSION_1_1 && 

@@ -1,6 +1,10 @@
-#include <cstring>
+// ===== Standard includes =====
+#include <sys/socket.h>
 #include <sys/epoll.h>
+#include <cstring>
+#include <cerrno>
 
+// ===== Custom includes =====
 #include "utils.hpp"
 #include "server/Server.hpp"
 #include "server/exceptions/ServerError.hpp"

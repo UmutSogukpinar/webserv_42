@@ -1,14 +1,18 @@
-// ===== Custom includes =====
-#include <fstream>
-
 // ===== Standard includes =====
+#include <fstream>
+#include <fcntl.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+
+// ===== Custom includes =====
 #include "server/Server.hpp"
 #include "server/exceptions/ServerError.hpp"
 #include "utils.hpp"
 #include <cstring>
 
 // Log stream declaration
-std::ofstream g_accessLog;
+extern std::ofstream g_accessLog;
 
 /**
  * @brief Builds listener groups from config:

@@ -181,7 +181,7 @@ namespace cfg
             const Token& current() const;
             bool is(TokenType type) const;
             bool isValue(const std::string& val) const;
-            bool cfg::Parser::isLine(size_t line) const;
+            bool isLine(size_t line) const;
             void consume(TokenType type, const std::string& what);
             void consumeSemicolon(const std::string& directive);
             void skipTrivials();

@@ -44,12 +44,14 @@ SRC_FILES	:=	main.cpp										\
 				$(HTTP_DIR)/Request.cpp							\
 				$(HTTP_DIR)/Response.cpp						\
 				$(SRV_DIR)/exceptions/ServerError.cpp			\
-				$(SRC_DIR)/init/context/ASocketContext.cpp		\
-				$(SRC_DIR)/init/context/ClientContext.cpp		\
-				$(SRC_DIR)/init/context/Connection.cpp			\
+				$(SRV_DIR)/init/context/ASocketContext.cpp		\
+				$(SRV_DIR)/init/context/ClientContext.cpp		\
+				$(SRV_DIR)/init/context/Connection.cpp			\
 				$(SRV_DIR)/init/registerSockets.cpp				\
 				$(SRV_DIR)/init/setupSockets.cpp				\
-				$(SRV_DIR)/init/serverLoop.cpp					\
+				$(SRV_DIR)/serverLoop.cpp						\
+				$(SRV_DIR)/ListenRunTime.cpp					\
+				$(SRV_DIR)/Server.cpp							\
 				$(UTILS_DIR)/quote.cpp							\
 				$(UTILS_DIR)/sto.cpp
 

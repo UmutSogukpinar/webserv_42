@@ -49,13 +49,13 @@ const std::string& Token::getValue() const
 }
 
 
-int Token::getLine() const
+size_t Token::getLine() const
 {
     return (line_);
 }
 
 
-int Token::getColumn() const
+size_t Token::getColumn() const
 {
     return (column_);
 }

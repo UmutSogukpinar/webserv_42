@@ -72,7 +72,7 @@ void cfg::Parser::parseLocationDirective(cfg::Location& loc)
 {
     const Token& token = current();
     const std::string key = token.getValue();
-    const int directiveLine = token.getLine();
+    const size_t directiveLine = token.getLine();
     ++pos_;
 
     std::vector<std::string> values;

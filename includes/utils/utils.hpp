@@ -3,11 +3,12 @@
 
 // ======= Standard includes =======
 #include <sstream>
-#include <string>  
+#include <string>
+#include <stdint.h>
 
 // ======= Typedefs =======
 
-typedef uint8_t http_status;
+typedef uint16_t http_status;
 
 // ============== Color codes for terminal output ==============
 
