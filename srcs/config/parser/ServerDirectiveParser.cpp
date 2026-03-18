@@ -19,7 +19,7 @@
  * @throws std::runtime_error On syntax errors or invalid server names.
  */
 void cfg::Parser::parseServerName(
-    cfg::Server& srv,
+    Server& srv,
     const std::vector<std::string>& values,
     const Token& token
 )

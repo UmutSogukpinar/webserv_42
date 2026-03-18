@@ -3,6 +3,10 @@
 #include "../../../includes/config/ConfigValue.hpp"
 #include "../../../includes/utils/utils.hpp"
 
+// * ================================================
+// * =========== Listen Directive Parsing ===========
+// * ================================================ 
+
 /**
  * @brief Parse the 'listen' directive.
  *
@@ -79,7 +83,8 @@ void cfg::Parser::splitListenAddress(
     const std::string& address,
     const Token& token,
     std::string& ip,
-    std::string& portStr)
+    std::string& portStr
+)
 {
     const char LISTEN_SEPARATOR = ':';
     const char* const DEFAULT_IP = "0.0.0.0";
@@ -114,7 +119,8 @@ void cfg::Parser::splitListenAddress(
  */
 uint16_t cfg::Parser::parseListenPort(
     const std::string& portStr,
-    const Token& token)
+    const Token& token
+)
 {
     int port = 0;
     static const int MAX_PORT = 65535;

@@ -25,7 +25,9 @@ void cfg::Parser::parseLocationBlock(
     const Token& token
 )
 {
-    if (values.size() != 1)
+    static const size_t EXPECTED_LOCATION_ARGS = 1;
+
+    if (values.size() != EXPECTED_LOCATION_ARGS)
         errorAt(
             current(),
 		    "invalid number of arguments in 'location' directive"
@@ -42,17 +44,20 @@ void cfg::Parser::parseLocationBlock(
 
     while (current().getType() != TOKEN_RBRACE)
     {
-        if (isType(TOKEN_EOF)) errorAt(current(), "unexpected end of file, expecting '}'");
+        if (isType(TOKEN_EOF)) 
+            errorAt(current(), "unexpected end of file, expecting '}'");
 
         if (isType(TOKEN_COMMENT))
         {
             ++pos_;
-            continue;
+            continue ;
         }
 
         if (!isType(TOKEN_STRING))
-            errorAt(current(),
-			        "expected directive name inside 'location' block");
+            errorAt(
+                current(),
+			    "expected directive name inside 'location' block"
+            );
 
         parseLocationDirective(loc);
     }

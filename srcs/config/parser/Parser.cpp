@@ -68,7 +68,10 @@ void cfg::Parser::parseServerBlock()
     while (!isType(TOKEN_RBRACE))
     {
         if (isType(TOKEN_EOF))
-            errorAt(current(), "unexpected end of file, expecting \"}\"");
+            errorAt(
+                current(),
+                "unexpected end of file, expecting \"}\""
+            );
 
         skipTrivials();
 
@@ -109,14 +112,18 @@ void cfg::Parser::parseServerDirective(cfg::Server &srv)
     while (!isType(TOKEN_SEMICOLON))
     {
         if (isType(TOKEN_EOF))
-            errorAt(current(),
-                    "unexpected end of file while parsing directive");
+            errorAt(
+                current(),
+                "unexpected end of file while parsing directive"
+            );
 
         if (isType(TOKEN_LBRACE))
         {
             if (key == directive::LOCATION) break;
-            errorAt(current(),
-                    "unexpected '{' inside directive (missing ';'?)");
+            errorAt(
+                current(),
+                "unexpected '{' inside directive (missing ';'?)"
+            );
         }
 
         if (isType(TOKEN_RBRACE)) errorAt(current(), "missing ';' before '}'");
@@ -174,9 +181,11 @@ void cfg::Parser::dispatchServerDirective(
         parseCMBS(server, values, token);
     else
     {
-        errorAt(current(),
-                std::string("unknown directive '") + key +
-                    "' in 'server' block");
+        errorAt(
+            current(),
+            std::string("unknown directive '") + key +
+                "' in 'server' block"
+        );
     }
 }
 

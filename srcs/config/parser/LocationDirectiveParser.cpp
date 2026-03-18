@@ -67,33 +67,38 @@ void cfg::Parser::parseUploadEnable(
 	const Token& token
 )
 {
-    const std::string ON = "on";
-    const std::string OFF = "off";
+    static const size_t EXPECTED_UPLOAD_ARGS = 1;
+    static const char ON[] = "on";
+    static const char OFF[] = "off";
 
-    if (values.size() != 1)
+    bool isEnabled = false;
+
+    if (values.size() != EXPECTED_UPLOAD_ARGS)
+    {
         errorAt(
-            token, 
+            token,
             "invalid number of arguments in 'upload' directive"
         );
+    }
 
     const std::string& val = values[0];
-    if (val == ON) loc.setUploadEnabled(true);
-    else if (val == OFF) loc.setUploadEnabled(false);
+
+    if (val == ON) isEnabled = true;
+    else if (val == OFF) isEnabled = false;
     else
-        errorAt(token,
-			"invalid value '" + val +
-			"' in 'upload' directive (expected 'on' or 'off')"
+    {
+        errorAt(
+            token,
+            "invalid value '" + val
+            + "' in 'upload' directive (expected 'on' or 'off')"
         );
+    }
+
+    loc.setUploadEnabled(isEnabled);
 }
 
 /**
  * @brief Parse the 'upload_path' directive inside a location block.
- *
- * @details
- * - Expects exactly one argument.
- * - The path must exist.
- * - The path must be a directory.
- * - The path must be accessible by the process.
  *
  * @param loc   (cfg::Location&): Location object to configure.
  * @param values(const std::vector<std::string>&): Directive arguments.
@@ -108,24 +113,23 @@ void cfg::Parser::parseUploadPath(
     const Token& token
 )
 {
-    if (values.size() != 1)
-        errorAt(token, "invalid number of arguments in 'upload_path' directive");
+    static const size_t EXPECTED_UPLOAD_PATH_ARGS = 1;
+
+    if (values.size() != EXPECTED_UPLOAD_PATH_ARGS)
+        errorAt(
+            token, 
+            "invalid number of arguments in 'upload_path' directive"
+        );
 
     const std::string& path = values[0];
-    if (path.empty())
-        errorAt(token, "empty path in 'upload_path' directive");
+
+    if (path.empty()) errorAt(token, "empty path in 'upload_path' directive");
 
     loc.setUploadPath(ConfigValue<std::string>(path, token, file_));
 }
 
 /**
  * @brief Parses CGI-related directives inside a location block.
- *
- * Supported directives:
- * - cgi_pass   : Path to the CGI executable (stored as-is)
- * - cgi_script : CGI script file extension (must start with '.')
- *
- * Each directive expects exactly one argument.
  *
  * @param loc    Location object to populate.
  * @param values Directive arguments.
@@ -143,31 +147,95 @@ void cfg::Parser::parseCgi(
     const Token& token
 )
 {
-    const static char DOT = '.';
-
-    if (values.size() != 1)
-        errorAt(token, "invalid number of arguments in '" + key + "' directive");
-
-    loc.setUploadEnabled(true);
+    validateSingleDirectiveValue(values, key, token);
     const std::string& value = values[0];
-
-    if (value.empty()) errorAt(token, "empty argument in '" + key + "' directive");
 
     if (key == directive::CGI_PASS)
     {
-        loc.setHasCgiPass(true);
-        loc.setCgiPass(ConfigValue<std::string>(value, token, file_));
+        parseCgiPass(loc, value, token);
+        return ;
     }
-    else if (key == directive::CGI_SCRIPT)
+
+    if (key == directive::CGI_SCRIPT)
     {
-        loc.setHasCgiScript(true);
-
-        if (value[0] != DOT)
-            errorAt(token,
-                "invalid cgi_script extension (must start with '.')");
-
-        loc.setCgiScript(ConfigValue<std::string>(value, token, getFile()));
+        parseCgiScript(loc, value, token);
+        return ;
     }
-    else
-        errorAt(token, "unknown CGI directive");
+
+    errorAt(token, "unknown CGI directive");
+}
+
+// =============== Utils of parseCgi() ===============
+
+/**
+ * @brief Validates that a directive has exactly one non-empty argument.
+ *
+ * @param values Vector of directive arguments.
+ * @param key    Directive name (used for error messages).
+ * @param token  Token used for error reporting.
+ *
+ * @throws Calls errorAt() if:
+ * - Argument count is not equal to one.
+ * - The argument is empty.
+ */
+void cfg::Parser::validateSingleDirectiveValue(
+    const std::vector<std::string>& values,
+    const std::string& key,
+    const Token& token
+) const
+{
+    static const size_t EXPECTED_ARG_COUNT = 1;
+
+    if (values.size() != EXPECTED_ARG_COUNT)
+        errorAt(token, "invalid number of arguments in '" + key + "' directive");
+    
+    if (values[0].empty())
+        errorAt(token, "empty argument in '" + key + "' directive");
+}
+
+/**
+ * @brief Parses the "cgi_pass" directive and assigns its value.
+ *
+ * @param loc   Target location configuration.
+ * @param value The CGI pass value (e.g., executable path).
+ * @param token Token used for error context.
+ */
+void cfg::Parser::parseCgiPass(
+    cfg::Location& loc,
+    const std::string& value,
+    const Token& token
+)
+{
+    loc.setHasCgiPass(true);
+    loc.setCgiPass(ConfigValue<std::string>(value, token, file_));
+}
+
+/**
+ * @brief Parses the "cgi_script" directive and assigns its value.
+ *
+ * @param loc   Target location configuration.
+ * @param value The CGI script extension (e.g., ".py", ".php").
+ * @param token Token used for error reporting.
+ *
+ * @throws Calls errorAt() if the extension does not start with '.'.
+ */
+void cfg::Parser::parseCgiScript(
+    cfg::Location& loc,
+    const std::string& value,
+    const Token& token
+)
+{
+    static const char CGI_EXTENSION_PREFIX = '.';
+    const char firstChar = value.at(0);
+
+    if (firstChar != CGI_EXTENSION_PREFIX)
+    {
+        errorAt(
+            token,
+            "invalid cgi_script extension (must start with '.')"
+        );
+    }
+
+    loc.setHasCgiScript(true);
+    loc.setCgiScript(ConfigValue<std::string>(value, token, file_));
 }

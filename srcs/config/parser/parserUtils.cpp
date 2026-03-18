@@ -37,7 +37,6 @@ const Token& cfg::Parser::current() const
     return ((*toks_)[pos_]);
 }
 
-
 /**
  * @brief Consume a token of the expected type.
  * 

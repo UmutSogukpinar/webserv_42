@@ -29,7 +29,7 @@ static int parseStatusCode(
  *         Thrown on missing arguments or invalid argument count.
  */
 void cfg::Parser::parseRedirect(
-	cfg::Location& loc,
+	Location& loc,
 	const std::vector<std::string>& values,
 	const Token& token
 )
@@ -66,7 +66,7 @@ void cfg::Parser::parseRedirect(
  *         Thrown if the status code is invalid or the parameter is empty.
  */
 void cfg::Parser::parseReturnTwoArgs(
-	cfg::Location& loc,
+	Location& loc,
 	const std::string& codeStr,
 	const std::string& param,
 	const Token& token

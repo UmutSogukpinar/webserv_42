@@ -90,7 +90,7 @@ namespace cfg
 
             void dispatchLocationDirective(
                 const std::string & key,
-                cfg::Location & location,
+                Location & location,
                 const std::vector<std::string> & values,
                 const Token & token
             );
@@ -101,7 +101,7 @@ namespace cfg
                 const Token& token
             );
             void parseServerName(
-                cfg::Server& srv,
+                Server& srv,
                 const std::vector<std::string>& values,
                 const Token& token
             );
@@ -164,17 +164,43 @@ namespace cfg
             // ===== Utils of parseRedirect() =====
 
             void parseReturnTwoArgs(
-                cfg::Location& loc,
+                Location& loc,
                 const std::string& codeStr,
                 const std::string& param,
                 const Token& token
             );
 
             void parseReturnSingleArg(
-                cfg::Location& loc,
+                Location& loc,
                 const std::string& value,
                 const Token& token
             );
+
+            // ===== Utils of parseCgi() =====
+
+            void validateSingleDirectiveValue(
+                const std::vector<std::string>& values,
+                const std::string& key,
+                const Token& token
+            ) const;
+
+
+            void parseCgiPass(
+                Location& loc,
+                const std::string& value,
+                const Token& token
+            );
+
+            void parseCgiScript(
+                Location& loc,
+                const std::string& value,
+                const Token& token
+            );
+
+            // ===== Utils of parseAutoIndex() =====
+
+            bool parseOnOff(const std::string& val, const Token& token);
+
 
             // ===== Utils of parseListen() =====
             

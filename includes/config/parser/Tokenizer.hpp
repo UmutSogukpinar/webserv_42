@@ -48,6 +48,28 @@ class Tokenizer
         // ============= Methods =============
         bool hasNext() const;
         Token getNextToken();
+
+        private:
+        
+        // ============= utils of getNextToken() =============
+
+        void skipIgnoredTokens();
+        bool isWordStart(char c) const;
+        Token tokenizeQuotedString();
+        Token tokenizeWordToken();
+        Token tokenizeUnknownToken();
+
+        // ============== utils of parseString() ==============
+
+        bool isEscapedQuote() const;
+        void advanceBy(size_t n);
+        std::string extractString(size_t start) const;
+        void consumeClosingQuote();
+        void consumeStringContent();
+        void throwNewlineInStringError() const;
+        void throwUnterminatedStringError() const;
+
+
 };
 
 #endif

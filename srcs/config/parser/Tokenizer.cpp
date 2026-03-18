@@ -112,6 +112,11 @@ static bool isSymbol(char c)
     );
 }
 
+static bool isNewline(char c)
+{
+    return (c == '\n');
+}
+
 /**
 * @brief Get the next token from the input string.
 *
@@ -126,68 +131,28 @@ static bool isSymbol(char c)
 Token Tokenizer::getNextToken()
 {
     g_accessLog << "[LEXER] "
-                << "Processing token at line " 
-                << line_ << ", column " 
+                << "Processing token at line "
+                << line_ << ", column "
                 << column_ << std::endl;
 
     while (hasNext())
     {
+        skipIgnoredTokens();
+
+        if (!hasNext()) break;
+
         char currentChar = input_[pos_];
 
-        if (std::isspace(static_cast<unsigned char>(currentChar)))
-        {
-            skipWhitespace();
-            continue;
-        }
+        if (currentChar == '"') return (tokenizeQuotedString());
 
-        if (currentChar == '#')
-        {
-            skipComment();
-            continue;
-        }
+        if (isSymbol(currentChar)) return (tokenizeSymbols(currentChar));
 
-        // Handle quoted strings
-        if (currentChar == '"')
-        {
-            std::string str = parseString();
-            return (Token(
-				TOKEN_STRING, 
-				str,
-				line_,
-				column_ - str.size() - 2)); // exclude quotes
-        }
+        if (isWordStart(currentChar)) return (tokenizeWordToken());
 
-        // Handle Symbols
-        if (isSymbol(currentChar))
-            return (tokenizeSymbols(currentChar));
-        
-        // Handle generic words
-        // Includes directives, paths, numbers, filenames, etc.
-        if (!std::isspace(static_cast<unsigned char>(currentChar)) &&
-			!isSymbol(currentChar) && currentChar != '#' && currentChar != '"')
-        {
-            std::string word = parseWord();
-            return (Token(TOKEN_STRING, word, line_, column_ - word.size()));
-        }
-
-        // Unknown character
-        pos_++;
-        column_++;
-
-        return (Token(
-			TOKEN_UNKNOWN,
-			std::string(1, currentChar),
-            line_,
-			column_ - 1)
-		);
+        return (tokenizeUnknownToken());
     }
 
-    return (Token(
-		TOKEN_EOF, 
-		"", 
-		line_, 
-		column_)
-	);
+    return (Token(TOKEN_EOF, "", line_, column_));
 }
 
 // ============= Private Methods =============
@@ -249,13 +214,14 @@ void Tokenizer::skipWhitespace()
 **/
 void Tokenizer::skipComment()
 {
-    while (hasNext() && input_[pos_] != '\n')
+    const char NEWLINE = '\n';
+    while (hasNext() && input_[pos_] != NEWLINE)
     {
         pos_++;
         column_++;
     }
 
-    if (hasNext() && input_[pos_] == '\n')
+    if (hasNext() && input_[pos_] == NEWLINE)
     {
         pos_++;
         line_++;
@@ -277,47 +243,13 @@ void Tokenizer::skipComment()
 **/
 std::string Tokenizer::parseString()
 {
-    pos_++;
-    column_++;
+    ++pos_;
+    ++column_;
     size_t start = pos_;
 
-    while (hasNext() && input_[pos_] != '"')
-    {
-        if (input_[pos_] == '\n')
-        {
-            std::string error_msg = "Newline in string literal starting at line" +
-                std::string(SPACE) + toStr(line_) + ", column " + toStr(column_);
-            throw std::runtime_error(error_msg);
-        }
-
-        // Handle escaped quotes
-        if (input_[pos_] == '\\' && pos_ + 1 < input_.size()
-            && input_[pos_ + 1] == '"')
-        {
-            pos_ += 2;
-            column_ += 2;
-            continue;
-        }
-
-        pos_++;
-        column_++;
-    }
-
-    if (!hasNext() || input_[pos_] != '"')
-    {
-        std::string error_msg = "Unterminated string starting at line " + toStr(line_) +
-            ", column " + toStr(column_);
-        throw std::runtime_error(error_msg);
-    }
-
-
-    std::string str = input_.substr(start, pos_ - start);
-
-    if (hasNext() && input_[pos_] == '"')
-    {
-        pos_++;
-        column_++;
-    }
+    consumeStringContent();
+    std::string str = extractString(start);
+    consumeClosingQuote();
 
     return (str);
 }
@@ -380,4 +312,194 @@ Token Tokenizer::tokenizeSymbols(char currentChar)
 				line_, 
 				column_ - 1));
     }
+}
+
+// ============== utils of getNextToken() ==============
+
+/**
+ * @brief Skips all non-meaningful characters such as whitespace and comments.
+ */
+void Tokenizer::skipIgnoredTokens()
+{
+    while (hasNext())
+    {
+        char currentChar = input_[pos_];
+
+        if (std::isspace(static_cast<unsigned char>(currentChar)))
+        {
+            skipWhitespace();
+            continue;
+        }
+
+        if (currentChar == '#')
+        {
+            skipComment();
+            continue;
+        }
+
+        break;
+    }
+}
+
+/**
+ * @brief Determines whether a character can start a word token.
+ *
+ * @param c Character to evaluate.
+ *
+ * @return true if the character can start a word token; false otherwise.
+ */
+bool Tokenizer::isWordStart(char c) const
+{
+    return (
+        !std::isspace(static_cast<unsigned char>(c)) &&
+        !isSymbol(c) &&
+        c != '#' &&
+        c != '"'
+    );
+}
+
+/**
+ * @brief Tokenizes a quoted string.
+ *
+ * @return Token representing the parsed string.
+ */
+Token Tokenizer::tokenizeQuotedString()
+{
+    std::string str = parseString();
+
+    return (
+        Token(
+            TOKEN_STRING,
+            str,
+            line_,
+            column_ - str.size() - 2
+        )
+    );
+}
+
+/**
+ * @brief Tokenizes a generic word.
+ *
+ * Parses a sequence of characters representing a word token
+ * (e.g., directive name, path, number, etc.).
+ *
+ * @return Token representing the parsed word.
+ */
+Token Tokenizer::tokenizeWordToken()
+{
+    std::string word = parseWord();
+
+    return (
+        Token(
+            TOKEN_STRING,
+            word,
+            line_,
+            column_ - word.size()
+        )
+    );
+}
+
+/**
+ * @brief Tokenizes an unknown or unsupported character.
+ *
+ * @return Token representing the unknown character.
+ */
+
+Token Tokenizer::tokenizeUnknownToken()
+{
+    char currentChar = input_[pos_];
+
+    ++pos_;
+    ++column_;
+
+    return (
+        Token(
+            TOKEN_UNKNOWN,
+            std::string(1, currentChar),
+            line_,
+            column_ - 1
+        )
+    );
+}
+
+// ============== utils of parseString() ==============
+
+/**
+ * @brief Consumes characters inside a string literal until closing quote.
+ *
+ * Handles escape sequences and validates that no newline appears inside
+ * the string. Throws if the string is unterminated or malformed.
+ */
+void Tokenizer::consumeStringContent()
+{
+    while (hasNext() && input_[pos_] != '"')
+    {
+        if (isNewline(input_[pos_])) throwNewlineInStringError();
+
+        if (isEscapedQuote())
+        {
+            advanceBy(2);
+            continue;
+        }
+
+        advanceBy(1);
+    }
+
+    if (!hasNext() || input_[pos_] != '"') throwUnterminatedStringError();
+}
+
+bool Tokenizer::isEscapedQuote() const
+{
+    return (
+        input_[pos_] == '\\' &&
+        pos_ + 1 < input_.size() &&
+        input_[pos_ + 1] == '"'
+    );
+}
+
+void Tokenizer::advanceBy(size_t n)
+{
+    pos_ += n;
+    column_ += n;
+}
+
+/**
+ * @brief Extracts the parsed string content.
+ *
+ * @param start Starting position of string content.
+ *
+ * @return Extracted string (without quotes).
+ */
+std::string Tokenizer::extractString(size_t start) const
+{
+    return (input_.substr(start, pos_ - start));
+}
+
+/**
+ * @brief Consumes the closing quote of a string literal.
+ */
+void Tokenizer::consumeClosingQuote()
+{
+    ++pos_;
+    ++column_;
+}
+
+// ===== error helpers =====
+
+void Tokenizer::throwUnterminatedStringError() const
+{
+    std::string error_msg =
+        "Unterminated string starting at line " +
+        toStr(line_) + ", column " + toStr(column_);
+
+    throw std::runtime_error(error_msg);
+}
+
+void Tokenizer::throwNewlineInStringError() const
+{
+    std::string error_msg =
+        "Newline in string literal starting at line " +
+        toStr(line_) + ", column " + toStr(column_);
+
+    throw std::runtime_error(error_msg);
 }

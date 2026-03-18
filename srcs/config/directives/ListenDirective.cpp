@@ -14,7 +14,7 @@ namespace cfg
         uint16_t port,
         bool isDefault
     )
-        : ip_(ip.empty() ? "0.0.0.0" : ip),
+        : ip_(ip.empty() ? IPV4_ANY_ADDRESS : ip),
           port_(port),
           isDefault_(isDefault)
     {}
