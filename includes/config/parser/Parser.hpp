@@ -161,7 +161,7 @@ namespace cfg
 				const Token& token
             );
 
-            // ===== Utils of parseRedirct =====
+            // ===== Utils of parseRedirect() =====
 
             void parseReturnTwoArgs(
                 cfg::Location& loc,
@@ -176,10 +176,39 @@ namespace cfg
                 const Token& token
             );
 
+            // ===== Utils of parseListen() =====
+            
+            void extractListenArgs(
+                const std::vector<std::string>& values,
+                const Token& token,
+                std::string& address,
+                bool& isDefault
+            );
+
+            void splitListenAddress(
+                const std::string& address,
+                const Token& token,
+                std::string& ip,
+                std::string& portStr
+            );
+
+            uint16_t parseListenPort(
+                const std::string& portStr,
+                const Token& token
+            );
+
+            void addListenDirective(
+                Server& srv,
+                const Token& token,
+                const std::string& ip,
+                uint16_t port,
+                bool isDefault
+            );
+
             // ===== Helpers =====
 
             const Token& current() const;
-            bool is(TokenType type) const;
+            bool isType(TokenType type) const;
             bool isValue(const std::string& val) const;
             bool isLine(size_t line) const;
             void consume(TokenType type, const std::string& what);

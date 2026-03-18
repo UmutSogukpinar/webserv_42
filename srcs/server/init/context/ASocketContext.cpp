@@ -12,7 +12,7 @@
 #include "utils.hpp"
 
 
-// * ===================== ASocketContext =====================
+// ===================== ASocketContext =====================
 
 // init static variable
 int ASocketContext::epfd_ = -1;
@@ -27,7 +27,7 @@ ASocketContext::ASocketContext(
 // Destructor
 ASocketContext::~ASocketContext() {}
 
-// * ===================== ListenerContext =====================
+// ===================== ListenerContext =====================
 
 ListenerContext::ListenerContext(
     int fd, 

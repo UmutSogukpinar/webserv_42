@@ -72,7 +72,7 @@ std::string Tokenizer::toString() const
     return (result);
 }
 
-// * ============= Getters =============
+// ============= Getters =============
 
 const std::vector<Token>& Tokenizer::getTokens() const
 {
@@ -84,7 +84,7 @@ const std::string& Tokenizer::getFileName() const
     return (filename_);
 }
 
-// * ============= Methods =============
+// ============= Methods =============
 
 /**
 * @brief Check if there are more tokens to process.
@@ -190,7 +190,7 @@ Token Tokenizer::getNextToken()
 	);
 }
 
-// * ============= Private Methods =============
+// ============= Private Methods =============
 
 /**
  * @brief Parse a generic word (directive name, argument, path, or number).

@@ -6,25 +6,23 @@
 #include "../../includes/config/Config.hpp"
 #include "../../includes/utils/utils.hpp"
 
-// * ======= Extern global log(s) =======
-
+// ======= Extern global log(s) =======
 extern std::ofstream g_accessLog;
 
-// * ================== Constructors & Destructor ==================
+// ================== Constructors & Destructor ==================
 
 cfg::Config::Config() {}
-
 cfg::Config::~Config() {}
 
 
-// * ========================== Getters ===========================
+// ========================== Getters ===========================
 
 const std::vector<cfg::Server>& cfg::Config::getServers() const
 {
     return (servers_);
 }
 
-// * =========================== Methods ===========================
+// =========================== Methods ===========================
 
 void cfg::Config::addServer(const cfg::Server& srv)
 {
@@ -68,10 +66,10 @@ void cfg::Config::validate() const
     if (servers_.empty()) 
         throw std::runtime_error("config error: no server blocks defined");
     
-    std::vector<cfg::Server>::const_iterator server;
+    std::vector<cfg::Server>::const_iterator server = servers_.begin();
     try
     {
-        for (server = servers_.begin(); server != servers_.end(); ++server) server->validate();
+        for (; server != servers_.end(); ++server) server->validate();
     } 
     catch(const std::exception& e) 
     {
@@ -84,7 +82,7 @@ void cfg::Config::validate() const
                 << std::endl;
 }
 
-// * =========================== Debug ============================
+// =========================== Debug ============================
 
 void cfg::Config::debugPrint() const
 {

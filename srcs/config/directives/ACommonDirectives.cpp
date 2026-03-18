@@ -12,7 +12,7 @@ cfg::ACommonDirectives::ACommonDirectives()
 
 cfg::ACommonDirectives::~ACommonDirectives() {}
 
-// * ==================== Getters ====================
+// ==================== Getters ====================
 
 const std::vector<ConfigValue<std::string> >&
 cfg::ACommonDirectives::getIndexes() const
@@ -48,7 +48,7 @@ bool cfg::ACommonDirectives::getIsAutoIndexSet() const
 	return (isAutoIndexSet_);
 }
 
-// * ==================== Setters ====================
+// ==================== Setters ====================
 
 void cfg::ACommonDirectives::setRoot(
     const ConfigValue<std::string>& root)
@@ -72,7 +72,7 @@ void cfg::ACommonDirectives::setAutoIndexSet(bool isAutoIndexSet)
 	isAutoIndexSet_ = isAutoIndexSet;
 }
 
-// * ==================== Adders ====================
+// ==================== Adders ====================
 
 void cfg::ACommonDirectives::addErrorPage(
     uint16_t code,

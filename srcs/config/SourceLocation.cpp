@@ -1,7 +1,7 @@
 // ===== Standard includes =====
 #include "../../includes/config/SourceLocation.hpp"
 
-// * ========== Constructors ==========
+// ========== Constructors ==========
 
 SourceLocation::SourceLocation()
     : file_(), line_(0), column_(0)

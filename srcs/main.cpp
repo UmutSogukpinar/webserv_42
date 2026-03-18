@@ -32,13 +32,11 @@ static void startHttpServer(cfg::Config* config);
 int main(int argc, char **argv)
 {
     cfg::Config * config = NULL;
-    char * program = argv[0];
+    char* program = argv[0];
 
-    // Open log file
-    if (!open_log_file())
-        return (EXIT_FAILURE);
+    if (!open_log_file()) return (EXIT_FAILURE);
 
-    // Check for correct number of arguments
+    // Check number of arguments
     if (argc != 2)
     {
         std::cerr << RED << ERROR << RESET << SPACE
@@ -67,7 +65,7 @@ int main(int argc, char **argv)
     return (EXIT_SUCCESS);
 }
 
-// * ========= Functions =========
+// ========= Functions =========
 
 /**
  * @brief Starts the HTTP server using the provided configuration.
@@ -92,7 +90,6 @@ static void startHttpServer(cfg::Config* config)
                   << "Server error: " << e.what() << "\n";
 
         if (server) delete server;
-
         throw ;
     }
 
@@ -101,11 +98,6 @@ static void startHttpServer(cfg::Config* config)
 
 /**
  * @brief Loads, parses, resolves, and validates a configuration file.
- *
- * This function represents the complete configuration initialization
- * pipeline. Any failure during file loading, parsing, directive
- * resolution, or validation is considered fatal and results in an
- * exception being thrown.
  *
  * @param configFilePath Path to the configuration file.
  *
@@ -118,7 +110,7 @@ static void startHttpServer(cfg::Config* config)
  */
 static cfg::Config * createConfig(const char * configFilePath)
 {
-    cfg::Config * config = NULL;
+    cfg::Config* config = NULL;
 
     try
     {
@@ -127,7 +119,7 @@ static cfg::Config * createConfig(const char * configFilePath)
         config->resolveDirectives();
         config->validate();
 
-        // debug
+        // * debug
         config->debugPrint();
         return (config);
     }
@@ -210,10 +202,6 @@ static std::string loadFile(const std::string &path)
 
 /**
  * Opens the access log file for writing.
- *
- * The file is opened in write-only mode and truncated if it already exists.
- * If the file cannot be opened (e.g. missing directory or permission issues),
- * an error message is printed to stderr and the function returns false.
  *
  * @return (bool): true  if the log file was successfully opened 
  *                  otherwise returns false

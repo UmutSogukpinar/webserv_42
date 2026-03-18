@@ -2,7 +2,7 @@
 #include "../../includes/http/Response.hpp"
 #include "../../includes/utils/utils.hpp"
 
-// * ================== Constructor & Destructor ==================
+// ================== Constructor & Destructor ==================
 
 // TODO: Implement more status codes IF needed
 /**
@@ -22,7 +22,7 @@ http::Response::Response() : statusCode_(HTTP_OK), body_(""), reasonPhrase_("OK"
  */
 http::Response::~Response() {}
 
-// * ========================== Methods ==========================
+// ========================== Methods ==========================
 
 /**
  * @brief Sets the HTTP status code and reason phrase for the response.

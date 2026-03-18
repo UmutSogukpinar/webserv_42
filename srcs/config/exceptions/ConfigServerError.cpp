@@ -2,7 +2,7 @@
 #include "../../../includes/config/SourceLocation.hpp"
 #include <sstream>
 
-// * =========== Constructions ===========
+// =========== Constructions ===========
 
 configServerError::configServerError(
     const std::string& message,

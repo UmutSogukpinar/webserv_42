@@ -10,6 +10,13 @@
 
 typedef uint16_t http_status;
 
+namespace SizeUnit
+{
+    static const size_t KB = 1024;
+    static const size_t MB = KB * 1024;
+    static const size_t GB = MB * 1024;
+}
+
 // ============== Color codes for terminal output ==============
 
 # ifndef RED
@@ -66,86 +73,32 @@ typedef uint16_t http_status;
 
 // ============== HTTP Status Codes ==============
 
-# ifndef HTTP_OK
-#  define HTTP_OK 200
-# endif
+enum HttpStatus
+{
+    HTTP_OK = 200,
+    HTTP_CREATED = 201,
+    HTTP_NO_CONTENT = 204,
 
-# ifndef HTTP_CREATED
-#  define HTTP_CREATED 201
-# endif
+    HTTP_MOVED_PERMANENTLY = 301,
+    HTTP_FOUND = 302,
+    HTTP_NOT_MODIFIED = 304,
+    HTTP_TEMPORARY_REDIRECT = 307,
 
-# ifndef HTTP_NO_CONTENT
-#  define HTTP_NO_CONTENT 204
-# endif
+    HTTP_BAD_REQUEST = 400,
+    HTTP_UNAUTHORIZED = 401,
+    HTTP_FORBIDDEN = 403,
+    HTTP_NOT_FOUND = 404,
+    HTTP_METHOD_NOT_ALLOWED = 405,
+    HTTP_LENGTH_REQUIRED = 411,
+    HTTP_PAYLOAD_TOO_LARGE = 413,
+    HTTP_URI_TOO_LONG = 414,
+    HTTP_UNSUPPORTED_MEDIA_TYPE = 415,
+    HTTP_HEADERS_TOO_LARGE = 431,
 
-# ifndef HTTP_MOVED_PERMANENTLY
-#  define HTTP_MOVED_PERMANENTLY 301
-# endif
-
-# ifndef HTTP_FOUND
-#  define HTTP_FOUND 302
-# endif
-
-# ifndef HTTP_NOT_MODIFIED
-#  define HTTP_NOT_MODIFIED 304
-# endif
-
-# ifndef HTTP_TEMPORARY_REDIRECT
-#  define HTTP_TEMPORARY_REDIRECT 307
-# endif
-
-# ifndef HTTP_BAD_REQUEST
-#  define HTTP_BAD_REQUEST 400
-# endif
-
-# ifndef HTTP_UNAUTHORIZED
-#  define HTTP_UNAUTHORIZED 401
-# endif
-
-# ifndef HTTP_FORBIDDEN
-#  define HTTP_FORBIDDEN 403
-# endif
-
-# ifndef HTTP_NOT_FOUND
-#  define HTTP_NOT_FOUND 404
-# endif
-
-#ifndef HTTP_METHOD_NOT_ALLOWED
-# define HTTP_METHOD_NOT_ALLOWED 405
-#endif
-
-#ifndef HTTP_LENGTH_REQUIRED
-# define HTTP_LENGTH_REQUIRED 411
-#endif
-
-#ifndef HTTP_PAYLOAD_TOO_LARGE
-# define HTTP_PAYLOAD_TOO_LARGE 413
-#endif
-
-#ifndef HTTP_URI_TOO_LONG
-# define HTTP_URI_TOO_LONG 414
-#endif
-
-#ifndef HTTP_UNSUPPORTED_MEDIA_TYPE
-# define HTTP_UNSUPPORTED_MEDIA_TYPE 415
-#endif
-
-#ifndef HTTP_HEADERS_TOO_LARGE
-# define HTTP_HEADERS_TOO_LARGE 431
-#endif
-
-#ifndef HTTP_INTERNAL_SERVER_ERROR
-# define HTTP_INTERNAL_SERVER_ERROR 500
-#endif
-
-#ifndef HTTP_NOT_IMPLEMENTED
-# define HTTP_NOT_IMPLEMENTED 501
-#endif
-
-#ifndef HTTP_VERSION_NOT_SUPPORTED
-# define HTTP_VERSION_NOT_SUPPORTED 505
-#endif
-
+    HTTP_INTERNAL_SERVER_ERROR = 500,
+    HTTP_NOT_IMPLEMENTED = 501,
+    HTTP_VERSION_NOT_SUPPORTED = 505
+};
 
 // ============== Buffer Size ==============
 

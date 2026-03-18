@@ -31,6 +31,7 @@ SRC_FILES	:=	main.cpp										\
 				$(CFG_DIR)/exceptions/ConfigLocationError.cpp	\
 				$(CFG_DIR)/exceptions/ConfigServerError.cpp		\
 				$(CFG_DIR)/parser/CommonDirectiveParser.cpp		\
+				$(CFG_DIR)/parser/ListenDirectiveParser.cpp		\
 				$(CFG_DIR)/parser/LocationDirectiveParser.cpp	\
 				$(CFG_DIR)/parser/LocationParser.cpp			\
 				$(CFG_DIR)/parser/Parser.cpp					\

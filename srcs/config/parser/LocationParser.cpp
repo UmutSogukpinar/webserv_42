@@ -42,15 +42,15 @@ void cfg::Parser::parseLocationBlock(
 
     while (current().getType() != TOKEN_RBRACE)
     {
-        if (is(TOKEN_EOF)) errorAt(current(), "unexpected end of file, expecting '}'");
+        if (isType(TOKEN_EOF)) errorAt(current(), "unexpected end of file, expecting '}'");
 
-        if (is(TOKEN_COMMENT))
+        if (isType(TOKEN_COMMENT))
         {
             ++pos_;
             continue;
         }
 
-        if (!is(TOKEN_STRING))
+        if (!isType(TOKEN_STRING))
             errorAt(current(),
 			        "expected directive name inside 'location' block");
 

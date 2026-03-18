@@ -6,17 +6,19 @@
 #include "../../../includes/config/parser/Tokenizer.hpp"
 #include "../../../includes/utils/utils.hpp"
 
-// * ========== Constructors & Destructor ==========
+// ========== Constructors & Destructor ==========
 
 cfg::Parser::Parser(cfg::Config &config, const Tokenizer &tokenizer)
-    : config_(config), tokenizer_(tokenizer), toks_(0), pos_(0)
+    : config_(config),
+    tokenizer_(tokenizer),
+    toks_(0), pos_(0)
 {
     parse();
 }
 
 cfg::Parser::~Parser() {}
 
-// * =============== Core parsing logic ===============
+// =============== Core parsing logic ===============
 
 /**
  * @brief Main parsing loop.
@@ -33,18 +35,20 @@ void cfg::Parser::parse()
     toks_ = &tokenizer_.getTokens();
     pos_ = 0;
 
-    while (!is(TOKEN_EOF))
+    while (!isType(TOKEN_EOF))
     {
         skipTrivials();
 
-        if (is(TOKEN_STRING) && isValue(directive::SERVER))
+        if (isType(TOKEN_STRING) && isValue(directive::SERVER))
         {
             parseServerBlock();
-            continue;
+            continue ;
         }
 
-        errorAt(current(),
-                std::string("unexpected token ") + quote(current().getValue()));
+        errorAt(
+            current(),
+            std::string("unexpected token ") + quote(current().getValue())
+        );
     }
 }
 
@@ -61,15 +65,18 @@ void cfg::Parser::parseServerBlock()
 
     cfg::Server srv(srcLoc);
 
-    while (!is(TOKEN_RBRACE))
+    while (!isType(TOKEN_RBRACE))
     {
-        if (is(TOKEN_EOF))
+        if (isType(TOKEN_EOF))
             errorAt(current(), "unexpected end of file, expecting \"}\"");
 
         skipTrivials();
 
-        if (!is(TOKEN_STRING))
-            errorAt(current(), "expected directive name inside 'server' block");
+        if (!isType(TOKEN_STRING))
+            errorAt(
+                current(), 
+                "expected directive name inside 'server' block"
+            );
 
         parseServerDirective(srv);
     }
@@ -78,7 +85,7 @@ void cfg::Parser::parseServerBlock()
     config_.addServer(srv);
 }
 
-// * =============== Directive dispatch ===============
+// =============== Directive dispatch ===============
 
 /**
  * @brief Parses a single directive inside a `server { ... }` block.
@@ -94,28 +101,28 @@ void cfg::Parser::parseServerDirective(cfg::Server &srv)
 {
     const Token &token = current();
     const std::string key = token.getValue();
-    const size_t directiveLine = token.getLine(); // store line where directive starts
-    ++pos_;                                    // consume directive name
+    const size_t directiveLineStart = token.getLine();
+    ++pos_; // consume directive name
 
     std::vector<std::string> values;
 
-    while (!is(TOKEN_SEMICOLON))
+    while (!isType(TOKEN_SEMICOLON))
     {
-        if (is(TOKEN_EOF))
+        if (isType(TOKEN_EOF))
             errorAt(current(),
                     "unexpected end of file while parsing directive");
 
-        if (is(TOKEN_LBRACE))
+        if (isType(TOKEN_LBRACE))
         {
             if (key == directive::LOCATION) break;
             errorAt(current(),
                     "unexpected '{' inside directive (missing ';'?)");
         }
 
-        if (is(TOKEN_RBRACE)) errorAt(current(), "missing ';' before '}'");
+        if (isType(TOKEN_RBRACE)) errorAt(current(), "missing ';' before '}'");
 
         // Newline / line mismatch check
-        if (!isLine(directiveLine))
+        if (!isLine(directiveLineStart))
             errorAt(current(), "directive values cannot span multiple lines");
 
         values.push_back(current().getValue());
@@ -132,7 +139,8 @@ void cfg::Parser::parseServerDirective(cfg::Server &srv)
  * @brief Dispatches a parsed `server` directive to its specialized handler.
  *
  * Known directives:
- * - listen, server_name, root, index, error_page, autoindex, location, CMBS
+ * - listen, server_name, root, index,
+ *  error_page, autoindex, location, client_max_body_size
  *
  * @param key    Directive name token value (e.g., "listen").
  * @param server Target server object to mutate.
@@ -172,7 +180,7 @@ void cfg::Parser::dispatchServerDirective(
     }
 }
 
-// * =============== Getters ===============
+// =============== Getters ===============
 
 const cfg::Config &cfg::Parser::getConfig() const
 {

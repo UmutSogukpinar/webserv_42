@@ -37,7 +37,7 @@ namespace cfg
         return (ip_ < other.ip_);
     }
 
-    // * ======= Getters =======
+    // ======= Getters =======
 
     const std::string& ListenDirective::getIp() const
     {
@@ -56,7 +56,7 @@ namespace cfg
         return (isDefault_);
     }
 
-    // * ==================== Validation ====================
+    // ==================== Validation ====================
 
 	/**
 	 * Validates the `listen` directive configuration.

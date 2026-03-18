@@ -74,7 +74,7 @@ void cfg::Parser::consumeSemicolon(const std::string& directive)
  **/
 void cfg::Parser::skipTrivials()
 {
-    while (is(TOKEN_COMMENT)) ++pos_;
+    while (isType(TOKEN_COMMENT)) ++pos_;
 }
 
 /**
@@ -84,7 +84,7 @@ void cfg::Parser::skipTrivials()
  *
  * @return true If the current token type matches; false otherwise.
  */
-bool cfg::Parser::is(TokenType type) const
+bool cfg::Parser::isType(TokenType type) const
 {
     return (current().getType() == type);
 }

@@ -10,7 +10,7 @@
 #include "../../includes/config/ConfigValue.hpp"
 #include "../../includes/config/directives/ListenDirective.hpp"
 
-// * ================== Constructor & Destructor ==================
+// ================== Constructor & Destructor ==================
 
 extern std::ofstream g_accessLog;
 
@@ -62,7 +62,7 @@ core::Server::~Server()
 }
 
 
-// * =========================== Methods ===========================
+// =========================== Methods ===========================
 
 // Simple signal flag for graceful stop (Ctrl+C)
 volatile sig_atomic_t g_running = 1;
