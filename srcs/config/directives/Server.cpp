@@ -95,6 +95,7 @@ static void checkDuplicateListenDirective(
  * @throws std::runtime_error If a duplicate or invalid listen directive
  *         is detected for this server.
  */
+#include "iostream"
 void cfg::Server::addListen(const ConfigValue<cfg::ListenDirective>& entry)
 {
     const cfg::ListenDirective& incoming = entry.getValue();
@@ -104,7 +105,6 @@ void cfg::Server::addListen(const ConfigValue<cfg::ListenDirective>& entry)
     for (; listen != listen_.end(); ++listen)
     {
         const cfg::ListenDirective& existing = listen->getValue();
-
         if (existing == incoming)
         {
             checkDuplicateDefaultServer(existing, incoming);

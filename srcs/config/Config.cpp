@@ -1,6 +1,7 @@
 // ===== Standard includes =====
 #include <iostream>
 #include <fstream>
+#include <set>
 
 // ===== Custom includes =====
 #include "../../includes/config/Config.hpp"
@@ -52,6 +53,8 @@ void cfg::Config::resolveDirectives()
                 << std::endl;
 }
 
+// =========================== Validations ===========================
+
 /**
  * Validates the entire configuration.
  *
@@ -60,12 +63,12 @@ void cfg::Config::resolveDirectives()
  *
  * @throws std::exception if any server validation fails
  */
-
 void cfg::Config::validate() const
 {
     if (servers_.empty()) 
         throw std::runtime_error("config error: no server blocks defined");
     
+    validateDefaultServers();
     std::vector<cfg::Server>::const_iterator server = servers_.begin();
     try
     {
@@ -80,6 +83,37 @@ void cfg::Config::validate() const
     g_accessLog << "\n" << INFO
                 << " ======== Validation completed ========"  
                 << std::endl;
+}
+
+void cfg::Config::validateDefaultServers() const
+{
+    std::set<cfg::ListenDirective> defaultServers;
+
+    std::vector<cfg::Server>::const_iterator serverIt = servers_.begin();
+    for (; serverIt != servers_.end(); ++serverIt)
+    {
+        const std::vector<ConfigValue<cfg::ListenDirective> >& 
+        listens = serverIt->getListen();
+
+        std::vector<ConfigValue<cfg::ListenDirective> >::
+        const_iterator listenIt =listens.begin();
+        for (; listenIt != listens.end(); ++listenIt)
+        {
+            const cfg::ListenDirective& listenEntry =listenIt->getValue();
+
+            if (!listenEntry.isDefault()) continue ;
+
+            if (defaultServers.find(listenEntry) != defaultServers.end())
+            {
+                throw std::runtime_error(
+                    "duplicate default server for "
+                    + listenEntry.getIp() + ":" + toStr(listenEntry.getPort())
+                );
+            }
+
+            defaultServers.insert(listenEntry);
+        }
+    }
 }
 
 // =========================== Debug ============================

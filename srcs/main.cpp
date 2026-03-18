@@ -141,7 +141,7 @@ static cfg::Config * createConfig(const char * configFilePath)
  *
  * @return (cfg::Config): The parsed configuration object.
  **/
-static cfg::Config *parseConfig(
+static cfg::Config* parseConfig(
     const std::string& source,
     const std::string& filename
 )

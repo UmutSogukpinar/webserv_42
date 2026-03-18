@@ -1,6 +1,7 @@
 // ===== Standard includes =====
-#include <fstream>
 #include <set>
+#include <fstream>
+#include <iostream>
 #include <sys/epoll.h>
 
 // ===== Custom includes =====
@@ -11,8 +12,6 @@
 #include "../../includes/config/directives/ListenDirective.hpp"
 
 // ================== Constructor & Destructor ==================
-
-extern std::ofstream g_accessLog;
 
 // ctor
 core::Server::Server(const cfg::Config &config)
@@ -25,7 +24,7 @@ core::Server::Server(const cfg::Config &config)
 	setupListeningSockets();
 	registerListenSockets();
 
-	g_accessLog	<< INFO << SPACE
+	std::cout	<< BLUE << INFO << RESET << SPACE
 				<< "HTTP Server initialized" << std::endl;
 }
 
@@ -57,7 +56,7 @@ core::Server::~Server()
     if (epfd_ >= 0) close(epfd_);
     epfd_ = INVALID_EPFD;
 
-    g_accessLog << SHUTDOWN << RESET << SPACE
+    std::cout	<< RED << SHUTDOWN << RESET << SPACE
                 << "HTTP Server destroyed." << std::endl;
 }
 
@@ -87,7 +86,7 @@ static void handle_sigint(int)
  */
 void core::Server::run()
 {
-	g_accessLog	<< GREEN << RUNNING << RESET << SPACE
+	std::cout	<< GREEN << RUNNING << RESET << SPACE
 				<< "Server is running..." << std::endl;
 
 	signal(SIGINT, handle_sigint);
