@@ -16,7 +16,7 @@ namespace cfg
 	{
 	private:
 
-		std::vector<ConfigValue<ListenDirective> >	listen_;
+		std::vector<ConfigValue<ListenDirective> >	listens_;
 		std::vector<ConfigValue<std::string> >		serverNames_;
 		ConfigValue<std::size_t>					clientMaxBodySize_;
 		std::vector<cfg::Location>					locations_;
@@ -55,11 +55,24 @@ namespace cfg
 
 		void debugPrint() const;
 
+		// ===== Setting defaults =====
+
+        void setDefaults();
+
+		// ===== Cascading =====
+
+		void cascade();
+
 		// ===== Validation =====
+
 		void validate() const;
 
-		// ===== Resolution =====
-		void resolveDirectives();
+
+        // =========== Utils of setDefaults() ===========
+
+        void setDefaultIndexes();
+        void setDefaultLocations();
+        void setDefaultListens();
 
 	};
 }

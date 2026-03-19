@@ -20,20 +20,18 @@ cfg::ACommonDirectives::getIndexes() const
     return (indexes_);
 }
 
-const std::map<uint16_t, ConfigValue<std::string> >&
-cfg::ACommonDirectives::getErrorPages() const
+const std::map<uint16_t, ConfigValue<std::string> >&cfg
+::ACommonDirectives::getErrorPages() const
 {
     return (errorPages_);
 }
 
-const ConfigValue<std::string>&
-cfg::ACommonDirectives::getRoot() const
+const ConfigValue<std::string>&cfg::ACommonDirectives::getRoot() const
 {
     return (root_);
 }
 
-const ConfigValue<bool>&
-cfg::ACommonDirectives::getAutoIndex() const
+const ConfigValue<bool>&cfg::ACommonDirectives::getAutoIndex() const
 {
     return (autoIndex_);
 }
@@ -50,14 +48,12 @@ bool cfg::ACommonDirectives::getIsAutoIndexSet() const
 
 // ==================== Setters ====================
 
-void cfg::ACommonDirectives::setRoot(
-    const ConfigValue<std::string>& root)
+void cfg::ACommonDirectives::setRoot(const ConfigValue<std::string>& root)
 {
     root_ = root;
 }
 
-void cfg::ACommonDirectives::setAutoIndex(
-    const ConfigValue<bool>& autoIndex)
+void cfg::ACommonDirectives::setAutoIndex(const ConfigValue<bool>& autoIndex)
 {
     autoIndex_ = autoIndex;
 }
@@ -76,21 +72,15 @@ void cfg::ACommonDirectives::setAutoIndexSet(bool isAutoIndexSet)
 
 void cfg::ACommonDirectives::addErrorPage(
     uint16_t code,
-    const ConfigValue<std::string>& path)
+    const ConfigValue<std::string>& path
+)
 {
     errorPages_[code] = path;
 }
 
 void cfg::ACommonDirectives::addIndexes(
-    const std::vector<ConfigValue<std::string> > & files)
+const std::vector<ConfigValue<std::string> > & files)
 {
-	// clear indexes_ vector
 	indexes_.clear();
-
-	// add elements into the indexes_ vector
-    indexes_.insert(
-        indexes_.end(),
-        files.begin(),
-        files.end()
-    );
+    indexes_.insert(indexes_.end(), files.begin(), files.end());
 }

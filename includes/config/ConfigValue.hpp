@@ -21,6 +21,10 @@ class ConfigValue
 		: value_(), loc_()
 	{}
 
+	ConfigValue(const T &value)
+		: value_(value), loc_()
+	{}
+
 	ConfigValue(const T &value, const SourceLocation &loc)
 		: value_(value), loc_(loc)
 	{}

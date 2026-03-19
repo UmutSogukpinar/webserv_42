@@ -116,7 +116,7 @@ static cfg::Config * createConfig(const char * configFilePath)
     {
         std::string fileContent = loadFile(configFilePath);
         config = parseConfig(fileContent, configFilePath);
-        config->resolveDirectives();
+        config->cascade();
         config->validate();
 
         // * debug

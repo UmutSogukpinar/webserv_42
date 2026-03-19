@@ -80,21 +80,21 @@ namespace cfg
 
         void addAcceptedMethod(const ConfigValue<std::string>& method);
 
+        // =============== Setting Defaults ===============
+
+		void setDefaults();
+
+        // =============== Cascading ===============
+
+		void cascade(const Server & server);
+
         // =============== Validation ===============
 
         void validate(const SourceLocation & srcLoc) const;
 
-        // =============== Resolution ===============
-
-		void resolveDirectives(const Server & server);
-
         // =============== Debug ===============
 
         void debugPrint() const;
-
-        // =============== Utils ===============
-
-        static bool isValidHttpMethod(const std::string& method);
 
     private:
 
@@ -105,7 +105,14 @@ namespace cfg
         void validateMethods() const;
         void validateUploadPath() const;
         void validateReturn() const;
-	
+        static bool isValidHttpMethod(const std::string& method);
+
+
+        // ======== Utils of setDefaults() ========
+
+        void cfg::Location::setDefaultAllowedMethods();
+
+        
     };
 }
 

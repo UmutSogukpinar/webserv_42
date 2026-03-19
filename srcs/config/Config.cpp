@@ -30,6 +30,17 @@ void cfg::Config::addServer(const cfg::Server& srv)
     servers_.push_back(srv);
 }
 
+// =========================== Setting Defaults ===========================
+
+void cfg::Config::setDefaults()
+{
+    std::vector<cfg::Server>::iterator server;
+    server = servers_.begin();
+	for (; server != servers_.end(); ++server) server->setDefaults();
+}
+
+// =========================== Cascading ===========================
+
 /**
  * Resolves and finalizes effective directive values for all servers and locations.
  *
@@ -38,18 +49,21 @@ void cfg::Config::addServer(const cfg::Server& srv)
  *  - Validate resolved directive consistency
  *  - Prepare configuration for runtime access
  */
-void cfg::Config::resolveDirectives()
+void cfg::Config::cascade()
 {
     std::vector<cfg::Server>::iterator server;
-	try{
-		for (server = servers_.begin(); server != servers_.end(); ++server)
-            server->resolveDirectives();
+	try
+    {
+        server = servers_.begin();
+		for (; server != servers_.end(); ++server) server->cascade();
 	}
-	catch(const std::exception& e){
+	catch(const std::exception& e)
+    {
 		std::cerr << e.what() << '\n';
 	}
+
 	g_accessLog << "\n" << INFO
-                << " ======== Resolution completed ========"  
+                << " ======== Cascade completed ========"  
                 << std::endl;
 }
 

@@ -13,7 +13,9 @@ extern std::ofstream g_accessLog;
 // ========== Constructors / Destructor ==========
 
 cfg::Server::Server(SourceLocation sourceLocation) 
-: srcLoc_(sourceLocation) {}
+: clientMaxBodySize_(ConfigValue(1 * SizeUnit::MB)),
+srcLoc_(sourceLocation), 
+ACommonDirectives() {}
 
 cfg::Server::~Server() {}
 
@@ -22,17 +24,17 @@ cfg::Server::~Server() {}
 const std::vector<ConfigValue<cfg::ListenDirective > >&
 cfg::Server::getListen() const
 {
-    return (listen_);
+    return (listens_);
 }
 
 std::vector<cfg::ListenDirective>
 cfg::Server::getListenDirectives() const
 {
     std::vector<cfg::ListenDirective> result;
-    result.reserve(listen_.size());
+    result.reserve(listens_.size());
 
-    for (size_t i = 0; i < listen_.size(); ++i)
-        result.push_back(listen_[i].getValue());
+    for (size_t i = 0; i < listens_.size(); ++i)
+        result.push_back(listens_[i].getValue());
 
     return (result);
 }
@@ -100,9 +102,9 @@ void cfg::Server::addListen(const ConfigValue<cfg::ListenDirective>& entry)
 {
     const cfg::ListenDirective& incoming = entry.getValue();
     std::vector<ConfigValue<cfg::ListenDirective> >::
-    const_iterator listen = listen_.begin();
+    const_iterator listen = listens_.begin();
 
-    for (; listen != listen_.end(); ++listen)
+    for (; listen != listens_.end(); ++listen)
     {
         const cfg::ListenDirective& existing = listen->getValue();
         if (existing == incoming)
@@ -112,7 +114,7 @@ void cfg::Server::addListen(const ConfigValue<cfg::ListenDirective>& entry)
         }
     }
 
-    listen_.push_back(entry);
+    listens_.push_back(entry);
 }
 
 /**
@@ -146,32 +148,42 @@ void cfg::Server::addLocation(const cfg::Location& location)
     locations_.push_back(location);
 }
 
-// ========== Validatiton ==========
+// ========== Setting defaults ==========
 
-void cfg::Server::validate() const
+void cfg::Server::setDefaults()
 {
-    if (listen_.empty())
-        throw configServerError("server block has no listen directive", srcLoc_);
+    setDefaultIndexes();
+    setDefaultLocations();
+    setDefaultListens();
 
-    // Validate listen directives
-    std::vector<ConfigValue<cfg::ListenDirective> >::const_iterator listen = listen_.begin();
-    for (; listen != listen_.end(); ++listen)
-        listen->getValue().validate();
-
-    // Validate locations if any
-    std::vector<cfg::Location>::const_iterator loc = locations_.begin();
-    for (; loc != locations_.end(); ++loc) loc->validate(loc->getSrcLoc());
-    
+    std::vector<cfg::Location>::iterator locIt = locations_.begin();
+    for (; locIt != locations_.end(); ++locIt)
+        locIt->setDefaults();
 }
 
-// ========== Resolution ==========
+// ========== Cascade ==========
 
-void cfg::Server::resolveDirectives()
+void cfg::Server::cascade()
 {
     std::vector<cfg::Location>::iterator location = locations_.begin();
 
 	for (; location != locations_.end(); ++location)
-		location->resolveDirectives(*this);
+		location->cascade(*this);
+}
+
+// ========== Validatiton ==========
+
+void cfg::Server::validate() const
+{
+    if (listens_.empty())
+        throw configServerError("server block has no listen directive", srcLoc_);
+
+    std::vector<ConfigValue<cfg::ListenDirective> >::const_iterator listen = listens_.begin();
+    for (; listen != listens_.end(); ++listen)
+        listen->getValue().validate();
+
+    std::vector<cfg::Location>::const_iterator loc = locations_.begin();
+    for (; loc != locations_.end(); ++loc) loc->validate(loc->getSrcLoc());
 }
 
 // =========== Utils of addListen() ===========
@@ -220,6 +232,43 @@ static void checkDuplicateListenDirective(
     }
 }
 
+// =========== Utils of setDefaults() ===========
+
+void cfg::Server::setDefaultIndexes()
+{
+    if (!indexes_.empty()) return ;
+
+    const std::string DEFAULT_INDEX = "index.html";
+
+    indexes_.push_back(ConfigValue<std::string>(DEFAULT_INDEX));
+}
+
+void cfg::Server::setDefaultLocations()
+{
+    if (!locations_.empty()) return ;
+
+    const std::string DEFAULT_ROOT = "/";
+
+    locations_.push_back(
+        Location(
+            ConfigValue<std::string>(DEFAULT_ROOT, SourceLocation()),
+            SourceLocation()
+        )
+    );
+}
+
+void cfg::Server::setDefaultListens()
+{
+    if (!listens_.empty()) return ;
+
+    const std::string DEFAULT_IP = "0.0.0.0";
+    const int DEFAULT_PORT = 8080;
+
+    listens_.push_back(
+        ConfigValue(ListenDirective(DEFAULT_IP, DEFAULT_PORT, false))
+    );
+}
+
 // ===== Debug =====
 
 void cfg::Server::debugPrint() const
@@ -227,16 +276,16 @@ void cfg::Server::debugPrint() const
     g_accessLog << "Server {\n";
 
     g_accessLog << "  listen: ";
-    if (listen_.empty())
+    if (listens_.empty())
     {
         g_accessLog << "<empty>";
     }
     else
     {
-        for (size_t i = 0; i < listen_.size(); ++i)
+        for (size_t i = 0; i < listens_.size(); ++i)
         {
             const cfg::ListenDirective &listen =
-                listen_[i].getValue();
+                listens_[i].getValue();
 
             g_accessLog << listen.getIp()
                         << ":" << listen.getPort();

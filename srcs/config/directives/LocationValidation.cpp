@@ -23,11 +23,16 @@ void cfg::Location::validate(const SourceLocation & srcLoc) const
     std::string path = path_.getValue();
 
     if (path.empty())
-        throw ConfigLocationError("location path cannot be empty", path_.getLocation());
+        throw ConfigLocationError(
+            "location path cannot be empty", 
+            path_.getLocation()
+        );
 
     if (path[0] != '/')
-        throw ConfigLocationError("location path must start with '/'", path_.getLocation());
-
+        throw ConfigLocationError(
+            "location path must start with '/'",
+            path_.getLocation()
+        );
 
     validateCgi(srcLoc);
     validateMethods();	
@@ -37,15 +42,6 @@ void cfg::Location::validate(const SourceLocation & srcLoc) const
 
 /**
  * @brief Validates the semantic correctness of the `return` directive.
- *
- * Validation rules:
- * - If no `return` directive is defined, validation is skipped.
- * - Redirect responses (3xx status codes) must define a return parameter.
- * - When present, the return parameter must not be empty.
- * - For redirects (3xx), the return parameter must be a valid URI,
- *   either an absolute URI or a path starting with '/'.
- * - For non-redirect responses, the return parameter is treated as
- *   response body text and is not further validated.
  *
  * @throws ConfigLocationError
  *         Thrown if the `return` directive configuration is invalid.
@@ -170,14 +166,6 @@ void cfg::Location::validateMethods() const
 /**
  * @brief Validates the logical consistency of CGI directives in a location.
  *
- * Ensures that the CGI-related configuration of this location is
- * logically complete and unambiguous. A location must explicitly
- * either define CGI handling or explicitly disable it.
- *
- * After verifying logical consistency, this function delegates
- * environment- and filesystem-dependent checks to
- * `validateCgiConfiguration()`.
- *
  * @param srcLoc Source location used for accurate error reporting.
  *
  * @throws ConfigLocationError
@@ -241,4 +229,24 @@ void cfg::Location::validateCgiConfiguration() const
                 cgiScript_.getLocation()
             );
     }
+}
+
+/**
+ * @brief Checks whether a given string is a supported HTTP method.
+ *
+ * @param method (std::string): The HTTP method name to validate.
+ *
+ * @return (bool): true if the method is supported, false otherwise.
+ */
+bool cfg::Location::isValidHttpMethod(const std::string& method)
+{
+    static const char* valid[] = {
+        "GET", "POST", "DELETE", "PUT", "PATCH"
+    };
+
+    for (size_t i = 0; i < sizeof(valid) / sizeof(valid[0]); ++i)
+    {
+        if (method == valid[i]) return (true);
+    }
+    return (false);
 }

@@ -36,7 +36,6 @@ cfg::Location::Location(
 
 cfg::Location::~Location() {}
 
-
 // '==' overload
 bool cfg::Location::operator==(const Location & other) const
 {
@@ -162,27 +161,6 @@ void cfg::Location::setHasRedirectUrl(bool doesHaveRedirectUrl)
 // ==================== Adders ====================
 
 /**
- * @brief Checks whether a given string is a supported HTTP method.
- *
- * @param method (std::string): The HTTP method name to validate.
- *
- * @return (bool): true if the method is supported, false otherwise.
- */
-bool cfg::Location::isValidHttpMethod(const std::string& method)
-{
-    static const char * valid[] = {
-        "GET", "POST", "DELETE"
-    };
-
-    for (size_t i = 0; i < sizeof(valid) / sizeof(valid[0]); ++i)
-    {
-        if (method == valid[i])
-            return (true);
-    }
-    return (false);
-}
-
-/**
  * @brief Adds an allowed HTTP method to the location configuration.
  *
  * @param method (ConfigValue<string>): The HTTP method to add, including its source location.
@@ -201,6 +179,15 @@ void cfg::Location::addAcceptedMethod(const ConfigValue<std::string>& method)
     acceptedMethods_.push_back(method);
 }
 
+// ==================== Setting Defaults ====================
+
+void cfg::Location::setDefaults()
+{
+    setDefaultAllowedMethods();
+}
+
+// ==================== Cascade ====================
+
 /**
  * Inherit unset directives from the parent server configuration.
  *
@@ -209,23 +196,38 @@ void cfg::Location::addAcceptedMethod(const ConfigValue<std::string>& method)
  *
  * @param server (const cfg::Server &): The parent Server configuration to inherit from.
  */
-void cfg::Location::resolveDirectives(const cfg::Server & server)
+void cfg::Location::cascade(const cfg::Server & server)
 {
-    // Inherit root path
     if (!isRootSet_ && server.getIsRootSet())
         setRoot(server.getRoot());
 
-    // Inherit autoindex
     if (!isAutoIndexSet_ && server.getIsAutoIndexSet())
         setAutoIndex(server.getAutoIndex());
 
-    // Inherit indexes
     if (indexes_.empty() && !server.getIndexes().empty())
         indexes_ = server.getIndexes();
 
-    // Inherit error pages
     if (errorPages_.empty() && !server.getErrorPages().empty())
         errorPages_ = server.getErrorPages();
+}
+
+// ==================== utils of setDefaults ====================
+
+void cfg::Location::setDefaultAllowedMethods()
+{
+    if (!acceptedMethods_.empty()) return ;
+
+    static const char* const DEFAULT_METHODS[] = {
+        "GET",
+    };
+    static const size_t DEFAULT_METHOD_COUNT = 1;
+
+    for (size_t i = 0; i < DEFAULT_METHOD_COUNT; ++i)
+    {
+        acceptedMethods_.push_back(
+            ConfigValue<std::string>(DEFAULT_METHODS[i])
+        );
+    }
 }
 
 // debug

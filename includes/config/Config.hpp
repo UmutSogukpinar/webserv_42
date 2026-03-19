@@ -24,7 +24,14 @@ namespace cfg
             // ============= Methods =============
 
             void addServer(const cfg::Server& server);
-			void resolveDirectives();
+
+            // ========== Setting  defaults ==========
+
+            void setDefaults();
+
+            // ========== Cascading ==========
+
+			void cascade();
 
             // ========== Validation ==========
             void validate() const;
