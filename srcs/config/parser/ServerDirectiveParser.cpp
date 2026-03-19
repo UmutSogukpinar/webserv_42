@@ -1,3 +1,7 @@
+// ===== Standard includes =====
+#include <limits>
+
+// ===== Custom includes =====
 #include "../../../includes/config/parser/Parser.hpp"
 #include "../../../includes/config/ConfigValue.hpp"
 #include "../../../includes/utils/utils.hpp"
@@ -66,6 +70,34 @@ static size_t convertToBit(char c)
     }
 }
 
+// ===== forward declarations =====
+static size_t buildBodySize(
+    cfg::Parser* self,
+    size_t baseValue,
+    size_t multiplier,
+    const Token& token
+);
+
+static size_t parseBodySizeNumber(
+    cfg::Parser* self,
+    const std::string& numberPart,
+    const Token& token
+);
+
+static void extractBodySizeParts(
+    cfg::Parser* self,
+    const std::string& value,
+    const Token& token,
+    std::string& numberPart,
+    size_t& multiplier
+);
+
+static void validateSingleValueDirective(
+    cfg::Parser* self,
+    const std::vector<std::string>& values,
+    const Token& token
+);
+
 /**
  * @brief Parse the 'client_max_body_size' directive.
  * 
@@ -86,43 +118,132 @@ void cfg::Parser::parseCMBS(
     const Token& token
 )
 {
-    if (values.size() != 1)
-        errorAt(token, "invalid number of arguments in 'client_max_body_size' directive");
+    std::string numberPart;
+    size_t multiplier;
+    size_t baseValue;
+    size_t finalSize;
 
-    const std::string& val = values[0];
-    if (val.empty())
-        errorAt(token, "missing value in 'client_max_body_size' directive");
+    validateSingleValueDirective(this, values, token);
+    extractBodySizeParts(this, values[0], token, numberPart, multiplier);
+    baseValue = parseBodySizeNumber(this, numberPart, token);
+    finalSize = buildBodySize(this, baseValue, multiplier, token);
 
-    size_t multiplier = 1;
-    std::string numberPart = val;
-    char lastChar = val[val.size() - 1];
+    srv.setClientMaxBodySize(
+        ConfigValue<size_t>(finalSize, token, file_)
+    );
+}
 
-    // === Handle suffixes ===
-    if (!std::isdigit(lastChar))
+// ============ Utils of parseCMBS() ============
+
+static size_t buildBodySize(
+    cfg::Parser* self,
+    size_t baseValue,
+    size_t multiplier,
+    const Token& token
+)
+{
+    const size_t MAX_SIZE = std::numeric_limits<size_t>::max();
+
+    if (baseValue > MAX_SIZE / multiplier)
     {
-        multiplier = convertToBit(lastChar);
-		if (multiplier == 0)
-			errorAt(token, "invalid size unit '" + std::string(1, lastChar)
-                           + "' in 'client_max_body_size' directive");
-        numberPart = val.substr(0, val.size() - 1);
+        self->errorAt(token, "client_max_body_size is too large");
     }
 
-    size_t size = 0;
-    try 
+    return (baseValue * multiplier);
+}
+
+
+static size_t parseBodySizeNumber(
+    cfg::Parser* self,
+    const std::string& numberPart,
+    const Token& token
+)
+{
+    static const size_t MIN_CLIENT_BODY_SIZE = 1;
+
+    long parsedValue;
+
+    try
     {
-        size = static_cast<size_t>(ft_stoi(numberPart)) * multiplier;
+        parsedValue = ft_stoi(numberPart);
     }
-    catch (const std::exception&) 
+    catch (const std::exception&)
     {
-        errorAt(
+        self->errorAt(
             token,
-            "invalid numeric value '" + 
-            numberPart+ "' in 'client_max_body_size' directive"
+            "invalid numeric value '" + numberPart
+            + "' in 'client_max_body_size' directive"
         );
     }
 
-    if (size == 0)
-        errorAt(token, "client_max_body_size must be greater than 0");
+    if (parsedValue < static_cast<long>(MIN_CLIENT_BODY_SIZE))
+    {
+        self->errorAt(
+            token,
+            "client_max_body_size must be greater than 0"
+        );
+    }
 
-    srv.setClientMaxBodySize(ConfigValue<size_t>(size, token, file_));
+    return (static_cast<size_t>(parsedValue));
+}
+
+static void extractBodySizeParts(
+    cfg::Parser* self,
+    const std::string& value,
+    const Token& token,
+    std::string& numberPart,
+    size_t& multiplier
+)
+{
+    static const size_t DEFAULT_BODY_SIZE_MULTIPLIER = 1;
+    static const size_t SUFFIX_LENGTH = 1;
+
+    const char lastChar = value[value.size() - 1];
+
+    numberPart = value;
+    multiplier = DEFAULT_BODY_SIZE_MULTIPLIER;
+
+    if (std::isdigit(static_cast<unsigned char>(lastChar))) return ;
+
+    multiplier = convertToBit(lastChar);
+    if (multiplier == 0)
+    {
+        self->errorAt(
+            token,
+            "invalid size unit '" + std::string(1, lastChar)
+            + "' in 'client_max_body_size' directive"
+        );
+    }
+
+    numberPart = value.substr(0, value.size() - SUFFIX_LENGTH);
+    if (numberPart.empty())
+    {
+        self->errorAt(
+            token,
+            "invalid numeric value '' in 'client_max_body_size' directive"
+        );
+    }
+}
+
+static void validateSingleValueDirective(
+    cfg::Parser* self,
+    const std::vector<std::string>& values,
+    const Token& token
+)
+{
+    if (values.size() != 1)
+    {
+        self->errorAt(
+            token,
+            "invalid number of arguments in 'client_max_body_size' directive"
+        );
+    }
+
+    if (values[0].empty())
+    {
+        self->errorAt(
+            token,
+            "missing value in 'client_max_body_size' directive"
+        );
+    }
 }

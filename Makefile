@@ -43,6 +43,7 @@ SRC_FILES	:=	main.cpp										\
 				$(CFG_DIR)/Config.cpp							\
 				$(CFG_DIR)/SourceLocation.cpp					\
 				$(HTTP_DIR)/Request.cpp							\
+				$(HTTP_DIR)/resolveServer.cpp					\
 				$(HTTP_DIR)/Response.cpp						\
 				$(SRV_DIR)/exceptions/ServerError.cpp			\
 				$(SRV_DIR)/init/context/ASocketContext.cpp		\

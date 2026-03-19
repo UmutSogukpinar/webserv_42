@@ -13,13 +13,15 @@ extern std::ofstream g_accessLog;
 // ========== Constructors / Destructor ==========
 
 cfg::Server::Server(SourceLocation sourceLocation) 
-: clientMaxBodySize_(ConfigValue(1 * SizeUnit::MB)),
-srcLoc_(sourceLocation), 
-ACommonDirectives() {}
+: ACommonDirectives(),
+clientMaxBodySize_(ConfigValue<size_t>(1 * SizeUnit::MB)),
+srcLoc_(sourceLocation) 
+{}
 
 cfg::Server::~Server() {}
 
 // ========== Getters ==========
+
 
 const std::vector<ConfigValue<cfg::ListenDirective > >&
 cfg::Server::getListen() const
@@ -265,7 +267,9 @@ void cfg::Server::setDefaultListens()
     const int DEFAULT_PORT = 8080;
 
     listens_.push_back(
-        ConfigValue(ListenDirective(DEFAULT_IP, DEFAULT_PORT, false))
+        ConfigValue<ListenDirective>(
+            ListenDirective(DEFAULT_IP, DEFAULT_PORT, false)
+        )
     );
 }
 

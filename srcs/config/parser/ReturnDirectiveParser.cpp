@@ -1,3 +1,4 @@
+// ===== Custom includes =====
 #include "../../../includes/config/parser/Parser.hpp"
 #include "../../../includes/utils/utils.hpp"
 
@@ -109,12 +110,8 @@ void cfg::Parser::parseReturnSingleArg(
 	{
 		const int code = parseStatusCode(value, token, this);
 		loc.setReturnCode(ConfigValue<int>(code, token, file_));
-		return  ;
 	}
-
-	// return <uri_or_text>;
-	loc.setReturnCode(ConfigValue<int>(HTTP_FOUND, token, file_));
-	loc.setRedirectUrl(ConfigValue<std::string>(value, token, file_));
+	else errorAt(token,"invalid return directive format");
 }
 
 /**
@@ -148,7 +145,10 @@ static int parseStatusCode(
 	cfg::Parser* self
 )
 {
-	int code;
+	static const int HTTP_STATUS_MIN = 100;
+	static const int HTTP_STATUS_MAX = 599;
+
+	int code = 0;
 
 	try
 	{
@@ -156,11 +156,14 @@ static int parseStatusCode(
 	}
 	catch (const std::exception&)
 	{
-		self->errorAt(token, "invalid status code '" + s + "' in 'return' directive");
+		self->errorAt(
+			token, 
+			"invalid status code '" + s + "' in 'return' directive"
+		);
 	}
 
-	if (code < 100 || code > 599)
+	if (code < HTTP_STATUS_MIN || code > HTTP_STATUS_MAX)
 		self->errorAt(token, "invalid status code in 'return' directive");
-
+	
 	return (code);
 }

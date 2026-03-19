@@ -107,10 +107,9 @@ namespace cfg
         void validateReturn() const;
         static bool isValidHttpMethod(const std::string& method);
 
-
         // ======== Utils of setDefaults() ========
 
-        void cfg::Location::setDefaultAllowedMethods();
+        void setDefaultAllowedMethods();
 
         
     };

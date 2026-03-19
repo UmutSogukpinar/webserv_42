@@ -17,7 +17,7 @@ ClientContext::ClientContext(
     core::ListenerRuntime * listener
 )
     : ASocketContext(fd, listener),
-    conn_(fd, listener, listener ? listener->getDefaultServer() : NULL)
+    conn_(fd, listener)
 {}
 
 ClientContext::~ClientContext() {}
@@ -34,7 +34,6 @@ void ClientContext::handleEvent(uint32_t events)
     }
 
     if (handleReadEvent(events)) return ;
-
     if (handleWriteEvent(events)) return ;
 }
 

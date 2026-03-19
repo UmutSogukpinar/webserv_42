@@ -9,7 +9,7 @@
 
 http::Request::Request()
     :   keepAlive_(true),
-        isChunked_(false), 
+        isChunked_(false),
         contentLength_(0)
 {}
 
@@ -17,22 +17,49 @@ http::Request::~Request() {}
 
 // ========================== Methods ==========================
 
+/**
+ * @brief Reset the HTTP request to its initial empty state.
+ */
 void http::Request::reset()
 {
+    keepAlive_ = true;
+    isChunked_ = false;
+    contentLength_ = 0;
+
+    target_.clear();
+    body_.clear();
+
     method_.clear();
     version_.clear();
-    headers_.clear();
-    body_.clear();
     path_.clear();
-    contentLength_ = 0;
+
+    cookies_.clear();
+    headers_.clear();
 }
+
+bool http::Request::hasBody() const
+{
+    if (hasHeader(TRANSFER_ENCODING_HEADER)) return (true);
+
+    const std::string contentLength = getHeader(CONTENT_LENGTH_HEADER);
+
+    if (!contentLength.empty())
+    {
+        size_t length = ft_stoi(contentLength);
+        return (length > 0);
+    }
+
+    return (false);
+}
+
+bool http::Request::hasHeader(const std::string& key) const
+{
+    return (headers_.find(toLower(key)) != headers_.end());
+}
+
 
 /**
  * @brief Parses the full HTTP header block of a request.
- *
- * Resets the current request state, parses the request line, extracts and
- * parses all header lines, and then performs post-processing and validation
- * on the parsed headers.z
  *
  * @param headerBlock The raw HTTP header block to parse.
  * @param status Reference to the HTTP status code updated during parsing.
@@ -45,11 +72,14 @@ void http::Request::reset()
 bool http::Request:: parseHeaderBlock(const std::string &headerBlock, http_status &status)
 {
     const std::string LINE_ENDER = "\r\n";
-    status = HTTP_BAD_REQUEST;
     reset();
 
     std::size_t lineEnd = headerBlock.find(LINE_ENDER);
-    if (lineEnd == std::string::npos) return (false);
+    if (lineEnd == std::string::npos)
+    {
+        
+        return (false);
+    }
 
     const std::string requestLine = headerBlock.substr(0, lineEnd);
     if (!parseRequestLine(requestLine, status)) return (false);
@@ -431,6 +461,27 @@ const std::string & http::Request::getBody() const
 size_t http::Request::getBodySize() const
 {
     return (body_.size());
+}
+
+const std::string & http::Request::getPath() const
+{
+    return (path_);
+}
+
+const std::string & http::Request::getVersion() const
+{
+    return (version_);
+}
+
+std::string http::Request::getHeader(const std::string& key) const
+{
+    std::map<std::string, std::string>::
+    const_iterator it = headers_.find(key);
+
+    if (it == headers_.end())
+        return ("");
+
+    return (it->second);
 }
 
 void http::Request::setBody(const std::string & body)

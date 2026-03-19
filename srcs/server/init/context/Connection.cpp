@@ -10,11 +10,11 @@
 
 // ============= Ctor & Dtor =============
 
-Connection::Connection(int clientFd, core::ListenerRuntime * listener, cfg::Server *server)
+Connection::Connection(int clientFd, core::ListenerRuntime * listener)
     : clientFd_(clientFd),
       status_(HTTP_BAD_REQUEST),
       listener_(listener),
-      server_(server),
+      server_(NULL),
       state_(READING_HEADERS),
       contentLength_(0),
       headersComplete_(false),
@@ -34,16 +34,13 @@ Connection::~Connection() {}
  */
 void Connection::feed(const char *data, size_t len)
 {
-    if (!headersComplete_)
+    if (!headersComplete_ && inputBuffer_.size() > http::HEADER_BUFFER_SIZE)
     {
-        if (inputBuffer_.size() > http::HEADER_BUFFER_SIZE)
-        {
-            keepAlive_ = false;
-            shouldClose_ = true;
-            state_ = WRITING;
-            status_ = HTTP_HEADERS_TOO_LARGE;
-            return ;
-        }
+        keepAlive_ = false;
+        shouldClose_ = true;
+        status_ = HTTP_HEADERS_TOO_LARGE;
+        state_ = WRITING;
+        return ;
     }
 
     inputBuffer_.append(data, len);
@@ -81,6 +78,10 @@ void Connection::readingProcess()
         {
             case READING_HEADERS:
                 parseHeader();
+                break;
+
+            case RESOLVING_SERVER:
+                resolveServer();
                 break;
 
             case READING_BODY:
@@ -136,9 +137,7 @@ void Connection::parseHeader()
 
     headersComplete_ = true;
     contentLength_ = request_.getContentLength();
-
-    if (contentLength_ > 0) state_ = READING_BODY;
-    else state_ = PROCESSING;
+    state_ = RESOLVING_SERVER;
 }
 
 /**
@@ -201,7 +200,7 @@ void Connection::parseChunkedBody()
     while (true)
     {
         size_t pos = inputBuffer_.find(CRLF);
-        if (pos == std::string::npos) return;
+        if (pos == std::string::npos) return ;
 
         std::string hexSize = inputBuffer_.substr(0, pos);
         long chunkSize = strtol(hexSize.c_str(), NULL, 16);

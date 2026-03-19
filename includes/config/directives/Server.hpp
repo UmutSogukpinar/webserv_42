@@ -30,7 +30,7 @@ namespace cfg
 		~Server();
 
 		// ===== Getters =====
-
+		
 		const std::vector<ConfigValue<ListenDirective> >
 		& getListen() const;
 		std::vector<cfg::ListenDirective> getListenDirectives() const;

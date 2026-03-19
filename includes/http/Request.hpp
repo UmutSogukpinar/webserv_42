@@ -26,6 +26,7 @@ namespace http
 
 namespace http
 {
+
 	class Request
 	{
 		private:
@@ -44,21 +45,30 @@ namespace http
 			std::map<std::string, std::string> headers_;
 			std::map<std::string, std::string> cookies_;
 
+
 		public:
 			Request();
 			~Request();
+
+			bool hasBody() const;
+			std::string getHeader(const std::string& key) const;
+			bool hasHeader(const std::string& key) const;
+
 
 			bool parseHeaderBlock(
 				const std::string& headerBlock, 
 				http_status & status
 			);
 
-			// ======Getters & Setters ======
+			// ====== Getters & Setters ======
 
 			bool getIsChunked() const;
 			int getContentLength() const;
 			size_t getBodySize() const;
 			const std::string & getBody() const;
+			const std::string & getVersion() const;
+			const std::string & getPath() const;
+			
 
 			void setBody(const std::string & body);
 
