@@ -57,7 +57,6 @@ bool http::Request::hasHeader(const std::string& key) const
     return (headers_.find(toLower(key)) != headers_.end());
 }
 
-
 /**
  * @brief Parses the full HTTP header block of a request.
  *
@@ -71,22 +70,20 @@ bool http::Request::hasHeader(const std::string& key) const
  */
 bool http::Request:: parseHeaderBlock(const std::string &headerBlock, http_status &status)
 {
-    const std::string LINE_ENDER = "\r\n";
     reset();
+    const std::string LINE_ENDER = "\r\n";
 
     std::size_t lineEnd = headerBlock.find(LINE_ENDER);
     if (lineEnd == std::string::npos)
     {
-        
+        status = HTTP_BAD_REQUEST;
         return (false);
     }
 
     const std::string requestLine = headerBlock.substr(0, lineEnd);
     if (!parseRequestLine(requestLine, status)) return (false);
-
     std::size_t headersStartPos = lineEnd + LINE_ENDER.size();
     if (!extractAndParseHeaders(headerBlock, headersStartPos)) return (false);
-
     return (processHeaders(status));
 }
 
@@ -103,7 +100,7 @@ bool http::Request:: parseHeaderBlock(const std::string &headerBlock, http_statu
  */
 bool http::Request::parseRequestLine(const std::string &line, http_status &status)
 {
-    char SPACE_CHAR = ' ';
+    static const char SPACE_CHAR = ' ';
     int NEXT_CHAR = 1;
 
     std::size_t methodIndex = line.find(SPACE_CHAR);
@@ -112,18 +109,12 @@ bool http::Request::parseRequestLine(const std::string &line, http_status &statu
     std::size_t targetIndex = line.find(SPACE_CHAR, methodIndex + NEXT_CHAR);
     if (targetIndex == std::string::npos) return (false);
 
-    std::size_t versionIndex = line.find(SPACE_CHAR, targetIndex + NEXT_CHAR);
-    if (versionIndex == std::string::npos) return (false);
-
     method_ = line.substr(0, methodIndex);
     target_ = line.substr(
         methodIndex + NEXT_CHAR, 
         targetIndex - (methodIndex + NEXT_CHAR)
     );
-    version_ = line.substr(
-        targetIndex + NEXT_CHAR, 
-        versionIndex - (targetIndex + NEXT_CHAR)
-    );
+    version_ = line.substr(targetIndex + NEXT_CHAR);
 
     if (!isRequestLineValid(status)) return (false);
 

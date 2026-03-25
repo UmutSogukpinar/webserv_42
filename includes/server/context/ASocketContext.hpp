@@ -65,7 +65,7 @@ class Connection
 		void readingProcess();
 		void writingProcess();
 
-		bool isRequestReady() const;
+		bool doesRequestFinish() const;
 
 		// ========= Getters =========
 
@@ -101,6 +101,7 @@ class Connection
 
 		ssize_t flush();
 		void reset();
+		void setError(http_status status);
 };
 
 class ASocketContext

@@ -25,12 +25,10 @@ bool Connection::validateHostHeader()
     if (request_.getVersion() == http::HTTP_VERSION_1_1 && 
         hostHeader.empty())
     {
-        status_ = HTTP_BAD_REQUEST;
-        keepAlive_ = false;
-        shouldClose_ = true;
-        state_ = WRITING;
+        setError(HTTP_BAD_REQUEST);
         return (false);
     }
+
     return (true);
 }
 
@@ -51,10 +49,7 @@ bool Connection::setResolvedServer(cfg::Server* matchedServer)
 {
     if (matchedServer == NULL)
     {
-        status_ = HTTP_INTERNAL_SERVER_ERROR;
-        keepAlive_ = false;
-        shouldClose_ = true;
-        state_ = WRITING;
+        setError(HTTP_INTERNAL_SERVER_ERROR);
         return (false);
     }
 

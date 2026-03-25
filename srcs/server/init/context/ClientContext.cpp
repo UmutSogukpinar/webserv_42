@@ -35,9 +35,8 @@ void ClientContext::handleEvent(uint32_t events)
     }
 
     if (handleReadEvent(events)) return ;
-    conn_.displayRequest(std::cout);
 
-    if (conn_.isRequestReady())
+    if (conn_.doesRequestFinish())
         updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
 
     if (handleWriteEvent(events)) return ;
@@ -54,7 +53,7 @@ bool ClientContext::handleReadEvent(uint32_t events)
 
     bool readEofReached = handleRead();
 
-    if (conn_.isRequestReady())
+    if (conn_.doesRequestFinish())
     {
         processReadyRequest();
         return (false);

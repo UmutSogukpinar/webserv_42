@@ -37,18 +37,30 @@ void Connection::feed(const char *data, size_t len)
 {
     if (!headersComplete_ && inputBuffer_.size() > http::HEADER_BUFFER_SIZE)
     {
-        keepAlive_ = false;
-        shouldClose_ = true;
-        status_ = HTTP_HEADERS_TOO_LARGE;
-        state_ = WRITING;
+        setError(HTTP_HEADERS_TOO_LARGE);
         return ;
     }
     inputBuffer_.append(data, len);
 }
 
-bool Connection::isRequestReady() const
+bool Connection::doesRequestFinish() const
 {
-    return (state_ == WRITING ? true : false);
+    return (
+        !(
+            state_ == READING_HEADERS ||
+            state_ == READING_BODY ||
+            state_ == RESOLVING_SERVER
+        )
+    );
+    
+}
+
+void Connection::setError(http_status status)
+{
+    keepAlive_ = false;
+    shouldClose_ = true;
+    status_ = status;
+    state_ = WRITING;
 }
 
 // TODO: 
@@ -72,11 +84,14 @@ bool Connection::isRequestReady() const
 void Connection::readingProcess()
 {
     bool isWorking = true;
+    const int HTTP_SUCCESS_MAX = 299;
 
     while (isWorking)
     {
-        std::cout << "state: " << state_ << std::endl;
-        int startingState = state_;
+        const int startingState = state_;
+        const std::size_t startingBufferSize = inputBuffer_.size();
+        
+        std::cout <<  "state: " << state_ << std::endl;
 
         switch (state_)
         {
@@ -97,8 +112,12 @@ void Connection::readingProcess()
                 break;
         }
 
-        if (state_ == startingState || inputBuffer_.empty())
-            isWorking = false;
+        if (status_ > HTTP_SUCCESS_MAX) break;
+
+        const bool stateChanged = (state_ != startingState);
+        const bool bufferConsumed = (inputBuffer_.size() != startingBufferSize);
+
+        if (!stateChanged && !bufferConsumed) isWorking = false;
     }
 }
 
@@ -116,14 +135,14 @@ void Connection::parseHeader()
 
     if (!request_.parseHeaderBlock(headerPart, status_))
     {
-        std::cout << "it works conn::parseHeader 12" << std::endl;
-        state_ = WRITING;
+        setError(status_);        
         return ;
     }
 
     headersComplete_ = true;
     contentLength_ = request_.getContentLength();
     state_ = RESOLVING_SERVER;
+
 }
 
 /**
@@ -147,8 +166,7 @@ void Connection::parseBody()
 
     if (contentLength_ > getMaxBodyClient())
     {
-        status_ = HTTP_PAYLOAD_TOO_LARGE;
-        state_ = WRITING;
+        setError(HTTP_PAYLOAD_TOO_LARGE);
         return ;
     }
 
