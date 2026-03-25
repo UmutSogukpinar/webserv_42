@@ -27,6 +27,30 @@ ASocketContext::ASocketContext(
 // Destructor
 ASocketContext::~ASocketContext() {}
 
+
+/**
+ * @brief Updates the epoll interest mask for this socket context.
+ *
+ * @param newEvents New epoll event mask to monitor
+ *        (e.g. EPOLLIN | EPOLLRDHUP or EPOLLIN | EPOLLOUT | EPOLLRDHUP).
+ *
+ * @throws core::ServerError If epoll_ctl() fails while updating the socket.
+ */
+void    ASocketContext::updateEvents(uint32_t newEvents)
+{
+    struct epoll_event ev;
+
+    std::memset(&ev, 0, sizeof(ev));
+    ev.events = newEvents;
+    ev.data.ptr = this;
+    if (epoll_ctl(ASocketContext::getEpollFd(), EPOLL_CTL_MOD, fd_, &ev) == -1)
+        throw core::ServerError("epoll_ctl", 
+            "", 
+            core::FATAL_HTTP_SERVER_ERROR, 
+            errno
+        );
+}
+
 // ===================== ListenerContext =====================
 
 ListenerContext::ListenerContext(
@@ -78,7 +102,10 @@ void ListenerContext::acceptDrain(int epfd)
         sockaddr_storage addr;
         socklen_t addrlen = sizeof(addr);
 
-        int clientFd = accept(this->fd_, reinterpret_cast<sockaddr*>(&addr), &addrlen);
+        int clientFd = accept(
+                    fd_,
+                    reinterpret_cast<sockaddr*>(&addr), &addrlen
+                );
 
         if (clientFd < 0)
         {
@@ -86,10 +113,8 @@ void ListenerContext::acceptDrain(int epfd)
 
             if (errno == EAGAIN || errno == EWOULDBLOCK) break;
 
-            if (errno == EMFILE
-                || errno == ENFILE 
-                || errno == ENOMEM
-                || errno == ENOBUFS
+            if (errno == EMFILE || errno == ENFILE
+                || errno == ENOMEM || errno == ENOBUFS
             )
                 throw core::ServerError(
                     "accept", "", core::FATAL_HTTP_SERVER_ERROR, errno
@@ -113,9 +138,6 @@ void ListenerContext::acceptDrain(int epfd)
 
 /**
  * @brief Initializes a newly accepted client connection.
- *
- * The socket is set to non-blocking mode, a ClientContext is created,
- * and the client is registered into the epoll instance.
  *
  * @param epfd Epoll file descriptor.
  * @param clientFd File descriptor of the accepted client socket.
@@ -153,7 +175,11 @@ void ListenerContext::setupClient(int epfd, int clientFd)
  * @throws core::ServerError If epoll_ctl() fails due to a fatal
  *                           error such as ENOMEM, EBADF, or EINVAL.
  */
-void ListenerContext::registerClientToEpoll(int epfd, int clientFd, ASocketContext* clientCtx)
+void ListenerContext::registerClientToEpoll(
+    int epfd,
+    int clientFd,
+    ASocketContext* clientCtx
+)
 {
     epoll_event ev;
     std::memset(&ev, 0, sizeof(ev));
@@ -169,7 +195,7 @@ void ListenerContext::registerClientToEpoll(int epfd, int clientFd, ASocketConte
         if (errno == EEXIST)
         {
             if (epoll_ctl(epfd, EPOLL_CTL_MOD, clientFd, &ev) == 0) return ;
-            if (errno == EINTR) continue ;
+            if (errno == EINTR) continue ; // ? need loop?
         }
 
         if (errno == ENOMEM || errno == EBADF || errno == EINVAL)

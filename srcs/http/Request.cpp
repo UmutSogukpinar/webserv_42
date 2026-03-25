@@ -139,7 +139,10 @@ bool http::Request::parseRequestLine(const std::string &line, http_status &statu
  * @return true if all header lines are successfully parsed.
  * @return false if any header line is malformed or parsing fails.
  */
-bool http::Request::extractAndParseHeaders(const std::string& headerBlock, std::size_t startPos) 
+bool http::Request::extractAndParseHeaders(
+    const std::string& headerBlock, 
+    std::size_t startPos
+) 
 {
     const std::string LINE_ENDER = "\r\n";
     std::size_t pos = startPos;
@@ -267,7 +270,9 @@ void http::Request::parseCookies(const std::string & value)
  */
 static bool isVersionValid(const std::string &version)
 {
-    return (version == http::HTTP_VERSION_1_1 || version == http::HTTP_VERSION_1_0);
+    return (version == http::HTTP_VERSION_1_1 ||
+        version == http::HTTP_VERSION_1_0
+    );
 }
 
 /**
@@ -289,7 +294,7 @@ static bool isVersionValid(const std::string &version)
  */
 static bool isMethodValid(const std::string &method)
 {
-    if (method == "GET" || method == "POST" || method == "DELETE" || 
+    if (method == "GET" || method == "POST" || method == "DELETE" ||
         method == "PUT" || method == "HEAD")
         return (true);
 
@@ -492,4 +497,36 @@ void http::Request::setBody(const std::string & body)
 void http::Request::appendBody(const std::string& chunk)
 {
     body_.append(chunk);
+}
+
+
+// ======= Display Function =======
+
+void http::Request::display(std::ostream& os) const
+{
+    os << "----- Request Debug -----\n";
+    os << "method_: " << method_ << "\n";
+    os << "path_: " << path_ << "\n";
+    os << "target_: " << target_ << "\n";
+    os << "version_: " << version_ << "\n";
+    os << "keepAlive_: " << (keepAlive_ ? "true" : "false") << "\n";
+    os << "isChunked_: " << (isChunked_ ? "true" : "false") << "\n";
+    os << "contentLength_: " << contentLength_ << "\n";
+
+    os << "headers_:\n";
+    std::map<std::string, std::string>::const_iterator hit = headers_.begin();
+    for (; hit != headers_.end(); ++hit)
+    {
+        os << "    [" << hit->first << "] = " << hit->second << "\n";
+    }
+
+    os << "cookies_:\n";
+    std::map<std::string, std::string>::const_iterator cit = cookies_.begin();
+    for (; cit != cookies_.end(); ++cit)
+    {
+        os << "    [" << cit->first << "] = " << cit->second << "\n";
+    }
+
+    os << "body_: " << body_ << "\n";
+    os << "-------------------------" << std::endl;
 }

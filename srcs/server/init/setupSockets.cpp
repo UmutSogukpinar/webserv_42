@@ -31,11 +31,13 @@ void core::Server::buildListenerGroupsFromConfig()
 	for (; server != servers.end(); ++server)
 	{
         cfg::Server& srv = const_cast<cfg::Server&>(*server);
-        const std::vector<cfg::ListenDirective> & listens = srv.getListenDirectives();
+        const std::vector<cfg::ListenDirective>&
+		listens = srv.getListenDirectives();
 
         if (listens.empty()) continue;
 
-		std::vector<cfg::ListenDirective>::const_iterator listen = listens.begin();
+		std::vector<cfg::ListenDirective>::
+		const_iterator listen = listens.begin();
 		for (; listen != listens.end(); ++listen)
 		{
             const cfg::ListenDirective& key = *listen;
@@ -44,7 +46,8 @@ void core::Server::buildListenerGroupsFromConfig()
             lr.addServer(&srv);
 
             // first server becomes default unless explicit default exists
-            if (key.isDefault() || lr.getDefaultServer() == NULL) lr.setDefaultServer(&srv);
+            if (key.isDefault() || lr.getDefaultServer() == NULL) 
+				lr.setDefaultServer(&srv);
 
             // map all server names for quick lookup later
             const std::vector<std::string>& names = srv.getServerNames();
@@ -70,7 +73,8 @@ void core::Server::setupListeningSockets()
 {
     if (listeners_.empty()) throw std::runtime_error("No listen groups built");
 
-	std::map<cfg::ListenDirective, ListenerRuntime>::iterator listenersNode = listeners_.begin();
+	std::map<cfg::ListenDirective, ListenerRuntime>::
+	iterator listenersNode = listeners_.begin();
     for ( ; listenersNode != listeners_.end(); ++listenersNode)
     {
         const cfg::ListenDirective& key = listenersNode->first;
@@ -88,9 +92,6 @@ void core::Server::setupListeningSockets()
 
 /**
  * @brief Creates a TCP listening socket bound to the given IPv4 address and port.
- *
- * The special IPv4 address "0.0.0.0" is treated as 
- * INADDR_ANY (bind all interfaces).
  *
  * @param ip   IPv4 address as string (e.g. "127.0.0.1", "0.0.0.0").
  * @param port TCP port in host byte order.

@@ -24,7 +24,6 @@ namespace cfg
 } 
 namespace core { class ListenerRuntime;}
 
-
 enum ConnectionState
 {
 	READING_HEADERS,
@@ -66,6 +65,8 @@ class Connection
 		void readingProcess();
 		void writingProcess();
 
+		bool isRequestReady() const;
+
 		// ========= Getters =========
 
 		std::string &getInputBuffer();
@@ -74,7 +75,11 @@ class Connection
 		size_t getMaxBodyClient() const;
 		ConnectionState getState() const;
 
+		// ======= Display Function =======
+		void displayRequest(std::ostream& os) const;
+
 	private:
+
 		void parseHeader();
 		void resolveServer();
 		void parseBody();
@@ -113,6 +118,7 @@ class ASocketContext
 
 		// ======== Member functions ========
 		virtual void handleEvent(uint32_t events) = 0;
+		void updateEvents(uint32_t newEvents);
 		void markForDeletion();
 
 		//  ========== Setters & Getters ==========
@@ -162,7 +168,7 @@ class ClientContext : public ASocketContext
 		bool handleReadEvent(uint32_t events);
 		bool handleWriteEvent(uint32_t events);
 		bool shouldCloseFromEvents(uint32_t events) const;
-		bool processReadyRequest();
+		void processReadyRequest();
 };
 
 #endif

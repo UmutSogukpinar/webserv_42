@@ -3,6 +3,7 @@
 #include <sys/epoll.h>
 #include <cstring>
 #include <cerrno>
+#include <iostream>
 
 // ===== Custom includes =====
 #include "utils.hpp"
@@ -34,6 +35,11 @@ void ClientContext::handleEvent(uint32_t events)
     }
 
     if (handleReadEvent(events)) return ;
+    conn_.displayRequest(std::cout);
+
+    if (conn_.isRequestReady())
+        updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+
     if (handleWriteEvent(events)) return ;
 }
 
@@ -44,18 +50,17 @@ bool ClientContext::shouldCloseFromEvents(uint32_t events) const
 
 bool ClientContext::handleReadEvent(uint32_t events)
 {
-    bool peerClosed;
-
     if (!(events & EPOLLIN)) return (false);
 
-    peerClosed = handleRead();
-    if (peerClosed)
+    bool readEofReached = handleRead();
+
+    if (conn_.isRequestReady())
     {
-        markForDeletion();
-        return (true);
+        processReadyRequest();
+        return (false);
     }
 
-    if (processReadyRequest()) return (true);
+    if (readEofReached) throw core::ServerError("", "", 0);
 
     return (false);
 }
@@ -87,11 +92,9 @@ bool ClientContext::handleRead()
 
 bool ClientContext::handleWriteEvent(uint32_t events)
 {
-    bool peerClosed;
-
     if (!(events & EPOLLOUT)) return (false);
 
-    peerClosed = handleWrite();
+    bool peerClosed = handleWrite();
     if (peerClosed)
     {
         markForDeletion();
@@ -107,7 +110,7 @@ bool ClientContext::handleWrite()
     static const char response[] =
         "HTTP/1.1 200 OK\r\n"
         "Content-Type: text/plain\r\n"
-        "Content-Length: 14\r\n"
+        "Content-Length: 12\r\n"
         "Connection: close\r\n"
         "\r\n"
         "Request OK!\n";
@@ -156,7 +159,7 @@ bool ClientContext::handleWrite()
 //     }
 // }
 
-bool ClientContext::processReadyRequest()
+void ClientContext::processReadyRequest()
 {
     // if (!conn_.isRequestReady())
     //     return (false);
@@ -167,7 +170,6 @@ bool ClientContext::processReadyRequest()
     //     markForDeletion();
     //     return (true);
     // }
-    return (true);
 }
 
 // ================ Getter & Setter ================

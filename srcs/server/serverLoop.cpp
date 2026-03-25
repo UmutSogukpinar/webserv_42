@@ -1,6 +1,7 @@
 // ======== System includes ========
 #include <sys/epoll.h>
 #include <cerrno>
+#include <iostream>
 
 // ======== Custom includes ========
 #include "../../includes/server/Server.hpp"

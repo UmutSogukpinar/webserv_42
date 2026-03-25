@@ -74,6 +74,10 @@ namespace http
 
 			void appendBody(const std::string & chunk);
 
+			// ======= Display Function =======	
+			void display(std::ostream& os) const;
+			
+
 		private:
 			void reset();
 

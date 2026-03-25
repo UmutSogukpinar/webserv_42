@@ -1,11 +1,11 @@
-#include <cstddef>
-#include <string>
 #include <sys/socket.h>
+#include <cstddef>
 #include <cstdlib>
+#include <cstring>
+#include <string>
 
 #include "server/context/ASocketContext.hpp"
 #include "utils.hpp"
-#include <cstring>
 #include "server/Server.hpp"
 
 // ============= Ctor & Dtor =============
@@ -32,6 +32,7 @@ Connection::~Connection() {}
  * @param data Pointer to the incoming data received from the client socket.
  * @param len  Number of bytes contained in the incoming data buffer.
  */
+#include "iostream"
 void Connection::feed(const char *data, size_t len)
 {
     if (!headersComplete_ && inputBuffer_.size() > http::HEADER_BUFFER_SIZE)
@@ -42,9 +43,14 @@ void Connection::feed(const char *data, size_t len)
         state_ = WRITING;
         return ;
     }
-
     inputBuffer_.append(data, len);
 }
+
+bool Connection::isRequestReady() const
+{
+    return (state_ == WRITING ? true : false);
+}
+
 // TODO: 
 // void Connection::writingProcess()
 // {
@@ -55,12 +61,9 @@ void Connection::feed(const char *data, size_t len)
 //     }
 // }
 
+// TODO: update this docstring
 /**
  * @brief Processes incoming request data based on the current connection state.
- *
- * This function drives the request parsing state machine. While work can still
- * be performed, it repeatedly executes the appropriate parsing routine
- * depending on the current state:
  *
  * - READING_HEADERS → parses HTTP headers.
  * 
@@ -72,6 +75,7 @@ void Connection::readingProcess()
 
     while (isWorking)
     {
+        std::cout << "state: " << state_ << std::endl;
         int startingState = state_;
 
         switch (state_)
@@ -100,25 +104,6 @@ void Connection::readingProcess()
 
 /**
  * @brief Parses the HTTP header section from the input buffer.
- *
- * When a complete header block is available:
- * 
- * - The header portion is extracted from the buffer.
- * 
- * - The extracted header is passed to Request::parseHeaderBlock().
- * 
- * - If parsing fails, the connection transitions to WRITING in order
- *   to send an error response.
- *
- * If parsing succeeds:
- * 
- * - The headers are marked as complete.
- * 
- * - The Content-Length value is retrieved.
- * 
- * - The connection state transitions to:
- *     READING_BODY  → if a request body is expected.
- *     PROCESSING    → if no body is present.
  */
 void Connection::parseHeader()
 {
@@ -131,6 +116,7 @@ void Connection::parseHeader()
 
     if (!request_.parseHeaderBlock(headerPart, status_))
     {
+        std::cout << "it works conn::parseHeader 12" << std::endl;
         state_ = WRITING;
         return ;
     }
@@ -182,15 +168,6 @@ void Connection::parseBody()
  *     <hex chunk size>\r\n
  *     <chunk data>\r\n
  *
- * The function repeatedly:
- * 
- * - Reads the chunk size in hexadecimal.
- * 
- * - Waits until the complete chunk data is available in the buffer.
- * 
- * - Appends the chunk data to the request body.
- * 
- * - Removes the processed data from the input buffer.
  */
 void Connection::parseChunkedBody()
 {
@@ -305,4 +282,9 @@ size_t Connection::getMaxBodyClient() const
 ConnectionState Connection::getState() const
 {
 	return (state_);
+}
+
+void Connection::displayRequest(std::ostream& os) const
+{
+    request_.display(os);
 }

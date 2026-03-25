@@ -51,11 +51,9 @@ void core::Server::registerListenSockets()
  * Adds the file descriptor associated with the given socket context
  * to the epoll instance using EPOLL_CTL_ADD and EPOLLIN events.
  *
- * @param ep_fd
- *        The epoll file descriptor.
+ * @param ep_fd The epoll file descriptor.
  *
- * @param ctx
- *        A pointer to an ASocketContext representing a listening socket.
+ * @param ctx A pointer to an ASocketContext representing a listening socket.
  *
  * @throws core::ServerError
  *         Thrown if epoll_ctl fails while adding the file descriptor.

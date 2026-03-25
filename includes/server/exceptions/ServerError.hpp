@@ -35,10 +35,19 @@ namespace core
 		ServerError(const std::string& where, int sys_errno);
 
 		// App error (no errno)
-		ServerError(const std::string& where, const std::string& detail, int exit_code);
+		ServerError(
+			const std::string& where,
+			const std::string& detail,
+			int exit_code
+		);
 
-		// App error + explicit errno (rare, but sometimes useful)
-		ServerError(const std::string& where, const std::string& detail, int exit_code, int sys_errno);
+		// App error + explicit errno
+		ServerError(
+			const std::string& where,
+			const std::string& detail,
+			int exit_code,
+			int sys_errno
+		);
 
 		~ServerError() throw();
 

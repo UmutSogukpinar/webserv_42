@@ -3,6 +3,7 @@ webserv
 
 # Log files
 access.log
+*.log
 
 .DS_Store
 
