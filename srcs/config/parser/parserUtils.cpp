@@ -1,9 +1,11 @@
+// ===== Standard includes =====
 #include <stdexcept>
 #include <sstream>
 
-#include "../../includes/config/parser/Parser.hpp"
-#include "../../includes/config/parser/Tokenizer.hpp"
-#include "utils.hpp"
+// ===== Custom includes =====
+#include "../../../includes/config/parser/Parser.hpp"
+#include "../../../includes/config/parser/Tokenizer.hpp"
+#include "../../../includes/utils/utils.hpp"
 
 /**
  * @brief Report a parsing error at the given token.
@@ -36,18 +38,6 @@ const Token& cfg::Parser::current() const
 }
 
 /**
- * @brief Peek ahead at a token by an offset.
- * 
- * @param offset (size_t): The number of tokens to look ahead.
- * @return (const Token&): The token at the given offset.
- **/
-const Token& cfg::Parser::peek(size_t offset) const
-{
-    const size_t i = pos_ + offset;
-    return ((*toks_)[i]);
-}
-
-/**
  * @brief Consume a token of the expected type.
  * 
  * @param type (TokenType): The expected token type.
@@ -58,7 +48,7 @@ const Token& cfg::Parser::peek(size_t offset) const
 void cfg::Parser::consume(TokenType type, const std::string& what)
 {
     if (current().getType() != type)
-        errorAt(current(), std::string("expecting ") + what);
+        errorAt(current(), std::string("expecting \"") + what + "\"");
     ++pos_;
 }
 
@@ -83,6 +73,41 @@ void cfg::Parser::consumeSemicolon(const std::string& directive)
  **/
 void cfg::Parser::skipTrivials()
 {
-    while (current().getType() == TOKEN_COMMENT)
-        ++pos_;
+    while (isType(TOKEN_COMMENT)) ++pos_;
+}
+
+/**
+ * @brief Check whether the current token matches the given type.
+ *
+ * @param type Token type to check.
+ *
+ * @return true If the current token type matches; false otherwise.
+ */
+bool cfg::Parser::isType(TokenType type) const
+{
+    return (current().getType() == type);
+}
+
+/**
+ * @brief Check whether the current token value matches the given string.
+ *
+ * @param val String value to compare with the current token.
+ *
+ * @return true If the current token value matches; false otherwise.
+ */
+bool cfg::Parser::isValue(const std::string& val) const
+{
+    return (current().getValue() == val);
+}
+
+/**
+ * @brief Check whether the current token is on the given line.
+ *
+ * @param line Line number to compare with the current token.
+ *
+ * @return true If the current token is on the given line; false otherwise.
+ */
+bool cfg::Parser::isLine(size_t line) const
+{
+    return (current().getLine() == line);
 }

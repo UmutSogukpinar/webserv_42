@@ -1,8 +1,11 @@
 #ifndef LISTEN_DIRECTIVE_HPP
 # define LISTEN_DIRECTIVE_HPP
 
+// ===== Standard includes =====
 # include <string>
 # include <stdint.h>
+
+#define IPV4_ANY_ADDRESS "0.0.0.0"
 
 namespace cfg
 {
@@ -22,7 +25,13 @@ namespace cfg
                 bool isDefault
             );
 
+            // Destructor
             ~ListenDirective();
+
+            // ========= operator overloading =========
+
+            bool operator==(const ListenDirective& other) const;
+            bool operator<(const ListenDirective& other) const;
 
             // ========= Getters =========
 
@@ -34,9 +43,6 @@ namespace cfg
 
             void               validate() const;
 
-            // ========= Helpers =========
-
-            bool equalsAddress(const ListenDirective& other) const;
     };
 }
 

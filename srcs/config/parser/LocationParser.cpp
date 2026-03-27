@@ -1,13 +1,15 @@
+// ===== Standard includes =====
 #include <stdexcept>
 
-#include "config/parser/Parser.hpp"
-#include "config/parser/Tokenizer.hpp"
-#include "config/Config.hpp"
-#include "utils.hpp"
+// ===== Custom includes =====
+#include "../../../includes/config/parser/Parser.hpp"
+#include "../../../includes/config/parser/Tokenizer.hpp"
+#include "../../../includes/config/Config.hpp"
+#include "../../../includes/utils/utils.hpp"
 
-// =====================================
-// ========== Location Parsing ==========
-// =====================================
+// * ======================================
+// * ========== Location Parsing ==========
+// * ======================================
 
 /**
  * @brief Parse a location block and add it to the given server.
@@ -23,38 +25,39 @@ void cfg::Parser::parseLocationBlock(
     const Token& token
 )
 {
-    if (values.size() != 1)
+    static const size_t EXPECTED_LOCATION_ARGS = 1;
+
+    if (values.size() != EXPECTED_LOCATION_ARGS)
         errorAt(
             current(),
 		    "invalid number of arguments in 'location' directive"
         );
 
     const std::string& path = values[0];
+    const SourceLocation srcLoc(SourceLocation(current(), file_));
     const ConfigValue<std::string>& utilizedPath = 
             ConfigValue<std::string>(path, token, file_);
 
     consume(TOKEN_LBRACE, "'{' after location path");
 
-    cfg::Location loc(
-		utilizedPath, 
-		SourceLocation(file_, token.getLine(), token.getColumn())
-	);
+    cfg::Location loc(utilizedPath, srcLoc);
 
     while (current().getType() != TOKEN_RBRACE)
     {
-        if (current().getType() == TOKEN_EOF)
-            errorAt(current(),
-			"unexpected end of file, expecting '}'");
+        if (isType(TOKEN_EOF)) 
+            errorAt(current(), "unexpected end of file, expecting '}'");
 
-        if (current().getType() == TOKEN_COMMENT)
+        if (isType(TOKEN_COMMENT))
         {
             ++pos_;
-            continue;
+            continue ;
         }
 
-        if (current().getType() != TOKEN_STRING)
-            errorAt(current(),
-			"expected directive name inside 'location' block");
+        if (!isType(TOKEN_STRING))
+            errorAt(
+                current(),
+			    "expected directive name inside 'location' block"
+            );
 
         parseLocationDirective(loc);
     }
@@ -74,8 +77,8 @@ void cfg::Parser::parseLocationDirective(cfg::Location& loc)
 {
     const Token& token = current();
     const std::string key = token.getValue();
-    const int directiveLine = token.getLine(); // store line where directive starts
-    ++pos_; // consume directive name
+    const size_t directiveLine = token.getLine();
+    ++pos_;
 
     std::vector<std::string> values;
 
@@ -101,26 +104,62 @@ void cfg::Parser::parseLocationDirective(cfg::Location& loc)
     consume(TOKEN_SEMICOLON, "';' to terminate directive");
 
     // ===== Directive Dispatch =====
-    if (key == KYWD_ROOT)
-        parseRoot(loc, values, token);
-    else if (key == KYWD_INDEX)
-        parseIndexes(loc, values, token);
-    else if (key == KYWD_ERROR_PAGE)
-        parseErrorPage(loc, values, token);
-    else if (key == KYWD_ACCEPTED_METHODS)
-        parseAcceptedMethods(loc, values, token);
-    else if (key == KYWD_AUTO_INDEX)
-        parseAutoIndex(loc, values, token);
-    else if (key == KYWD_UPLOAD_PATH)
-        parseUploadPath(loc, values, token);
-    else if (key == KYWD_UPLOAD_ENABLE)
-        parseUploadEnable(loc, values, token);
-    else if (key == KYWD_CGI_PASS)
-        parseCgi(loc, values, key, token);
-    else if (key == KYWD_CGI_SCRIPT)
-        parseCgi(loc, values, key, token);
-    else if (key == KYWD_RETURN)
-        parseRedirect(loc, values, token);
+    dispatchLocationDirective(key, loc, values, token);
+}
+
+/**
+ * @brief Dispatches a directive inside a `location { ... }` block.
+ *
+ * Routes a parsed directive to its corresponding `location`-level
+ * handler based on the directive name.
+ *
+ * Supported directives:
+ * - root
+ * - index
+ * - error_page
+ * - accepted_methods
+ * - autoindex
+ * - upload_path
+ * - upload_enable
+ * - cgi_pass
+ * - cgi_script
+ * - return
+ *
+ * @param key      Directive name.
+ * @param location Target location object being configured.
+ * @param values   Directive arguments collected by the parser.
+ * @param token    Token corresponding to the directive name (used for error reporting).
+ *
+ * @throws std::runtime_error
+ *         If the directive is unknown or invalid within a `location` block.
+ */
+void cfg::Parser::dispatchLocationDirective(
+                const std::string & key,
+                cfg::Location & location,
+                const std::vector<std::string> & values,
+                const Token & token
+)
+{
+    if (key == directive::ROOT)
+        parseRoot(location, values, token);
+    else if (key == directive::INDEX)
+        parseIndexes(location, values, token);
+    else if (key == directive::ERROR_PAGE)
+        parseErrorPage(location, values, token);
+    else if (key == directive::ALLOWED_METHODS)
+        parseAcceptedMethods(location, values, token);
+    else if (key == directive::AUTOINDEX)
+        parseAutoIndex(location, values, token);
+    else if (key == directive::UPLOAD_PATH)
+        parseUploadPath(location, values, token);
+    else if (key == directive::UPLOAD_ENABLE)
+        parseUploadEnable(location, values, token);
+    else if (key == directive::CGI_PASS)
+        parseCgi(location, values, key, token);
+    else if (key == directive::CGI_SCRIPT)
+        parseCgi(location, values, key, token);
+    else if (key == directive::RETURN)
+        parseRedirect(location, values, token);
     else
         errorAt(
             current(), 

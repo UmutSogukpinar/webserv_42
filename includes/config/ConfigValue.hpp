@@ -1,8 +1,7 @@
 #ifndef CONFIG_VALUE_HPP
 # define CONFIG_VALUE_HPP
 
-# include <string>
-
+// ===== Standard includes =====
 # include "SourceLocation.hpp"
 # include "parser/Token.hpp"
 
@@ -20,6 +19,10 @@ class ConfigValue
 
 	ConfigValue()
 		: value_(), loc_()
+	{}
+
+	ConfigValue(const T &value)
+		: value_(value), loc_()
 	{}
 
 	ConfigValue(const T &value, const SourceLocation &loc)

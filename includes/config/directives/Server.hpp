@@ -1,41 +1,45 @@
 #ifndef CFG_SERVER_HPP
 # define CFG_SERVER_HPP
 
+// ===== Standard includes =====
 # include <stdint.h>
-# include <string>
-# include <vector>
 
-# include "ADirectiveBlock.hpp"
-# include "config/directives/Location.hpp"
-# include "config/directives/ListenDirective.hpp"
+// ===== Custom includes =====
+# include "ACommonDirectives.hpp"
+# include "Location.hpp"
+# include "ListenDirective.hpp"
 
 
 namespace cfg
 {
-	class Server : public ADirectiveBlocks
+	class Server : public ACommonDirectives
 	{
 	private:
 
-		std::vector<ConfigValue<ListenDirective> > listen_;
-		std::vector<ConfigValue<std::string> > serverNames_;
-		ConfigValue<std::size_t> clientMaxBodySize_;
-		std::vector<cfg::Location> locations_;
+		std::vector<ConfigValue<ListenDirective> >	listens_;
+		std::vector<ConfigValue<std::string> >		serverNames_;
+		ConfigValue<std::size_t>					clientMaxBodySize_;
+		std::vector<cfg::Location>					locations_;
+		SourceLocation								srcLoc_;
 
 	public:
 
 		// ===== Constructors / Destructor =====
 
-		Server();
+		Server(SourceLocation sourceLocation);
 		~Server();
 
 		// ===== Getters =====
-
+		
 		const std::vector<ConfigValue<ListenDirective> >
 		& getListen() const;
+		std::vector<cfg::ListenDirective> getListenDirectives() const;
 
-		const std::vector<ConfigValue<std::string> > & getServerNames() const;
+		std::vector<std::string> getServerNames() const;
 		const std::vector<cfg::Location> & getLocations() const;
 		const ConfigValue<std::size_t> & getClientMaxBodySize() const;
+
+		const SourceLocation & getSrcLoc() const;
 
 		// ===== Setters =====
 
@@ -51,11 +55,24 @@ namespace cfg
 
 		void debugPrint() const;
 
+		// ===== Setting defaults =====
+
+        void setDefaults();
+
+		// ===== Cascading =====
+
+		void cascade();
+
 		// ===== Validation =====
+
 		void validate() const;
 
-		// ===== Resolution =====
-		void resolveDirectives();
+
+        // =========== Utils of setDefaults() ===========
+
+        void setDefaultIndexes();
+        void setDefaultLocations();
+        void setDefaultListens();
 
 	};
 }

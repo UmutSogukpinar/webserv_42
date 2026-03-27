@@ -1,38 +1,41 @@
 #ifndef PARSER_HPP
 # define PARSER_HPP
 
-// ===== Standard includes =====
-
-# include <string>
-# include <vector>
-
 // ===== Custom includes =====
-
 # include "Token.hpp"
-# include "../config/Config.hpp"
+# include "../Config.hpp"
 
 class Tokenizer; // ? is necessary
 
-// ===== Directive keywords =====
+namespace directive
+{
+    // ===== Server directives =====
 
-# define KYWD_SERVER		"server"
-# define KYWD_LISTEN		"listen"
-# define KYWD_SERVER_NAME	"server_name"
-# define KYWD_ROOT			"root"
-# define KYWD_INDEX			"index"
-# define KYWD_CMBS			"client_max_body_size"
-# define KYWD_ERROR_PAGE	"error_page"
-# define KYWD_LOCATION		"location"
+    static const char SERVER[]               = "server";
+    static const char LISTEN[]               = "listen";
+    static const char SERVER_NAME[]          = "server_name";
+    static const char ROOT[]                 = "root";
+    static const char INDEX[]                = "index";
+    static const char CLIENT_MAX_BODY_SIZE[] = "client_max_body_size";
+    static const char ERROR_PAGE[]           = "error_page";
+    static const char LOCATION[]             = "location";
 
-// ===== Directive keywords for Location =====
+    // ===== Location directives =====
 
-# define KYWD_CGI_PASS          "cgi_pass"
-# define KYWD_CGI_SCRIPT        "cgi_script"
-# define KYWD_UPLOAD_PATH       "upload_path"
-# define KYWD_ACCEPTED_METHODS  "allowed_methods"
-# define KYWD_AUTO_INDEX        "autoindex"
-# define KYWD_UPLOAD_ENABLE     "upload_enable"
-# define KYWD_RETURN            "return"
+    static const char CGI_PASS[]        = "cgi_pass";
+    static const char CGI_SCRIPT[]      = "cgi_script";
+    static const char UPLOAD_PATH[]     = "upload_path";
+    static const char ALLOWED_METHODS[] = "allowed_methods";
+    static const char AUTOINDEX[]       = "autoindex";
+    static const char UPLOAD_ENABLE[]   = "upload_enable";
+    static const char RETURN[]          = "return";
+}
+
+namespace symbol
+{
+    static const char LBRACE[] = "{";
+    static const char RBRACE[] = "}";
+}
 
 namespace cfg
 {
@@ -60,6 +63,9 @@ namespace cfg
             const Config& getConfig() const;
             const std::string& getFile() const;
 
+            // ===== Error handling =====
+            void errorAt(const Token& t, const std::string& msg) const;
+
         private:
             // ===== Core parsing logic =====
 
@@ -75,13 +81,27 @@ namespace cfg
 
             // ===== Directive handlers =====
             
+            void dispatchServerDirective(
+                const std::string & key,
+                cfg::Server & server,
+                const std::vector<std::string> & values,
+                const Token & token
+            );
+
+            void dispatchLocationDirective(
+                const std::string & key,
+                Location & location,
+                const std::vector<std::string> & values,
+                const Token & token
+            );
+
             void parseListen(
                 Server& srv,
                 const std::vector<std::string>& values,
                 const Token& token
             );
             void parseServerName(
-                cfg::Server& srv,
+                Server& srv,
                 const std::vector<std::string>& values,
                 const Token& token
             );
@@ -91,23 +111,23 @@ namespace cfg
                 const Token& token
             );
             void parseIndexes(
-                ADirectiveBlocks& directive,
+                ACommonDirectives& directive,
                 const std::vector<std::string>& values,
                 const Token& token
             
             );
             void parseRoot(
-                ADirectiveBlocks& directive,
+                ACommonDirectives& directive,
                 const std::vector<std::string>& values,
                 const Token& token
             );
             void parseErrorPage(
-                ADirectiveBlocks& directive,
+                ACommonDirectives& directive,
                 const std::vector<std::string>& values,
                 const Token& token
             );
 			void parseAutoIndex(
-                ADirectiveBlocks& directive,
+                ACommonDirectives& directive,
                 const std::vector<std::string>& values,
 				const Token& token
             );
@@ -141,17 +161,85 @@ namespace cfg
 				const Token& token
             );
 
+            // ===== Utils of parseRedirect() =====
+
+            void parseReturnTwoArgs(
+                Location& loc,
+                const std::string& codeStr,
+                const std::string& param,
+                const Token& token
+            );
+
+            void parseReturnSingleArg(
+                Location& loc,
+                const std::string& value,
+                const Token& token
+            );
+
+            // ===== Utils of parseCgi() =====
+
+            void validateSingleDirectiveValue(
+                const std::vector<std::string>& values,
+                const std::string& key,
+                const Token& token
+            ) const;
+
+
+            void parseCgiPass(
+                Location& loc,
+                const std::string& value,
+                const Token& token
+            );
+
+            void parseCgiScript(
+                Location& loc,
+                const std::string& value,
+                const Token& token
+            );
+
+            // ===== Utils of parseAutoIndex() =====
+
+            bool parseOnOff(const std::string& val, const Token& token);
+
+
+            // ===== Utils of parseListen() =====
+            
+            void extractListenArgs(
+                const std::vector<std::string>& values,
+                const Token& token,
+                std::string& address,
+                bool& isDefault
+            );
+
+            void splitListenAddress(
+                const std::string& address,
+                const Token& token,
+                std::string& ip,
+                std::string& portStr
+            );
+
+            uint16_t parseListenPort(
+                const std::string& portStr,
+                const Token& token
+            );
+
+            void addListenDirective(
+                Server& srv,
+                const Token& token,
+                const std::string& ip,
+                uint16_t port,
+                bool isDefault
+            );
+
             // ===== Helpers =====
 
             const Token& current() const;
-            const Token& peek(size_t offset) const;
-            bool match(TokenType type);
+            bool isType(TokenType type) const;
+            bool isValue(const std::string& val) const;
+            bool isLine(size_t line) const;
             void consume(TokenType type, const std::string& what);
             void consumeSemicolon(const std::string& directive);
             void skipTrivials();
-
-            // ===== Error handling =====
-            void errorAt(const Token& t, const std::string& msg) const;
 
         private:
             /**

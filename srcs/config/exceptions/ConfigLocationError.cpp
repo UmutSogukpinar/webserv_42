@@ -1,5 +1,7 @@
-#include "config/exceptions/ConfigLocationError.hpp"
+#include "../../../includes/config/exceptions/ConfigLocationError.hpp"
 #include <sstream>
+
+// =========== Constructions ===========
 
 ConfigLocationError::ConfigLocationError(
     const std::string& message,
@@ -16,9 +18,11 @@ ConfigLocationError::ConfigLocationError(
     const ConfigLocationError& other
 ) : std::exception(other),
     message_(other.message_),
-    srcLoc_(other.srcLoc_)
+    srcLoc_(other.srcLoc_),
+    isThereSrcLoc_(other.isThereSrcLoc_)
 {}
 
+// assignment operator overload
 ConfigLocationError&
 ConfigLocationError::operator=(const ConfigLocationError& other)
 {
@@ -31,8 +35,8 @@ ConfigLocationError::operator=(const ConfigLocationError& other)
     return (*this);
 }
 
-ConfigLocationError::~ConfigLocationError() throw()
-{}
+// Destructor
+ConfigLocationError::~ConfigLocationError() throw() {}
 
 const char* ConfigLocationError::what() const throw()
 {

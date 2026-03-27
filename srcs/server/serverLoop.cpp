@@ -1,0 +1,69 @@
+// ======== System includes ========
+#include <sys/epoll.h>
+#include <cerrno>
+#include <iostream>
+
+// ======== Custom includes ========
+#include "../../includes/server/Server.hpp"
+#include "../../includes/server/context/ASocketContext.hpp"
+#include "../../includes/server/exceptions/ServerError.hpp"
+
+// global variables
+extern std::ofstream g_accessLog;
+
+// forward declaration
+static void deleteContext(ASocketContext* ctx);
+
+void core::Server::serveLoop()
+{
+    struct epoll_event events[MAX_EVENTS];
+
+    while (g_running)
+    {
+        int nfds = epoll_wait(epfd_, events, MAX_EVENTS, -1);
+
+        if (nfds == INVALID_EPFD)
+        {
+            if (errno == EINTR) continue;
+            throw core::ServerError("epoll_wait");
+        }
+
+        for (int i = 0; i < nfds; ++i)
+        {
+            ASocketContext* ctx = static_cast<ASocketContext*>(events[i].data.ptr);
+            try
+            {
+                ctx->handleEvent(events[i].events);
+            }
+            catch(const core::ServerError & e)
+            {
+                if (e.exitCode() == FATAL_HTTP_SERVER_ERROR) throw ;
+                ctx->markForDeletion();
+            }
+
+            if (ctx->isMarkedForDeletion()) deleteContext(ctx);
+        }
+    }
+}
+
+// TODO: Check out the context are removed from vector after deleting
+/**
+ * @brief Safely removes and destroys a socket context.
+ *
+ * @param ctx Pointer to the ASocketContext to be deleted.
+ *
+ **/
+static void deleteContext(ASocketContext* ctx)
+{
+    if (ctx == NULL) return ;
+
+    int fd = ctx->getFd();
+
+    if (fd >= 0)
+    {
+        epoll_ctl(ASocketContext::getEpollFd(), EPOLL_CTL_DEL, fd, NULL);
+        close(fd);
+    }
+
+    delete ctx;
+}

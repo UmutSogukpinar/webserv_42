@@ -1,7 +1,9 @@
+// ======= Standard includes =======
 #include <stdexcept>
 #include <sstream>
 #include <cstdlib>
 
+// ======= Custom includes =======
 #include "../../../includes/config/directives/ListenDirective.hpp"
 
 namespace cfg
@@ -12,7 +14,7 @@ namespace cfg
         uint16_t port,
         bool isDefault
     )
-        : ip_(ip.empty() ? "0.0.0.0" : ip),
+        : ip_(ip.empty() ? IPV4_ANY_ADDRESS : ip),
           port_(port),
           isDefault_(isDefault)
     {}
@@ -20,6 +22,20 @@ namespace cfg
     // Destructor
     ListenDirective::~ListenDirective() {}
 
+    // '==' overload
+    bool ListenDirective::operator== (const ListenDirective& other) const
+    {
+        return (ip_ == other.ip_ && port_ == other.port_);
+    }
+
+
+    // '<' overload
+    bool ListenDirective::operator< (const ListenDirective& other) const
+    {
+        if (ip_ == other.ip_) return (port_ < other.port_);
+
+        return (ip_ < other.ip_);
+    }
 
     // ======= Getters =======
 
@@ -40,7 +56,7 @@ namespace cfg
         return (isDefault_);
     }
 
-    // ========== Validation ==========
+    // ==================== Validation ====================
 
 	/**
 	 * Validates the `listen` directive configuration.
@@ -58,26 +74,22 @@ namespace cfg
 	 */
     void ListenDirective::validate() const
     {
-        // IP empty check
-        if (ip_.empty())
-            throw std::runtime_error("listen: IP address is empty");
+        if (ip_.empty()) throw std::runtime_error("listen: IP address is empty");
+        if (port_ == 0) throw std::runtime_error("listen: port cannot be 0");
 
-        // Port check
-        if (port_ == 0)
-            throw std::runtime_error("listen: port cannot be 0");
-
-        // IPv4 basic validation
+        // ========= IPv4 validation =========
         std::stringstream ss(ip_);
         std::string segment;
         int count = 0;
+        const static char DOT = '.';
 
-        while (std::getline(ss, segment, '.'))
+        while (std::getline(ss, segment, DOT))
         {
             if (segment.empty())
                 throw std::runtime_error("listen: invalid IP format");
 
             char* end;
-            long value = std::strtol(segment.c_str(), &end, 10);
+            long value = strtol(segment.c_str(), &end, 10);
 
             if (*end != '\0' || value < 0 || value > 255)
                 throw std::runtime_error("listen: invalid IP format");
@@ -85,26 +97,7 @@ namespace cfg
             ++count;
         }
 
-        if (count != 4)
-            throw std::runtime_error("listen: invalid IP format");
+        if (count != 4) throw std::runtime_error("listen: invalid IP format");
     }
 
-    // ========== Helper Methods ==========
-
-    /**
-     * @brief Compares two ListenDirective objects by address only.
-     *
-     * Checks whether both listen directives bind to the same network address,
-     * defined as the combination of IP address and port number.
-     *
-     * @param other (cfg::ListenDirective): The ListenDirective to compare against.
-     * 
-     * @return (bool): true if both directives use the same IP and port, false otherwise.
-     */
-
-    bool ListenDirective::equalsAddress(
-        const ListenDirective& other) const
-    {
-        return (ip_ == other.ip_ && port_ == other.port_);
-    }
 }

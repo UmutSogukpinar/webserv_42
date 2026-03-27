@@ -1,10 +1,21 @@
 #ifndef UTILS_HPP
 # define UTILS_HPP
 
-// ============= Includes ==============
-
+// ======= Standard includes =======
 #include <sstream>
-#include <string>  
+#include <string>
+#include <stdint.h>
+
+// ======= Typedefs =======
+
+typedef uint16_t http_status;
+
+namespace SizeUnit
+{
+    static const size_t KB = 1024;
+    static const size_t MB = KB * 1024;
+    static const size_t GB = MB * 1024;
+}
 
 // ============== Color codes for terminal output ==============
 
@@ -62,21 +73,37 @@
 
 // ============== HTTP Status Codes ==============
 
-# define HTTP_OK 200
-# define HTTP_CREATED 201
-# define HTTP_NO_CONTENT 204
-# define HTTP_MOVED_PERMANENTLY 301
-# define HTTP_FOUND 302
-# define HTTP_NOT_MODIFIED 304
-# define HTTP_BAD_REQUEST 400
-# define HTTP_UNAUTHORIZED 401
-# define HTTP_FORBIDDEN 403
-# define HTTP_NOT_FOUND 404
+enum HttpStatus
+{
+    HTTP_OK = 200,
+    HTTP_CREATED = 201,
+    HTTP_NO_CONTENT = 204,
+
+    HTTP_MOVED_PERMANENTLY = 301,
+    HTTP_FOUND = 302,
+    HTTP_NOT_MODIFIED = 304,
+    HTTP_TEMPORARY_REDIRECT = 307,
+
+    HTTP_BAD_REQUEST = 400,
+    HTTP_UNAUTHORIZED = 401,
+    HTTP_FORBIDDEN = 403,
+    HTTP_NOT_FOUND = 404,
+    HTTP_METHOD_NOT_ALLOWED = 405,
+    HTTP_LENGTH_REQUIRED = 411,
+    HTTP_PAYLOAD_TOO_LARGE = 413,
+    HTTP_URI_TOO_LONG = 414,
+    HTTP_UNSUPPORTED_MEDIA_TYPE = 415,
+    HTTP_HEADERS_TOO_LARGE = 431,
+
+    HTTP_INTERNAL_SERVER_ERROR = 500,
+    HTTP_NOT_IMPLEMENTED = 501,
+    HTTP_VERSION_NOT_SUPPORTED = 505
+};
 
 // ============== Buffer Size ==============
 
 # ifndef BUFFER_SIZE
-#  define BUFFER_SIZE 8192
+#  define BUFFER_SIZE 4096
 # endif
 
 // ============== Functions ==============
@@ -96,7 +123,7 @@ inline std::string boolToStr(bool value)
 
 std::string quote(const std::string& text);
 std::string trim(const std::string& str);
+std::string toLower(std::string str);
 int ft_stoi(const std::string& input);
-
 
 #endif

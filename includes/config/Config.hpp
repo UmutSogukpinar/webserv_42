@@ -9,11 +9,9 @@ namespace cfg
     class Config
     {
         private:
-
             std::vector<cfg::Server> servers_;
 
         public:
-
             // ========= Constructors & Destructor =========
 
             Config();
@@ -26,8 +24,18 @@ namespace cfg
             // ============= Methods =============
 
             void addServer(const cfg::Server& server);
+
+            // ========== Setting  defaults ==========
+
+            void setDefaults();
+
+            // ========== Cascading ==========
+
+			void cascade();
+
+            // ========== Validation ==========
             void validate() const;
-			void resolveDirectives();
+            void validateDefaultServers() const;
 
             // ============= Debug =============
             void debugPrint() const;

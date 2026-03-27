@@ -1,65 +1,62 @@
 // ===== Standard includes =====
-
 #include <iostream>
 #include <fstream>
 #include <sstream>
-#include <stdexcept>
-#include <string>
 #include <cstdlib>
 
 // ===== Custom includes =====
-
-#include "config/parser/Tokenizer.hpp"
-#include "config/parser/Parser.hpp"
-#include "utils.hpp"
+#include "../includes/utils/utils.hpp"
+#include "../includes/config/Config.hpp"
+#include "../includes/config/parser/Tokenizer.hpp"
+#include "../includes/config/parser/Parser.hpp"
+#include "../includes/server/Server.hpp"
 
 // Log file paths
-const char* const ACCESS_LOG_PATH = "access.log";
+const char * const ACCESS_LOG_PATH = "access.log";
 
 // Log stream declaration
 std::ofstream g_accessLog;
 
-// === Function declarations ===
+// ====== Function declarations ======
+
 static bool open_log_file();
 static std::string loadFile(const std::string &path);
-static cfg::Config *parseConfig(
+static cfg::Config* parseConfig(
     const std::string& source,
     const std::string& filename
 );
+static cfg::Config * createConfig(const char* configFilePath);
+static void startHttpServer(cfg::Config* config);
 
 // ====== Entrypoint of the program ======
 int main(int argc, char **argv)
 {
     cfg::Config * config = NULL;
+    char* program = argv[0];
 
-    // Open log file
-    if (!open_log_file())
-        return (EXIT_FAILURE);
+    if (!open_log_file()) return (EXIT_FAILURE);
 
-    // Check for correct number of arguments
+    // Check number of arguments
     if (argc != 2)
     {
         std::cerr << RED << ERROR << RESET << SPACE
-                  << "Usage: " << YELLOW << argv[0] << SPACE
-                  << "<config_file>" << RESET << std::endl;
+                  << "Usage: " << YELLOW << program << SPACE
+                  << "<config_file>" << RESET << "\n";
 
         return (EXIT_FAILURE);
     }
 
+    char* configFilePath = argv[1];
+
     try
     {
-        // Load configuration file content into a string
-        std::string source = loadFile(argv[1]);
-
-        // Parse configuration file
-        config = parseConfig(source, argv[1]);
+        config = createConfig(configFilePath);
+        startHttpServer(config);
     }
-    catch (const std::exception &e)
+    catch (const std::exception& e) 
     {
-        std::cerr << RED << ERROR << RESET << SPACE
-					<< e.what() << std::endl;
-
 		g_accessLog.close();
+        if (config) delete config;
 		return (EXIT_FAILURE);
     }
 
@@ -69,6 +66,112 @@ int main(int argc, char **argv)
 }
 
 // ========= Functions =========
+
+/**
+ * @brief Starts the HTTP server using the provided configuration.
+ *
+ * @param config (cfg::Config *): A pointer to the configuration object
+ *                                used to initialize the server.
+ *
+ * @throws std::exception if the server fails to start or encounters
+ *                        an error during execution.
+ */
+static void startHttpServer(cfg::Config* config)
+{
+    core::Server * server = NULL;
+    try
+    {
+        server = new core::Server(*config);
+        server->run();
+    }
+    catch (const std::exception &e)
+    {
+        std::cerr << RED << ERROR << RESET << SPACE
+                  << "Server error: " << e.what() << "\n";
+
+        if (server) delete server;
+        throw ;
+    }
+
+    if (server) delete server;
+}
+
+/**
+ * @brief Loads, parses, resolves, and validates a configuration file.
+ *
+ * @param configFilePath Path to the configuration file.
+ *
+ * @throws std::runtime_error
+ *         If the file cannot be read, parsed, resolved, or validated.
+ *
+ * @return cfg::Config*
+ *         Pointer to a fully initialized configuration object.
+ *         Ownership is transferred to the caller.
+ */
+static cfg::Config * createConfig(const char * configFilePath)
+{
+    cfg::Config* config = NULL;
+
+    try
+    {
+        std::string fileContent = loadFile(configFilePath);
+        config = parseConfig(fileContent, configFilePath);
+        config->cascade();
+        config->validate();
+
+        // * debug
+        config->debugPrint();
+        return (config);
+    }
+    catch (const std::exception &e)
+    {
+        std::cerr   << RED << ERROR << RESET 
+                    << SPACE << e.what() << "\n";
+		throw ;
+    }
+}
+
+/**
+ * @brief Parse the configuration from a source string.
+ *
+ * @param source (const std::string&): The configuration source string.
+ * @param filename (const std::string&): The name of the configuration file (for error reporting).
+ *
+ * @throws std::runtime_error on parsing errors.
+ *
+ * @return (cfg::Config): The parsed configuration object.
+ **/
+static cfg::Config* parseConfig(
+    const std::string& source,
+    const std::string& filename
+)
+{
+    Tokenizer* lexer = NULL;
+    cfg::Parser* parser = NULL;
+    cfg::Config* config = NULL;
+
+    // ====== execute tokenizer & parser ======
+    try
+    {
+        config = new cfg::Config();
+        lexer = new Tokenizer(source, filename);
+        parser = new cfg::Parser(*config, *lexer);
+		delete lexer;
+        delete parser;
+        return (config);
+    }
+    catch (const std::exception& e)
+    {
+        if (lexer)
+            delete lexer;
+        if (parser)
+            delete parser;
+        if (config)
+            delete config;
+        // Rethrow
+        throw ;
+    }
+}
 
 /**
  * @brief Load the content of a file into a string.
@@ -98,55 +201,7 @@ static std::string loadFile(const std::string &path)
 }
 
 /**
- * @brief Parse the configuration from a source string.
- *
- * @param source (const std::string&): The configuration source string.
- * @param filename (const std::string&): The name of the configuration file (for error reporting).
- *
- * @throws std::runtime_error on parsing errors.
- *
- * @return (cfg::Config): The parsed configuration object.
- **/
-static cfg::Config *parseConfig(
-    const std::string& source,
-    const std::string& filename
-)
-{
-    Tokenizer* lexer = NULL;
-    cfg::Parser* parser = NULL;
-    cfg::Config* config = NULL;
-
-    try
-    {
-        // execute tokenizer & parser
-        config = new cfg::Config();
-        lexer = new Tokenizer(source, filename);
-        parser = new cfg::Parser(*config, *lexer);
-		delete lexer;
-        delete parser;
-        config->debugPrint();
-        config->validate();
-        return (config);
-    }
-    catch (const std::exception& e)
-    {
-        if (lexer)
-            delete lexer;
-        if (parser)
-            delete parser;
-        if (config)
-            delete config;
-        // Rethrow
-        throw ;
-    }
-}
-
-/**
  * Opens the access log file for writing.
- *
- * The file is opened in write-only mode and truncated if it already exists.
- * If the file cannot be opened (e.g. missing directory or permission issues),
- * an error message is printed to stderr and the function returns false.
  *
  * @return (bool): true  if the log file was successfully opened 
  *                  otherwise returns false

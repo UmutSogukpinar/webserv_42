@@ -2,24 +2,20 @@
 #include <sstream>
 
 // ===== Custom includes =====
-#include "config/parser/Token.hpp"
+#include "../../../includes/config/parser/Token.hpp"
 
 // ========= Constructors & Destructor =========
 
 Token::Token() : value_(""), line_(0), column_(0), type_(TOKEN_EOF) {}
 
-
 Token::Token(TokenType type, const std::string& value, int line, int column)
     : value_(value), line_(line), column_(column), type_(type) {}
-
 
 Token::Token(const Token& other)
     : value_(other.value_), line_(other.line_),
         column_(other.column_), type_(other.type_) {}
 
-
 Token::~Token() {}
-
 
 // Assignment operator
 Token& Token::operator=(const Token& other)
@@ -42,24 +38,20 @@ TokenType Token::getType() const
     return (type_);
 }
 
-
 const std::string& Token::getValue() const
 {
     return (value_);
 }
 
-
-int Token::getLine() const
+size_t Token::getLine() const
 {
     return (line_);
 }
 
-
-int Token::getColumn() const
+size_t Token::getColumn() const
 {
     return (column_);
 }
-
 
 // toString method for debugging
 std::string Token::toString() const
@@ -98,7 +90,6 @@ std::string Token::toString() const
     
     return (oss.str());
 }
-
 
 // Comparison operator (for testing)
 bool Token::operator==(const Token& other) const
