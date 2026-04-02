@@ -158,6 +158,8 @@ void cfg::Parser::dispatchLocationDirective(
         parseCgi(location, values, key, token);
     else if (key == directive::CGI_SCRIPT)
         parseCgi(location, values, key, token);
+    else if (key == directive::CGI_EXT)
+        parseCgi(location, values, key, token);
     else if (key == directive::RETURN)
         parseRedirect(location, values, token);
     else

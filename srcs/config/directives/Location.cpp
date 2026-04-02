@@ -80,6 +80,12 @@ cfg::Location::getAcceptedMethods() const
     return (acceptedMethods_);
 }
 
+const std::vector<ConfigValue<std::string> >&
+cfg::Location::getCgiExtensions() const
+{
+    return (cgiExtensions_);
+}
+
 const SourceLocation & cfg::Location::getSrcLoc() const
 {
 	return (srcLoc_);
@@ -177,6 +183,18 @@ void cfg::Location::addAcceptedMethod(const ConfigValue<std::string>& method)
     }
 
     acceptedMethods_.push_back(method);
+}
+
+void cfg::Location::addCgiExtension(const ConfigValue<std::string>& extension)
+{
+    if (extension.getValue().empty())
+    {
+        std::ostringstream oss;
+        oss << "invalid CGI extension (empty string)";
+        throw std::runtime_error(oss.str());
+    }
+
+    cgiExtensions_.push_back(extension);
 }
 
 // ==================== Setting Defaults ====================

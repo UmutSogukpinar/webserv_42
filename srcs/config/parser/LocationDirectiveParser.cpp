@@ -147,18 +147,25 @@ void cfg::Parser::parseCgi(
     const Token& token
 )
 {
-    validateSingleDirectiveValue(values, key, token);
     const std::string& value = values[0];
 
     if (key == directive::CGI_PASS)
     {
+        validateSingleDirectiveValue(values, key, token);
         parseCgiPass(loc, value, token);
         return ;
     }
 
     if (key == directive::CGI_SCRIPT)
     {
+        validateSingleDirectiveValue(values, key, token);
         parseCgiScript(loc, value, token);
+        return ;
+    }
+
+    if (key == directive::CGI_EXT)
+    {
+        parseCgiExtensions(loc, values, token);
         return ;
     }
 
@@ -167,30 +174,30 @@ void cfg::Parser::parseCgi(
 
 // =============== Utils of parseCgi() ===============
 
-/**
- * @brief Validates that a directive has exactly one non-empty argument.
- *
- * @param values Vector of directive arguments.
- * @param key    Directive name (used for error messages).
- * @param token  Token used for error reporting.
- *
- * @throws Calls errorAt() if:
- * - Argument count is not equal to one.
- * - The argument is empty.
- */
-void cfg::Parser::validateSingleDirectiveValue(
-    const std::vector<std::string>& values,
-    const std::string& key,
-    const Token& token
-) const
-{
-    static const size_t EXPECTED_ARG_COUNT = 1;
+// forward declaration
+static bool isValidCgiExtension(const std::string& extension);
 
-    if (values.size() != EXPECTED_ARG_COUNT)
-        errorAt(token, "invalid number of arguments in '" + key + "' directive");
-    
-    if (values[0].empty())
-        errorAt(token, "empty argument in '" + key + "' directive");
+void cfg::Parser::parseCgiExtensions(
+    cfg::Location& loc,
+    const std::vector<std::string>& values,
+    const Token& token
+)
+{
+    std::vector<std::string>::const_iterator value = values.begin();
+    for (; value != values.end(); ++value)
+    {
+        const std::string& extension = *value;
+
+        if (!isValidCgiExtension(extension))
+        {
+            errorAt(
+                token,
+                "invalid CGI extension in 'cgi_ext' directive: " + extension
+            );
+        }
+
+        loc.addCgiExtension(ConfigValue<std::string>(extension, token, file_));
+    }
 }
 
 /**
@@ -238,4 +245,58 @@ void cfg::Parser::parseCgiScript(
 
     loc.setHasCgiScript(true);
     loc.setCgiScript(ConfigValue<std::string>(value, token, file_));
+}
+
+/**
+ * @brief Validates that a directive has exactly one non-empty argument.
+ *
+ * @param values Vector of directive arguments.
+ * @param key    Directive name (used for error messages).
+ * @param token  Token used for error reporting.
+ *
+ * @throws Calls errorAt() if:
+ * - Argument count is not equal to one.
+ * - The argument is empty.
+ */
+void cfg::Parser::validateSingleDirectiveValue(
+    const std::vector<std::string>& values,
+    const std::string& key,
+    const Token& token
+) const
+{
+    static const size_t EXPECTED_ARG_COUNT = 1;
+
+    if (values.size() != EXPECTED_ARG_COUNT)
+        errorAt(token, "invalid number of arguments in '" + key + "' directive");
+    
+    if (values[0].empty())
+        errorAt(token, "empty argument in '" + key + "' directive");
+}
+
+/**
+ * @brief Checks if a string is a valid CGI extension.
+ *
+ * @param extension The extension to validate.
+ * 
+ * @return true if the extension is valid, false otherwise.
+ **/
+static bool isValidCgiExtension(const std::string& extension)
+{
+    static const char CGI_EXTENSION_PREFIX = '.';
+    static const char PATH_SEPARATOR = '/';
+
+    if (extension.empty()) return (false);
+    if (extension[0] != CGI_EXTENSION_PREFIX) return (false);
+    if (extension.length() == 1) return (false);
+
+    std::size_t i = 0;
+    while (i < extension.length())
+    {
+        if (extension[i] == PATH_SEPARATOR || std::isspace(extension[i]))
+            return (false);
+
+        ++i;
+    }
+
+    return (true);
 }
