@@ -147,19 +147,11 @@ void cfg::Parser::parseCgi(
     const Token& token
 )
 {
-    const std::string& value = values[0];
-
     if (key == directive::CGI_PASS)
     {
+        const std::string& value = values[0];
         validateSingleDirectiveValue(values, key, token);
         parseCgiPass(loc, value, token);
-        return ;
-    }
-
-    if (key == directive::CGI_SCRIPT)
-    {
-        validateSingleDirectiveValue(values, key, token);
-        parseCgiScript(loc, value, token);
         return ;
     }
 
@@ -177,6 +169,22 @@ void cfg::Parser::parseCgi(
 // forward declaration
 static bool isValidCgiExtension(const std::string& extension);
 
+// TODO: Add duplicate extension check
+/**
+ * Parses and validates the values of the 'cgi_ext' directive for a location.
+ *
+ * @param loc
+ *      The location being populated with CGI extensions.
+ * @param values
+ *      The list of extension strings provided by the 'cgi_ext' directive.
+ * @param token
+ *      The token associated with the directive, used for error reporting.
+ *
+ * @throws Calls errorAt() if:
+ * - The argument is empty.
+ * - Any extension is invalid 
+ * (e.g., does not start with a dot, contains spaces, etc.).
+ */
 void cfg::Parser::parseCgiExtensions(
     cfg::Location& loc,
     const std::vector<std::string>& values,
@@ -215,36 +223,6 @@ void cfg::Parser::parseCgiPass(
 {
     loc.setHasCgiPass(true);
     loc.setCgiPass(ConfigValue<std::string>(value, token, file_));
-}
-
-/**
- * @brief Parses the "cgi_script" directive and assigns its value.
- *
- * @param loc   Target location configuration.
- * @param value The CGI script extension (e.g., ".py", ".php").
- * @param token Token used for error reporting.
- *
- * @throws Calls errorAt() if the extension does not start with '.'.
- */
-void cfg::Parser::parseCgiScript(
-    cfg::Location& loc,
-    const std::string& value,
-    const Token& token
-)
-{
-    static const char CGI_EXTENSION_PREFIX = '.';
-    const char firstChar = value.at(0);
-
-    if (firstChar != CGI_EXTENSION_PREFIX)
-    {
-        errorAt(
-            token,
-            "invalid cgi_script extension (must start with '.')"
-        );
-    }
-
-    loc.setHasCgiScript(true);
-    loc.setCgiScript(ConfigValue<std::string>(value, token, file_));
 }
 
 /**

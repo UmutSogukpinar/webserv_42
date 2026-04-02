@@ -156,8 +156,6 @@ void cfg::Parser::dispatchLocationDirective(
         parseUploadEnable(location, values, token);
     else if (key == directive::CGI_PASS)
         parseCgi(location, values, key, token);
-    else if (key == directive::CGI_SCRIPT)
-        parseCgi(location, values, key, token);
     else if (key == directive::CGI_EXT)
         parseCgi(location, values, key, token);
     else if (key == directive::RETURN)

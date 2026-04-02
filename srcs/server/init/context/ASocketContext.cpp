@@ -22,7 +22,7 @@ ASocketContext::ASocketContext(
     int fd, 
     core::ListenerRuntime* listener
 )
-    : isClosed_(false) , fd_(fd), listener_(listener){}
+    : listener_(listener), fd_(fd), isClosed_(false) {}
 
 // Destructor
 ASocketContext::~ASocketContext() {}
@@ -43,12 +43,14 @@ void    ASocketContext::updateEvents(uint32_t newEvents)
     std::memset(&ev, 0, sizeof(ev));
     ev.events = newEvents;
     ev.data.ptr = this;
-    if (epoll_ctl(ASocketContext::getEpollFd(), EPOLL_CTL_MOD, fd_, &ev) == -1)
+    if (epoll_ctl(getEpollFd(), EPOLL_CTL_MOD, fd_, &ev) == -1)
+    {
         throw core::ServerError("epoll_ctl", 
             "", 
             core::FATAL_HTTP_SERVER_ERROR, 
             errno
         );
+    }
 }
 
 // ===================== ListenerContext =====================
@@ -116,12 +118,14 @@ void ListenerContext::acceptDrain(int epfd)
             if (errno == EMFILE || errno == ENFILE
                 || errno == ENOMEM || errno == ENOBUFS
             )
+            {
                 throw core::ServerError(
                     "accept", "", core::FATAL_HTTP_SERVER_ERROR, errno
                 );
+            }
 
             std::cerr << "accept failed: " << strerror(errno) << std::endl;
-            break;
+            break ;
         }
 
         try

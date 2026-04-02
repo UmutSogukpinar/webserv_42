@@ -55,7 +55,7 @@ bool ClientContext::handleReadEvent(uint32_t events)
 
     if (conn_.doesRequestFinish())
     {
-        processReadyRequest();
+        process();
         return (false);
     }
 
@@ -158,17 +158,14 @@ bool ClientContext::handleWrite()
 //     }
 // }
 
-void ClientContext::processReadyRequest()
+void ClientContext::process()
 {
-    // if (!conn_.isRequestReady())
-    //     return (false);
+    if (isClosed_)
+    {
+        markForDeletion();
+        return ;
+    }
 
-    // processRequest();
-    // if (conn_.mustClose())
-    // {
-    //     markForDeletion();
-    //     return (true);
-    // }
+    conn_.processRequest();
 }
 
-// ================ Getter & Setter ================

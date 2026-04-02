@@ -49,6 +49,8 @@ SRC_FILES	:=	main.cpp										\
 				$(SRV_DIR)/init/context/ASocketContext.cpp		\
 				$(SRV_DIR)/init/context/ClientContext.cpp		\
 				$(SRV_DIR)/init/context/Connection.cpp			\
+				$(SRV_DIR)/init/context/ConnectionCgi.cpp		\
+				$(SRV_DIR)/init/context/ConnectionProcess.cpp	\
 				$(SRV_DIR)/init/registerSockets.cpp				\
 				$(SRV_DIR)/init/setupSockets.cpp				\
 				$(SRV_DIR)/serverLoop.cpp						\

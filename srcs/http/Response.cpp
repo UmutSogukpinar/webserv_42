@@ -121,26 +121,40 @@ std::string http::Response::build() const
  */
 void http::Response::initStatusCode()
 {
-	statusMap_[HTTP_OK] = "OK";
-	statusMap_[HTTP_CREATED] = "Created";
-	statusMap_[HTTP_NO_CONTENT] = "No Content";
+    // 2xx Success
+    statusMap_[HTTP_OK] = "OK";
+    statusMap_[HTTP_CREATED] = "Created";
+    statusMap_[HTTP_NO_CONTENT] = "No Content";
 
-	statusMap_[HTTP_MOVED_PERMANENTLY] = "Moved Permanently";
-	statusMap_[HTTP_FOUND] = "Found";
-	statusMap_[HTTP_NOT_MODIFIED] = "Not Modified";
-	statusMap_[HTTP_TEMPORARY_REDIRECT] = "Temporary Redirect";
+    // 3xx Redirection
+    statusMap_[HTTP_MOVED_PERMANENTLY] = "Moved Permanently";
+    statusMap_[HTTP_FOUND] = "Found";
+    statusMap_[HTTP_NOT_MODIFIED] = "Not Modified";
+    statusMap_[HTTP_TEMPORARY_REDIRECT] = "Temporary Redirect";
 
-	statusMap_[HTTP_BAD_REQUEST] = "Bad Request";
-	statusMap_[HTTP_UNAUTHORIZED] = "Unauthorized";
-	statusMap_[HTTP_FORBIDDEN] = "Forbidden";
-	statusMap_[HTTP_NOT_FOUND] = "Not Found";
-	statusMap_[HTTP_METHOD_NOT_ALLOWED] = "Method Not Allowed";
-	statusMap_[HTTP_LENGTH_REQUIRED] = "Length Required";
-	statusMap_[HTTP_PAYLOAD_TOO_LARGE] = "Payload Too Large";
-	statusMap_[HTTP_URI_TOO_LONG] = "URI Too Long";
-	statusMap_[HTTP_UNSUPPORTED_MEDIA_TYPE] = "Unsupported Media Type";
+    // 4xx Client Error
+    statusMap_[HTTP_BAD_REQUEST] = "Bad Request";
+    statusMap_[HTTP_UNAUTHORIZED] = "Unauthorized";
+    statusMap_[HTTP_FORBIDDEN] = "Forbidden";
+    statusMap_[HTTP_NOT_FOUND] = "Not Found";
+    statusMap_[HTTP_METHOD_NOT_ALLOWED] = "Method Not Allowed";
+    statusMap_[HTTP_LENGTH_REQUIRED] = "Length Required";
+    statusMap_[HTTP_PAYLOAD_TOO_LARGE] = "Payload Too Large";
+    statusMap_[HTTP_URI_TOO_LONG] = "URI Too Long";
+    statusMap_[HTTP_UNSUPPORTED_MEDIA_TYPE] = "Unsupported Media Type";
 
-	statusMap_[HTTP_INTERNAL_SERVER_ERROR] = "Internal Server Error";
-	statusMap_[HTTP_NOT_IMPLEMENTED] = "Not Implemented";
-	statusMap_[HTTP_VERSION_NOT_SUPPORTED] = "HTTP Version Not Supported";
+    // 5xx Server Error
+    statusMap_[HTTP_INTERNAL_SERVER_ERROR] = "Internal Server Error";
+    statusMap_[HTTP_NOT_IMPLEMENTED] = "Not Implemented";
+    statusMap_[HTTP_VERSION_NOT_SUPPORTED] = "HTTP Version Not Supported";
+}
+
+/**
+ * @brief Reset the HTTP response to its initial empty state.
+ */
+void http::Response::reset()
+{
+	statusCode_ = HTTP_OK;
+	body_.clear();
+	headers_.clear();
 }

@@ -23,7 +23,6 @@ namespace directive
     // ===== Location directives =====
 
     static const char CGI_PASS[]        = "cgi_pass";
-    static const char CGI_SCRIPT[]      = "cgi_script";
     static const char CGI_EXT[]         = "cgi_ext";
     static const char UPLOAD_PATH[]     = "upload_path";
     static const char ALLOWED_METHODS[] = "allowed_methods";
