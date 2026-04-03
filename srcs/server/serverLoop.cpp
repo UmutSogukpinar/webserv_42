@@ -22,7 +22,7 @@ void core::Server::serveLoop()
     {
         int nfds = epoll_wait(epfd_, events, MAX_EVENTS, -1);
 
-        if (nfds == INVALID_EPFD)
+        if (nfds == fd::INVALID_EPFD)
         {
             if (errno == EINTR) continue;
             throw core::ServerError("epoll_wait");

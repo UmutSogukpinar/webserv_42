@@ -17,6 +17,22 @@ namespace SizeUnit
     static const size_t GB = MB * 1024;
 }
 
+// ======= Server & epoll constants =======
+
+namespace fd
+{
+    const int INVALID_EPFD = -1;
+    const int INVALID_FD = -1;
+}
+
+// ======== Pipe Constants ========
+
+namespace pipe
+{
+    const int READ_END = 0;
+    const int WRITE_END = 1;
+}
+
 // ============== Color codes for terminal output ==============
 
 # ifndef RED
@@ -125,5 +141,7 @@ std::string quote(const std::string& text);
 std::string trim(const std::string& str);
 std::string toLower(std::string str);
 int ft_stoi(const std::string& input);
+
+void freeArgv(char **argv);
 
 #endif

@@ -77,6 +77,7 @@ namespace http
 			const std::string & getMethod() const;
 			const std::string & getQueryString() const;
 			const std::string & getRawCookies() const;
+			const std::map<std::string, std::string> & getHeaders() const;
 
 			void setBody(const std::string & body);
 

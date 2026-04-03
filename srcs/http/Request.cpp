@@ -522,6 +522,11 @@ const std::string & http::Request::getRawCookies() const
     return (rawCookies_);
 }
 
+const std::map<std::string, std::string> & http::Request::getHeaders() const
+{
+    return (headers_);
+}
+
 std::string http::Request::getHeader(const std::string& key) const
 {
     std::map<std::string, std::string>::
