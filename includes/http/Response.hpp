@@ -35,6 +35,8 @@ namespace http
 			// ========== Methods ==========
 
 			void initStatusCode();
+			std::string getReasonPhrase(int statusCode) const;
+			std::string buildDefaultErrorPage(int statusCode) const;
 			
 
 	};

@@ -38,21 +38,12 @@ void http::Response::setStatus(int statusCode)
 {
 	// Set status code
 	statusCode_ = statusCode;
-
-	// Set reason phrase based on status code (lookup in map)
-	std::map<int, std::string>::iterator it = statusMap_.find(statusCode);
-	if (it != statusMap_.end())
-		reasonPhrase_ = it->second;
-	else
-		reasonPhrase_ = "Unknown";
+	reasonPhrase_ = getReasonPhrase(statusCode);
 
 	// Default HTML error page
 	if ((statusCode >= 400 && statusCode < 600) && body_.empty())
 	{
-		// Build the HTML error page
-		std::ostringstream oss;
-		oss << "<html><body><h1>" << statusCode_ << " " << reasonPhrase_ << "</h1></body></html>";
-		body_ = oss.str();
+		body_ = buildDefaultErrorPage(statusCode_);
 
 		// Set the headers
 		std::ostringstream len;
@@ -60,6 +51,29 @@ void http::Response::setStatus(int statusCode)
 		headers_["Content-Length"] = len.str();
 		headers_["Content-Type"] = "text/html";
 	}
+}
+
+std::string http::Response::getReasonPhrase(int statusCode) const
+{
+	std::map<int, std::string>::const_iterator it = statusMap_.find(statusCode);
+	if (it == statusMap_.end()) return ("Error");
+	return (it->second);
+}
+
+std::string http::Response::buildDefaultErrorPage(int statusCode) const
+{
+	const std::string reason = getReasonPhrase(statusCode);
+	const std::string statusLine = toStr(statusCode) + " " + reason;
+
+	std::string page;
+	page += "<html>\r\n";
+	page += "<head><title>" + statusLine + "</title></head>\r\n";
+	page += "<body>\r\n";
+	page += "<center><h1>" + statusLine + "</h1></center>\r\n";
+	page += "<hr><center>webserv</center>\r\n";
+	page += "</body>\r\n";
+	page += "</html>\r\n";
+	return (page);
 }
 
 /**
