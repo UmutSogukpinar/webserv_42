@@ -53,13 +53,34 @@ void http::Response::setStatus(int statusCode)
 	}
 }
 
+/**
+ * @brief Resolves the HTTP reason phrase for a status code.
+ *
+ * Falls back to "Unknown" when the status code is not part of the
+ * built-in map.
+ *
+ * @param statusCode (int): The HTTP status code to resolve.
+ *
+ * @return std::string: The reason phrase associated with the status code.
+ */
 std::string http::Response::getReasonPhrase(int statusCode) const
 {
 	std::map<int, std::string>::const_iterator it = statusMap_.find(statusCode);
-	if (it == statusMap_.end()) return ("Error");
+	if (it == statusMap_.end())
+		return ("Unknown");
 	return (it->second);
 }
 
+/**
+ * @brief Builds the built-in HTML error page for a status code.
+ *
+ * The page is generated entirely in memory and mirrors the simple
+ * nginx-style fallback layout used by the project.
+ *
+ * @param statusCode (int): The HTTP status code to display.
+ *
+ * @return std::string: The generated HTML body.
+ */
 std::string http::Response::buildDefaultErrorPage(int statusCode) const
 {
 	const std::string reason = getReasonPhrase(statusCode);
@@ -143,10 +164,10 @@ void http::Response::initStatusCode()
 
 	statusMap_[HTTP_MOVED_PERMANENTLY] = "Moved Permanently";
 	statusMap_[HTTP_FOUND] = "Found";
-    statusMap_[HTTP_SEE_OTHER] = "See Other";
+	statusMap_[HTTP_SEE_OTHER] = "See Other";
 	statusMap_[HTTP_NOT_MODIFIED] = "Not Modified";
 	statusMap_[HTTP_TEMPORARY_REDIRECT] = "Temporary Redirect";
-    statusMap_[HTTP_PERMANENT_REDIRECT] = "Permanent Redirect";
+	statusMap_[HTTP_PERMANENT_REDIRECT] = "Permanent Redirect";
 
 	statusMap_[HTTP_BAD_REQUEST] = "Bad Request";
 	statusMap_[HTTP_UNAUTHORIZED] = "Unauthorized";
@@ -154,7 +175,7 @@ void http::Response::initStatusCode()
 	statusMap_[HTTP_NOT_FOUND] = "Not Found";
 	statusMap_[HTTP_METHOD_NOT_ALLOWED] = "Method Not Allowed";
 	statusMap_[HTTP_REQUEST_TIMEOUT] = "Request Timeout";
-    statusMap_[HTTP_CONFLICT] = "Conflict";
+	statusMap_[HTTP_CONFLICT] = "Conflict";
 	statusMap_[HTTP_LENGTH_REQUIRED] = "Length Required";
 	statusMap_[HTTP_PAYLOAD_TOO_LARGE] = "Payload Too Large";
 	statusMap_[HTTP_URI_TOO_LONG] = "URI Too Long";
@@ -163,8 +184,8 @@ void http::Response::initStatusCode()
 
 	statusMap_[HTTP_INTERNAL_SERVER_ERROR] = "Internal Server Error";
 	statusMap_[HTTP_NOT_IMPLEMENTED] = "Not Implemented";
-    statusMap_[HTTP_BAD_GATEWAY] = "Bad Gateway";
+	statusMap_[HTTP_BAD_GATEWAY] = "Bad Gateway";
 	statusMap_[HTTP_SERVICE_UNAVAILABLE] = "Service Unavailable";
-    statusMap_[HTTP_GATEWAY_TIMEOUT] = "Gateway Timeout";
+	statusMap_[HTTP_GATEWAY_TIMEOUT] = "Gateway Timeout";
 	statusMap_[HTTP_VERSION_NOT_SUPPORTED] = "HTTP Version Not Supported";
 }
