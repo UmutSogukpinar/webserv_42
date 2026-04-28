@@ -27,10 +27,15 @@ namespace fd
 
 // ======== Pipe Constants ========
 
-namespace pipe
+namespace pipe_io
 {
     const int READ_END = 0;
     const int WRITE_END = 1;
+}
+
+namespace status
+{
+    const int FAILURE = -1;
 }
 
 // ============== Color codes for terminal output ==============

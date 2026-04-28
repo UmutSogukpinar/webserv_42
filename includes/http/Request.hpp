@@ -35,7 +35,10 @@ namespace http
 			bool isChunked_;
 
 			size_t contentLength_;
+
+			std::string rawHeader_;
 			std::string body_;
+
 
 			std::string rawUri_;
 			std::string path_;

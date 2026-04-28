@@ -191,6 +191,7 @@ void Connection::parseChunkedBody()
 {
     const std::string CRLF = "\r\n";
     const size_t CRLF_LEN = CRLF.length();
+    const int base = 16;
 
     while (true)
     {
@@ -198,7 +199,7 @@ void Connection::parseChunkedBody()
         if (pos == std::string::npos) return ;
 
         std::string hexSize = inputBuffer_.substr(0, pos);
-        long chunkSize = strtol(hexSize.c_str(), NULL, 16);
+        long chunkSize = strtol(hexSize.c_str(), NULL, base);
 
         if (request_.getBodySize() + chunkSize > getMaxBodyClient())
         {
@@ -206,7 +207,7 @@ void Connection::parseChunkedBody()
             return ;
         }
 
-        const size_t requiredSize = pos + CRLF_LEN + chunkSize + CRLF_LEN;
+        const size_t requiredSize = pos + chunkSize + CRLF_LEN + CRLF_LEN;
         if (inputBuffer_.size() < requiredSize) return ;
 
         if (chunkSize == 0)
@@ -219,7 +220,7 @@ void Connection::parseChunkedBody()
         std::string chunkData = inputBuffer_.substr(pos + CRLF_LEN, chunkSize);
         request_.appendBody(chunkData);
 
-        inputBuffer_.erase(0, pos + CRLF_LEN + chunkSize + CRLF_LEN);
+        inputBuffer_.erase(0, pos + chunkSize + CRLF_LEN + CRLF_LEN);
     }
 }
 

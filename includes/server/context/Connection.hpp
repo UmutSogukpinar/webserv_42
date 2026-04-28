@@ -5,6 +5,8 @@
 # include "../../http/Response.hpp"
 # include "../../http/Request.hpp"
 
+#  include "../../CGIHandler.hpp"
+
 namespace cfg
 {
 	class Server; 
@@ -46,6 +48,8 @@ class Connection
 
 		http::Response response_;
 		http::Request request_;
+
+		CGIHandler cgi_;
 
 	public:
 		Connection(int clientFd, core::ListenerRuntime *listener);

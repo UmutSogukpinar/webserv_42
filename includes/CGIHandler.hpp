@@ -39,21 +39,29 @@ class CGIHandler
         pid_t   cgiPid_;
 
     public:
+
+        // ==== Ctor & Dtor ====
         CGIHandler();
-        CGIHandler(
-            const http::Request* request,
-            const cfg::Location* location
-        );
         ~CGIHandler();
 
         void run();
 
+        void arrangeForNextRequest(
+            const http::Request* request,
+            const cfg::Location* location
+        );
+
         const std::string &getOutput() const;
         const std::string &getErrorOutput() const;
 
+        // ======== Setters & Getters ========
+
+        void setRequest(const http::Request* request);
+        void setLocation(const cfg::Location* location);
+
     private:
         void parseLocationAndRequest();
-		
+		void reset();
 		bool parsePathInfo();
 		bool CGIHandler::findScriptEnd(
 			std::size_t &endPos,
@@ -74,6 +82,13 @@ class CGIHandler
         void closePipes();
         void freeResources();
 
+        // ============ utils of executor ============
+
+        void createPipes();
+        void forkProcess();
+        void executeChildProcess();
+        void handleParentProcess();
+        
 
 };
 #endif

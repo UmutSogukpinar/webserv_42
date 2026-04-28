@@ -27,6 +27,7 @@ void http::Request::reset()
     contentLength_ = 0;
 
     rawUri_.clear();
+    rawHeader_.clear();
     body_.clear();
 
     method_.clear();
@@ -74,6 +75,8 @@ bool http::Request::hasHeader(const std::string& key) const
 bool http::Request:: parseHeaderBlock(const std::string &headerBlock, http_status &status)
 {
     reset();
+
+    rawHeader_ = headerBlock;
     const std::string LINE_ENDER = "\r\n";
 
     std::size_t lineEnd = headerBlock.find(LINE_ENDER);

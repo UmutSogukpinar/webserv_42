@@ -21,9 +21,8 @@ void Connection::processRequest()
 
 void Connection::processCgi()
 {
-    CGIHandler cgi(request_, location_);
-
-    cgi.run();
+    cgi_.arrangeForNextRequest(&request_, location_);
+    cgi_.run();
 
     state_ = WRITING;
 }

@@ -16,7 +16,7 @@ void Connection::resolveServer()
 
     if (!setResolvedServer(matchedServer)) return ;
 
-    if (request_.hasBody())  state_ = READING_BODY;
+    if (request_.hasBody()) state_ = READING_BODY;
     else state_ = PROCESSING;
 }
 
