@@ -26,6 +26,19 @@ ClientContext::~ClientContext() {}
 
 // ============= Event Handling =============
 
+/**
+ * @brief Handles epoll events for the client connection.
+ *
+ * This function is the main event dispatcher for a client socket. It first
+ * checks whether the connection should be closed because of epoll-level
+ * events, then handles readable and writable events in order.
+ *
+ * If the request has been fully received, the connection is updated to listen
+ * for both read and write events so the response can be sent while still
+ * detecting further socket activity.
+ *
+ * @param events The epoll event flags received for this client socket.
+ */
 void ClientContext::handleEvent(uint32_t events)
 {
     if (shouldCloseFromEvents(events))
@@ -42,10 +55,39 @@ void ClientContext::handleEvent(uint32_t events)
     if (handleWriteEvent(events)) return ;
 }
 
+/**
+ * @brief Checks whether epoll reported a connection-closing event.
+ *
+ * This function returns true when the socket has received a hang-up, an error,
+ * or a peer shutdown event. These events indicate that the client connection
+ * should no longer continue normal request/response processing.
+ *
+ * @param events The epoll event flags to inspect.
+ *
+ * @return true if the connection should be closed, false otherwise.
+ */
 bool ClientContext::shouldCloseFromEvents(uint32_t events) const
 {
     return (events & (EPOLLHUP | EPOLLERR | EPOLLRDHUP));
 }
+
+/**
+ * @brief Handles readable events for the client connection.
+ *
+ * This function reads incoming data when EPOLLIN is present. After reading,
+ * it checks whether the full request has been received. If so, it starts
+ * request processing.
+ *
+ * If EOF is reached before the request is complete, the function treats it as
+ * an invalid connection state and throws a server error.
+ *
+ * @param events The epoll event flags received for this client socket.
+ *
+ * @return false because this function does not currently stop event handling
+ *         by itself.
+ *
+ * @throws core::ServerError If EOF is reached before the request is complete.
+ */
 
 bool ClientContext::handleReadEvent(uint32_t events)
 {

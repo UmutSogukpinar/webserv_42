@@ -55,6 +55,11 @@ bool Connection::doesRequestFinish() const
     
 }
 
+/**
+ * @brief Marks the connection as failed and prepares an error response.
+ *
+ * @param status The HTTP status code to use for the error response.
+ */
 void Connection::setError(http_status status)
 {
     keepAlive_ = false;
@@ -73,13 +78,18 @@ void Connection::setError(http_status status)
 //     }
 // }
 
-// TODO: update this docstring
 /**
- * @brief Processes incoming request data based on the current connection state.
+ * @brief Drives the request reading state machine while progress is possible.
  *
- * - READING_HEADERS → parses HTTP headers.
- * 
- * - READING_BODY    → parses the request body.
+ * Handled states:
+ * - READING_HEADERS  → parses the HTTP header section.
+ * - RESOLVING_SERVER → resolves the matching virtual server/location.
+ * - READING_BODY     → parses the request body.
+ *
+ * Processing stops when:
+ * - the connection reaches a state not handled by this function,
+ * - an HTTP error status is set,
+ * - no state change occurs and no input buffer data is consumed.
  */
 void Connection::readingProcess()
 {
@@ -185,7 +195,6 @@ void Connection::parseBody()
  *
  *     <hex chunk size>\r\n
  *     <chunk data>\r\n
- *
  */
 void Connection::parseChunkedBody()
 {

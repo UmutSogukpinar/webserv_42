@@ -4,16 +4,18 @@
 void Connection::processRequest()
 {
     static const int SUCCESS_STATUS_THRESHOLD = 300;
-    if (status_ > SUCCESS_STATUS_THRESHOLD)
+    if (status_ >= SUCCESS_STATUS_THRESHOLD)
     {
         // TODO: buildErrorResponse();
         return ;
     }
+
     if (isCgiRequest())
     {
         processCgi();
         return ;
     }
+
     processStaticRequest();
 }
 
@@ -26,9 +28,10 @@ void Connection::processCgi()
 
     state_ = WRITING;
 }
+
 void Connection::processStaticRequest()
 {
-
+    state_ = WRITING;
 }
 
 // ================ Getter & Setter ================
