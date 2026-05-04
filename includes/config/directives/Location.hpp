@@ -24,8 +24,8 @@ namespace cfg
         ConfigValue<std::string> cgiPass_;
         std::vector<ConfigValue<std::string> > cgiExtensions_;
 
-        ConfigValue<int>         returnCode_;
-		SourceLocation			 srcLoc_;
+        ConfigValue<int> returnCode_;
+		SourceLocation srcLoc_;
 
         std::vector<ConfigValue<std::string> > acceptedMethods_;
 

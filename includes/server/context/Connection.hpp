@@ -5,7 +5,7 @@
 # include "../../http/Response.hpp"
 # include "../../http/Request.hpp"
 
-#  include "../../CGIHandler.hpp"
+#  include "../../cgi/CGIHandler.hpp"
 
 namespace cfg
 {

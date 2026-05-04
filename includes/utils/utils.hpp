@@ -36,6 +36,7 @@ namespace pipe_io
 namespace status
 {
     const int FAILURE = -1;
+    const int SUCCESS = 0;
 }
 
 // ============== Color codes for terminal output ==============
@@ -118,6 +119,7 @@ enum HttpStatus
 
     HTTP_INTERNAL_SERVER_ERROR = 500,
     HTTP_NOT_IMPLEMENTED = 501,
+    HTTP_BAD_GATEWAY = 502,
     HTTP_VERSION_NOT_SUPPORTED = 505
 };
 

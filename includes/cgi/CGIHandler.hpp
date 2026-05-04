@@ -6,7 +6,7 @@
 
 // Forward declarations
 namespace http { class Request; }
-namespace cfg { class Location; }
+namespace cfg {class Location;}
 
 namespace cgi
 {
@@ -29,6 +29,7 @@ class CGIHandler
 {
     private:
         std::map<std::string, std::string> envVariables_;
+        std::map<std::string, std::string> cgiExecutables_;
 	
         std::string	root_;
         std::string	scriptName_;
@@ -77,17 +78,21 @@ class CGIHandler
         void setLocation(const cfg::Location* location);
 
     private:
+    
+        void setupExtensionMap();
+
         void parseLocationAndRequest();
 		void reset();
 		bool parsePathInfo();
         void validateScriptPath();
 
-		bool CGIHandler::findScriptEnd(
+		bool findScriptEnd(
 			std::size_t &endPos,
 			std::size_t &extensionStartPos
 		);
 
         void buildEnvVariables();
+        void buildArgv();
         void executeScript();
 		void setupScriptPath();
 
@@ -107,7 +112,13 @@ class CGIHandler
         void forkProcess();
         void executeChildProcess();
         void handleParentProcess();
-        
+
+        // ============ utils of parent process ============
+
+        void waitForCgiProcess();
+        std::string readAllFromFd(int fd);
+        void writeRequestBodyToCgi(int fd);
+        void validateBodySize(const std::string& body);
 
 };
 

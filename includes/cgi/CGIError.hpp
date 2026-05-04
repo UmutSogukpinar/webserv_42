@@ -21,7 +21,8 @@ public:
         EXECVE_FAILED,
         TIMEOUT,
         INVALID_CGI_OUTPUT,
-        INTERNAL_ERROR
+        INTERNAL_ERROR,
+        SCRIPT_FAILED
     };
 
     CGIError(

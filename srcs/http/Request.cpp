@@ -10,6 +10,7 @@
 http::Request::Request()
     :   keepAlive_(true),
         isChunked_(false),
+        hasBody_(false),
         contentLength_(0)
 {}
 
@@ -503,6 +504,11 @@ size_t http::Request::getBodySize() const
 const std::string & http::Request::getPath() const
 {
     return (path_);
+}
+
+bool http::Request::hasBody() const
+{
+    return (hasBody_);
 }
 
 const std::string & http::Request::getVersion() const

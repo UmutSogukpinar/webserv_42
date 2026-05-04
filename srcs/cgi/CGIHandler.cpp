@@ -1,9 +1,12 @@
+#include <cstring>
 #include <unistd.h>
+#include <sys/stat.h>
 
-#include "../../includes/utils/utils.hpp"
-#include "../../includes/CGIHandler.hpp"
-#include "../../includes/http/Request.hpp"
 #include "../../includes/config/directives/Location.hpp"
+#include "../../includes/cgi/CGIHandler.hpp"
+#include "../../includes/cgi/CGIError.hpp"
+#include "../../includes/utils/utils.hpp"
+#include "../../includes/http/Request.hpp"
 
 
 // ========== Constructors & Destructor ==========
@@ -13,7 +16,14 @@ CGIHandler::CGIHandler()
     location_(NULL),
     argv_(NULL),
     envp_(NULL)
-{}
+{
+    inputPipe_[pipe_io::READ_END] = fd::INVALID_FD;
+    inputPipe_[pipe_io::WRITE_END] = fd::INVALID_FD;
+    outputPipe_[pipe_io::READ_END] = fd::INVALID_FD;
+    outputPipe_[pipe_io::WRITE_END] = fd::INVALID_FD;
+
+    setupExtensionMap();
+}
 
 CGIHandler::~CGIHandler()
 {
@@ -21,11 +31,35 @@ CGIHandler::~CGIHandler()
     freeResources();
 }
 
+// ===================== Setup Methods =====================
+
+/**
+ * @brief Sets up the map of CGI executables based on file extensions.
+ */
+void CGIHandler::setupExtensionMap()
+{
+    cgiExecutables_.clear();
+    cgiExecutables_[".py"] = "/usr/bin/python3";
+    cgiExecutables_[".php"] = "/usr/bin/php-cgi";
+}
+
+// ====================== Utils to execute cgi ======================
+
 /**
  * @brief Prepares the CGI handler for request execution.
  * 
  * This method resets the internal state of the CGI handler and sets up the
- * necessary information from the provided HTTP request and location configuration.
+ * necessary information from the provided HTTP request 
+ * and location configuration.
+ * 
+ * @param request   A pointer to the HTTP request that will be processed
+ *                  by the CGI handler.
+ * @param location  A pointer to the location 
+ *                  configuration for the CGI handler.
+ * 
+ * @throws CGIError if the request or location is null.
+ * @throws CGIError if there is an error during the setup process.
+ * 
  */
 void CGIHandler::arrangeForNextRequest(
     const http::Request* request,
@@ -34,11 +68,24 @@ void CGIHandler::arrangeForNextRequest(
 {
     reset();
 
+    if (!request)
+        throw CGIError(
+            CGIError::INVALID_REQUEST,
+            HTTP_INTERNAL_SERVER_ERROR,
+            "CGI request is null"
+        );
+
+    if (!location)
+        throw CGIError(
+            CGIError::INVALID_LOCATION,
+            HTTP_INTERNAL_SERVER_ERROR,
+            "CGI location is null"
+        );
+    
     request_ = request;
     location_ = location;
 
     parseLocationAndRequest();
-
 }
 
 /**
@@ -61,23 +108,72 @@ void CGIHandler::reset()
     queryString_.clear();
     cookies_.clear();
     cgiPass_.clear();
+    root_.clear();
+    envVariables_.clear();
 
     request_ = NULL;
     location_ = NULL;
 }
 
+// ============================== Run CGI script ==============================
+
 /**
- * @brief Executes the CGI script based on the current configuration and request.
+ * @brief Executes the CGI script based on 
+ * the current configuration and request.
  * 
- * This method sets up the script path, builds the necessary environment variables,
- * and executes the CGI script. The output and error output from the script execution
+ * This method sets up the script path,
+ * builds the necessary environment variables,
+ * and executes the CGI script. The output and error output
+ * from the script execution
  * can be retrieved using the corresponding getter methods.
+ * 
+ * @throws  CGIError if there is an error during 
+ *          the setup or execution process.
 **/
 void CGIHandler::run()
 {
     setupScriptPath();
+    validateScriptPath();
     buildEnvVariables();
+    buildArgv();
     executeScript();
+}
+
+/**
+ * @brief   Builds the argument vector (argv)
+ *          for execve based on the script extension.
+ * 
+ * @throws CGIError if the extension is not mapped to any executable.
+ */
+void CGIHandler::buildArgv()
+{
+    std::map<std::string, std::string>::
+    const_iterator cgiExecutable = cgiExecutables_.find(scriptExtension_);
+
+    if (cgiExecutable == cgiExecutables_.end())
+    {
+        throw CGIError(
+            CGIError::INTERNAL_ERROR,
+            HTTP_INTERNAL_SERVER_ERROR,
+            "No executable found for the requested CGI script extension"
+        );
+    }
+
+    const std::string& interpreterPath = cgiExecutable->second;
+
+    argv_ = new char*[3];
+    argv_[0] = strdup(interpreterPath.c_str());
+    argv_[1] = strdup(scriptPath_.c_str());
+    argv_[2] = NULL;
+
+    if (!argv_[0] || !argv_[1])
+    {
+        throw CGIError(
+            CGIError::INTERNAL_ERROR,
+            HTTP_INTERNAL_SERVER_ERROR,
+            "Memory allocation failed for CGI arguments"
+        );
+    }
 }
 
 /**
@@ -103,17 +199,72 @@ static std::string joinPath(
     if (leftEndsWithSlash && rightStartsWithSlash)
         return (left + right.substr(1));
     if (!leftEndsWithSlash && !rightStartsWithSlash)
-        return (left + "/" + right);
+        return (left + std::to_string(SLASH) + right);
 
     return (left + right);
 }
 
 /**
- * @brief Sets up the full path to the CGI script based on the root and script name.
+ * @brief Sets up the full path to the CGI script based on 
+ * the root and script name.
 **/
 void CGIHandler::setupScriptPath()
 {
+    if (root_.empty())
+        throw CGIError(
+            CGIError::INVALID_LOCATION,
+            HTTP_INTERNAL_SERVER_ERROR,
+            "CGI root is empty"
+        );
+
+    if (scriptName_.empty())
+        throw CGIError(
+            CGIError::SCRIPT_NOT_FOUND,
+            HTTP_NOT_FOUND,
+            "CGI script name is empty"
+        );
+    
     scriptPath_ = joinPath(root_, scriptName_);
+
+    if (scriptPath_.empty())
+        throw CGIError(
+            CGIError::INTERNAL_ERROR,
+            HTTP_INTERNAL_SERVER_ERROR,
+            "CGI script path could not be built"
+        );
+}
+
+/**
+ * @brief   Validates the CGI script path to ensure it exists,
+ *          is not a directory, and is executable.
+ * 
+ * @throws  CGIError if the script file is not found, 
+ *          is a directory, or is not executable.
+ */
+void CGIHandler::validateScriptPath()
+{
+    struct stat st;
+
+    if (stat(scriptPath_.c_str(), &st) == -1)
+        throw CGIError(
+            CGIError::SCRIPT_NOT_FOUND,
+            HTTP_NOT_FOUND,
+            "CGI script file was not found"
+        );
+
+    if (S_ISDIR(st.st_mode))
+        throw CGIError(
+            CGIError::SCRIPT_IS_DIRECTORY,
+            HTTP_FORBIDDEN,
+            "CGI script path points to a directory"
+        );
+
+    if (access(scriptPath_.c_str(), X_OK) == -1)
+        throw CGIError(
+            CGIError::SCRIPT_NOT_EXECUTABLE,
+            HTTP_FORBIDDEN,
+            "CGI script is not executable"
+        );
 }
 
 /**
@@ -121,31 +272,35 @@ void CGIHandler::setupScriptPath()
 **/
 void CGIHandler::buildEnvVariables()
 {
-    envVariables_.clear();
 
     if (!request_) return ;
 
-    envVariables_["GATEWAY_INTERFACE"] = "CGI/1.1";
-    envVariables_["REQUEST_METHOD"] = request_->getMethod();
-    envVariables_["QUERY_STRING"] = queryString_;
-    envVariables_["PATH_INFO"] = pathInfo_;
-    envVariables_["SCRIPT_NAME"] = scriptName_;
-    envVariables_["SCRIPT_FILENAME"] = scriptPath_;
-    envVariables_["SERVER_PROTOCOL"] = request_->getVersion();
+    envVariables_[cgi::GATEWAY_INTERFACE_ENV] = cgi::CGI_VERSION_1_1;
+    envVariables_[cgi::REQUEST_METHOD_ENV] = request_->getMethod();
+    envVariables_[cgi::QUERY_STRING_ENV] = queryString_;
+    envVariables_[cgi::PATH_INFO_ENV] = pathInfo_;
+    envVariables_[cgi::SCRIPT_NAME_ENV] = scriptName_;
+    envVariables_[cgi::SCRIPT_FILENAME_ENV] = scriptPath_;
+    envVariables_[cgi::SERVER_PROTOCOL_ENV] = request_->getVersion();
+
 
     if (!cgiPass_.empty())
-        envVariables_["CGI_PASS"] = cgiPass_;
+        envVariables_[cgi::CGI_PASS] = cgiPass_;
 
     if (!cookies_.empty())
-        envVariables_["HTTP_COOKIE"] = cookies_;
+        envVariables_[cgi::HTTP_COOKIE] = cookies_;
 
     addContentEnvVariables();
     addHeaderEnvVariables();
 }
 
 /**
- * @brief Parses the location configuration and HTTP request to extract necessary
+ * @brief Parses the location configuration
+ * and HTTP request to extract necessary
  * information for CGI execution.
+ * 
+ * @throws CGIError if the script name cannot be resolved from the request path.
+ * @throws CGIError if the CGI script extension is not found in the request path.
  */
 void CGIHandler::parseLocationAndRequest()
 {
@@ -156,30 +311,48 @@ void CGIHandler::parseLocationAndRequest()
     cgiPass_ = location_->getCgiPass().getValue();
     queryString_ = request_->getQueryString();
 
-    parsePathInfo();
+    if (!parsePathInfo())
+         throw CGIError(
+            CGIError::SCRIPT_NOT_FOUND,
+            HTTP_NOT_FOUND,
+            "CGI script extension was not found in request path"
+        );
+
+    if (scriptName_.empty())
+        throw CGIError(
+            CGIError::SCRIPT_NOT_FOUND,
+            HTTP_NOT_FOUND,
+            "CGI script could not be resolved from request path"
+        );
 }
 
 // ============ Utils of buildEnvVariables() ============
 
 /**
- * @brief Adds content-related environment variables for the CGI script execution.
+ * @brief   Adds content-related environment variables for
+ *          the CGI script execution.
 **/
 void CGIHandler::addContentEnvVariables()
 {
     std::string contentType;
     std::string contentLength;
 
+    // TODO: Handle magic values
     contentType = request_->getHeader("content-type");
     contentLength = request_->getHeader("content-length");
 
     if (!contentType.empty())
-        envVariables_["CONTENT_TYPE"] = contentType;
+        envVariables_[cgi::CONTENT_TYPE_ENV] = contentType;
     if (!contentLength.empty())
-        envVariables_["CONTENT_LENGTH"] = contentLength;
+        envVariables_[cgi::CONTENT_LENGTH_ENV] = contentLength;
+    else if (request_->hasBody())
+        envVariables_[cgi::CONTENT_LENGTH_ENV] = std::to_string(
+            request_->getBody().size());
 }
 
 /**
- * @brief Converts an HTTP header name to the corresponding CGI environment variable name.
+ * @brief Converts an HTTP header name to 
+ *        the corresponding CGI environment variable name.
  * 
  * For example, "content-type" would be converted to "HTTP_CONTENT_TYPE".
  * 
@@ -210,7 +383,8 @@ static std::string toCgiHeaderName(const std::string &headerName)
 }
 
 /** 
- * @brief Adds header-related environment variables for the CGI script execution.
+ * @brief   Adds header-related environment variables 
+ *          for the CGI script execution.
 **/
 void CGIHandler::addHeaderEnvVariables()
 {
@@ -236,12 +410,17 @@ void CGIHandler::addHeaderEnvVariables()
 // ============ Utils of parseLocationAndRequest() ============
 
 /**
- * @brief Parses the request path to extract the CGI script name and path information.
+ * @brief   Parses the request path to extract 
+ *          the CGI script name and path information.
  *
- * This method identifies the end of the script name and the start of the script extension
- * within the request path, allowing for proper handling of CGI script execution.
- *
- * @return true if the path information is successfully parsed, false otherwise.
+ * This method identifies the end of the script name
+ * and the start of the script extension
+ * within the request path,
+ * allowing for proper handling of CGI script execution.
+ * 
+ * @return  true if the script name and path information
+ *          are successfully parsed,
+ *          false otherwise.
 **/
 bool CGIHandler::parsePathInfo()
 {
@@ -270,11 +449,15 @@ bool CGIHandler::parsePathInfo()
 /**
  * @brief Finds the end position of the CGI script in the request path.
  * 
- * This method searches for the configured CGI extensions in the request path and
- * determines the end position of the script name and the start position of the script extension.
+ * This method searches for the configured CGI extensions
+ * in the request path and
+ * determines the end position of the script name
+ * and the start position of the script extension.
  * 
- * @param endPos Output parameter that will hold the end position of the script name.
- * @param extensionStartPos Output parameter that will hold the start position of the script extension.
+ * @param endPos Output parameter that will hold
+ * the end position of the script name.
+ * @param extensionStartPos Output parameter that will hold
+ * the start position of the script extension.
  * 
  * @return true if a valid script end is found, false otherwise.
 **/
