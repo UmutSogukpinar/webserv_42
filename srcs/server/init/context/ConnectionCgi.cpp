@@ -1,5 +1,5 @@
-#include "../../../includes/server/context/Connection.hpp"
-#include "../../../includes/config/directives/Location.hpp"
+#include "../../includes/server/context/Connection.hpp"
+#include "../../includes/config/directives/Location.hpp"
 
 /**
  * @brief Checks whether the current request

@@ -199,7 +199,7 @@ static std::string joinPath(
     if (leftEndsWithSlash && rightStartsWithSlash)
         return (left + right.substr(1));
     if (!leftEndsWithSlash && !rightStartsWithSlash)
-        return (left + std::to_string(SLASH) + right);
+        return (left + toStr(SLASH) + right);
 
     return (left + right);
 }
@@ -346,8 +346,7 @@ void CGIHandler::addContentEnvVariables()
     if (!contentLength.empty())
         envVariables_[cgi::CONTENT_LENGTH_ENV] = contentLength;
     else if (request_->hasBody())
-        envVariables_[cgi::CONTENT_LENGTH_ENV] = std::to_string(
-            request_->getBody().size());
+        envVariables_[cgi::CONTENT_LENGTH_ENV] = toStr(request_->getBody().size());
 }
 
 /**

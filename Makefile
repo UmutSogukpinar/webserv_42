@@ -59,6 +59,7 @@ SRC_FILES	:=	main.cpp										\
 				$(SRV_DIR)/Server.cpp							\
 				$(CGI_DIR)/CGIHandler.cpp						\
 				$(CGI_DIR)/CGIExecute.cpp						\
+				$(CGI_DIR)/CGIError.cpp							\
 				$(UTILS_DIR)/quote.cpp							\
 				$(UTILS_DIR)/sto.cpp							\
 				$(UTILS_DIR)/free.cpp

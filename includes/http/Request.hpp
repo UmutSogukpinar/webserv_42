@@ -33,7 +33,6 @@ namespace http
 
 			bool keepAlive_;
 			bool isChunked_;
-			bool hasBody_;
 
 			size_t contentLength_;
 
@@ -84,8 +83,6 @@ namespace http
 			const std::map<std::string, std::string> & getHeaders() const;
 
 			void setBody(const std::string & body);
-
-			bool hasBody() const;
 
 			void appendBody(const std::string & chunk);
 

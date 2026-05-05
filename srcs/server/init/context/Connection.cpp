@@ -32,7 +32,6 @@ Connection::~Connection() {}
  * @param data Pointer to the incoming data received from the client socket.
  * @param len  Number of bytes contained in the incoming data buffer.
  */
-#include "iostream"
 void Connection::feed(const char *data, size_t len)
 {
     if (!headersComplete_ && inputBuffer_.size() > http::HEADER_BUFFER_SIZE)
@@ -100,8 +99,6 @@ void Connection::readingProcess()
     {
         const int startingState = state_;
         const std::size_t startingBufferSize = inputBuffer_.size();
-        
-        std::cout <<  "state: " << state_ << std::endl;
 
         switch (state_)
         {
@@ -136,22 +133,33 @@ void Connection::readingProcess()
  */
 void Connection::parseHeader()
 {
+	const int HTTP_SUCCESS_MAX = 299;
+
     size_t pos = inputBuffer_.find(http::HEADER_END);
     if (pos == std::string::npos) return ;
 
     const std::size_t headerLen = pos + std::strlen(http::HEADER_END);
-    std::string headerPart = inputBuffer_.substr(0, headerLen);
-    inputBuffer_.erase(0, pos + headerLen);
 
-    if (!request_.parseHeaderBlock(headerPart, status_))
-    {
-        setError(status_);        
-        return ;
-    }
+	try
+	{
+		std::string headerPart = inputBuffer_.substr(0, headerLen);
+		inputBuffer_.erase(0, pos + headerLen);
 
-    headersComplete_ = true;
-    contentLength_ = request_.getContentLength();
-    state_ = RESOLVING_SERVER;
+		if (!request_.parseHeaderBlock(headerPart, status_))
+		{
+			if (status_ < HTTP_SUCCESS_MAX) status_ = HTTP_BAD_REQUEST;
+			setError(status_);        
+			return ;
+		}
+
+		headersComplete_ = true;
+		contentLength_ = request_.getContentLength();
+		state_ = RESOLVING_SERVER;
+	}
+	catch(const std::exception& e)
+	{
+		setError(HTTP_INTERNAL_SERVER_ERROR);
+	}
 
 }
 
@@ -168,24 +176,32 @@ void Connection::parseBody()
 {
     bool isChunked = request_.getIsChunked();
 
-    if (isChunked)
-    {
-        parseChunkedBody();
-        return ;
-    }
+	try
+	{
+		if (isChunked)
+		{
+			parseChunkedBody();
+			return ;
+		}
 
-    if (contentLength_ > getMaxBodyClient())
-    {
-        setError(HTTP_PAYLOAD_TOO_LARGE);
-        return ;
-    }
+		if (contentLength_ > getMaxBodyClient())
+		{
+			setError(HTTP_PAYLOAD_TOO_LARGE);
+			return ;
+		}
 
-    if (inputBuffer_.size() < contentLength_) return ;
+		if (inputBuffer_.size() < contentLength_) return ;
 
-    std::string body = inputBuffer_.substr(0, contentLength_);
-    inputBuffer_.erase(0, contentLength_);
-    request_.setBody(body);
-    state_ = PROCESSING;
+		std::string body = inputBuffer_.substr(0, contentLength_);
+		inputBuffer_.erase(0, contentLength_);
+		request_.setBody(body);
+		state_ = PROCESSING;
+	}
+	catch(const std::exception& e)
+	{
+		setError(HTTP_INTERNAL_SERVER_ERROR);
+	}
+
 }
 
 /**
@@ -234,40 +250,6 @@ void Connection::parseChunkedBody()
 }
 
 /**
- * @brief Flushes the pending response data to the client socket.
- *
- * @return ssize_t
- *         Number of bytes sent on success,
- *         0 if there is nothing to send,
- *         or -1 if the send() system call fails.
- */
-ssize_t Connection::flush()
-{
-    if (outputBuffer_.empty()) return (0);
-
-    ssize_t sent = send(
-        clientFd_,
-        outputBuffer_.c_str(),
-        outputBuffer_.size(),
-        0
-    );
-
-    if (sent > 0) outputBuffer_.erase(0, sent);
-
-    if (outputBuffer_.empty())
-    {
-        if (!keepAlive_)
-        {
-            shouldClose_ = true;
-            state_ = CONNECTION_CLOSED;
-        }
-        else reset();
-    }
-
-    return (sent);
-}
-
-/**
  * @brief Resets the connection state to prepare for the next HTTP request.
  */
 void Connection::reset()
@@ -304,7 +286,7 @@ size_t Connection::getMaxBodyClient() const
 {
     if (!server_) return (0);
 
-    server_->getClientMaxBodySize();
+    return (server_->getClientMaxBodySize().getValue());
 }
 
 ConnectionState Connection::getState() const

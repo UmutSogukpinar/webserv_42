@@ -99,13 +99,11 @@ class Connection
 		) const;
 
 		// ==== utils of isCgiRequest() ====
-		bool isCgiRequest() const;
 
-		bool Connection::findCgiScriptEnd(const std::string &path) const;
+		bool findCgiScriptEnd(const std::string &path) const;
 
 		// ========= General Utils =========
 
-		ssize_t flush();
 		void reset();
 		void setError(http_status status);
 

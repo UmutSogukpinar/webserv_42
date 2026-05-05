@@ -1,5 +1,6 @@
 #include <unistd.h>
 #include <sys/wait.h>
+#include <cstdlib>
 
 #include "../../includes/utils/utils.hpp"
 #include "../../includes/cgi/CGIError.hpp"

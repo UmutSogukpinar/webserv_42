@@ -212,23 +212,6 @@ void cfg::Location::validateCgiConfiguration() const
             cgiPass_.getLocation()
         );
 
-    if (hasCgiScript_)
-    {
-        const std::string& ext = cgiScript_.getValue();
-
-        if (ext.size() < 2 || ext[0] != '.')
-            throw ConfigLocationError(
-                "invalid cgi_script extension",
-                cgiScript_.getLocation()
-            );
-
-        // forbid '/' inside extension
-        if (ext.find('/') != std::string::npos)
-            throw ConfigLocationError(
-                "invalid cgi_script extension",
-                cgiScript_.getLocation()
-            );
-    }
 }
 
 /**

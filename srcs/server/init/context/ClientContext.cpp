@@ -23,7 +23,6 @@ ClientContext::ClientContext(
 
 ClientContext::~ClientContext() {}
 
-
 // ============= Event Handling =============
 
 /**
