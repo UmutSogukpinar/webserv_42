@@ -14,7 +14,7 @@ namespace http
 		private:
 			int									statusCode_;
 			std::string							body_;
-			std::string							reasonPhrase_; // ? what even is this
+			std::string							reasonPhrase_;
 			std::map <int, std::string>			statusMap_;
 			std::map <std::string, std::string>	headers_;
 
@@ -36,6 +36,8 @@ namespace http
 			// ========== Methods ==========
 
 			void initStatusCode();
+			std::string getReasonPhrase(int statusCode) const;
+			std::string buildDefaultErrorPage(int statusCode) const;
 			
 
 	};

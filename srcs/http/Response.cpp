@@ -38,21 +38,12 @@ void http::Response::setStatus(int statusCode)
 {
 	// Set status code
 	statusCode_ = statusCode;
-
-	// Set reason phrase based on status code (lookup in map)
-	std::map<int, std::string>::iterator it = statusMap_.find(statusCode);
-	if (it != statusMap_.end())
-		reasonPhrase_ = it->second;
-	else
-		reasonPhrase_ = "Unknown";
+	reasonPhrase_ = getReasonPhrase(statusCode);
 
 	// Default HTML error page
 	if ((statusCode >= 400 && statusCode < 600) && body_.empty())
 	{
-		// Build the HTML error page
-		std::ostringstream oss;
-		oss << "<html><body><h1>" << statusCode_ << " " << reasonPhrase_ << "</h1></body></html>";
-		body_ = oss.str();
+		body_ = buildDefaultErrorPage(statusCode_);
 
 		// Set the headers
 		std::ostringstream len;
@@ -60,6 +51,50 @@ void http::Response::setStatus(int statusCode)
 		headers_["Content-Length"] = len.str();
 		headers_["Content-Type"] = "text/html";
 	}
+}
+
+/**
+ * @brief Resolves the HTTP reason phrase for a status code.
+ *
+ * Falls back to "Unknown" when the status code is not part of the
+ * built-in map.
+ *
+ * @param statusCode (int): The HTTP status code to resolve.
+ *
+ * @return std::string: The reason phrase associated with the status code.
+ */
+std::string http::Response::getReasonPhrase(int statusCode) const
+{
+	std::map<int, std::string>::const_iterator it = statusMap_.find(statusCode);
+	if (it == statusMap_.end())
+		return ("Unknown");
+	return (it->second);
+}
+
+/**
+ * @brief Builds the built-in HTML error page for a status code.
+ *
+ * The page is generated entirely in memory and mirrors the simple
+ * nginx-style fallback layout used by the project.
+ *
+ * @param statusCode (int): The HTTP status code to display.
+ *
+ * @return std::string: The generated HTML body.
+ */
+std::string http::Response::buildDefaultErrorPage(int statusCode) const
+{
+	const std::string reason = getReasonPhrase(statusCode);
+	const std::string statusLine = toStr(statusCode) + " " + reason;
+
+	std::string page;
+	page += "<html>\r\n";
+	page += "<head><title>" + statusLine + "</title></head>\r\n";
+	page += "<body>\r\n";
+	page += "<center><h1>" + statusLine + "</h1></center>\r\n";
+	page += "<hr><center>webserv</center>\r\n";
+	page += "</body>\r\n";
+	page += "</html>\r\n";
+	return (page);
 }
 
 /**
@@ -116,7 +151,7 @@ std::string http::Response::build() const
 /**
  * @brief Initializes the HTTP status code to reason-phrase mapping.
  *
- * @note The map keys are HTTP status codes (e.g., 200, 404, 500),
+ * @note The map keys are HTTP status codes (1xx to 5xx),
  *       and the values are their associated reason phrases.
  */
 void http::Response::initStatusCode()
@@ -146,6 +181,9 @@ void http::Response::initStatusCode()
     // 5xx Server Error
     statusMap_[HTTP_INTERNAL_SERVER_ERROR] = "Internal Server Error";
     statusMap_[HTTP_NOT_IMPLEMENTED] = "Not Implemented";
+    statusMap_[HTTP_BAD_GATEWAY] = "Bad Gateway";
+    statusMap_[HTTP_SERVICE_UNAVAILABLE] = "Service Unavailable";
+    statusMap_[HTTP_GATEWAY_TIMEOUT] = "Gateway Timeout";
     statusMap_[HTTP_VERSION_NOT_SUPPORTED] = "HTTP Version Not Supported";
 }
 
@@ -157,4 +195,5 @@ void http::Response::reset()
 	statusCode_ = HTTP_OK;
 	body_.clear();
 	headers_.clear();
+	
 }
