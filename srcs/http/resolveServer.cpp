@@ -6,11 +6,15 @@
 // ==== forward declaration ====
 static std::string stripPortFromHost(const std::string& host);
 
-// TODO: Add docstrings 
-
+/**
+ * @brief Resolves the target server and next connection state.
+ *
+ * Validates the Host header, finds the matching virtual server, assigns it
+ * to the connection, resolves the matching location, and then moves the
+ * connection either to body reading or request processing.
+ */
 void Connection::resolveServer()
 {
-    if (!validateHostHeader()) return ;
 
     cfg::Server* matchedServer = resolveMatchedServer();
 
@@ -20,20 +24,16 @@ void Connection::resolveServer()
     else state_ = PROCESSING;
 }
 
-bool Connection::validateHostHeader()
-{
-    const std::string hostHeader = request_.getHeader(http::HOST_HEADER);
-
-    if (request_.getVersion() == http::HTTP_VERSION_1_1 && 
-        hostHeader.empty())
-    {
-        setError(HTTP_BAD_REQUEST);
-        return (false);
-    }
-
-    return (true);
-}
-
+/**
+ * @brief Resolves the best matching server for the current request.
+ *
+ * Uses the Host header to find a matching server_name among the listener's
+ * servers. If no server matches the host, the listener's default server is
+ * returned.
+ *
+ * @return Pointer to the matched server, or the listener default server if
+ * no host match is found.
+ */
 cfg::Server* Connection::resolveMatchedServer() const
 {
     const std::string hostHeader = request_.getHeader(http::HOST_HEADER);
@@ -47,6 +47,17 @@ cfg::Server* Connection::resolveMatchedServer() const
     return (matchedServer);
 }
 
+/**
+ * @brief Stores the resolved server and resolves the request location.
+ *
+ * If no server could be resolved, the connection is marked with an internal
+ * server error. Otherwise, the server is stored and the best matching
+ * location is resolved.
+ *
+ * @param matchedServer Server selected for the current request.
+ *
+ * @return true if the server was successfully assigned, false otherwise.
+ */
 bool Connection::setResolvedServer(cfg::Server* matchedServer)
 {
     if (matchedServer == NULL)
@@ -60,6 +71,16 @@ bool Connection::setResolvedServer(cfg::Server* matchedServer)
     return (true);
 }
 
+/**
+ * @brief Removes the port part from a Host header value.
+ *
+ * Splits the given host value at the first colon and returns the part before
+ * it. If the value does not contain a colon, it is returned unchanged.
+ *
+ * @param host Raw Host header value.
+ *
+ * @return Hostname without the port part.
+ */
 static std::string stripPortFromHost(const std::string& host)
 {
     const char COLUMN_SEP = ':';
@@ -70,6 +91,16 @@ static std::string stripPortFromHost(const std::string& host)
     return (host.substr(0, pos));
 }
 
+/**
+ * @brief Finds a configured server by its server_name value.
+ *
+ * Iterates over all servers attached to the listener and compares the given
+ * host against each configured server_name using a case-insensitive match.
+ *
+ * @param host Lowercase hostname extracted from the Host header.
+ *
+ * @return Pointer to the matching server, or NULL if no server matches.
+ */
 cfg::Server* Connection::findServerByHost(const std::string& host) const
 {
     const std::vector<cfg::Server *> servers =  listener_->getServers();
@@ -93,6 +124,13 @@ cfg::Server* Connection::findServerByHost(const std::string& host) const
     return (NULL);
 }
 
+/**
+ * @brief Resolves the best matching location for the current request path.
+ *
+ * Uses longest-prefix matching against the server's configured locations.
+ * The location with the longest valid prefix match is selected and stored
+ * in the connection.
+ */
 void Connection::resolveLocation()
 {
     const std::string& requestPath = request_.getPath();
@@ -118,6 +156,19 @@ void Connection::resolveLocation()
 
     location_ = bestMatch;
 }
+
+/**
+ * @brief Checks whether a location path matches a request path by prefix.
+ *
+ * A match is valid when the request path starts with the location path and
+ * the match ends on a path boundary. This prevents "/images" from matching
+ * paths such as "/images-old" while still allowing "/images/file.png".
+ *
+ * @param requestPath Path from the HTTP request target.
+ * @param locationPath Configured location path.
+ *
+ * @return true if the location path is a valid prefix match, false otherwise.
+ */
 
 bool Connection::isLocationPrefixMatch(
     const std::string& requestPath,

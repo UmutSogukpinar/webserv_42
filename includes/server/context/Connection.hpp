@@ -88,7 +88,6 @@ class Connection
 
 		// ==== utils of resolveServer() ====
 
-		bool validateHostHeader();
 		cfg::Server* resolveMatchedServer() const;
 		bool setResolvedServer(cfg::Server* matchedServer);
 		cfg::Server* findServerByHost(const std::string& host) const;

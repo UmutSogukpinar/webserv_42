@@ -42,6 +42,12 @@ void Connection::feed(const char *data, size_t len)
     inputBuffer_.append(data, len);
 }
 
+/**
+ * @brief Checks whether request reading and resolution are finished.
+ *
+ * @return true if the request is no longer in an input/resolution state,
+ * false otherwise.
+ */
 bool Connection::doesRequestFinish() const
 {
     return (

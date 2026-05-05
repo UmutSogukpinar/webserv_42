@@ -99,6 +99,12 @@ void cfg::Config::validate() const
                 << std::endl;
 }
 
+/**
+ * @brief Validates that each address-port pair has only one default server.
+ *
+ * @throws std::runtime_error If a duplicate default server is found for the
+ * same IP and port pair.
+ */
 void cfg::Config::validateDefaultServers() const
 {
     std::set<cfg::ListenDirective> defaultServers;

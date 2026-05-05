@@ -242,6 +242,14 @@ void CGIHandler::waitForCgiProcess()
     }
 }
 
+/**
+ * @brief Validates the size of the CGI output body.
+ *
+ * @param body CGI output body to validate.
+ *
+ * @throws CGIError If the CGI output exceeds the allowed size limit.
+ */
+
 void CGIHandler::validateBodySize(const std::string& body)
 {
     const size_t MAX_CGI_OUTPUT_SIZE = 10 * 1024 * 1024; // 10 MB
