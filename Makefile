@@ -47,11 +47,12 @@ SRC_FILES	:=	main.cpp										\
 				$(HTTP_DIR)/resolveServer.cpp					\
 				$(HTTP_DIR)/Response.cpp						\
 				$(SRV_DIR)/exceptions/ServerError.cpp			\
-				$(SRV_DIR)/init/context/ASocketContext.cpp		\
-				$(SRV_DIR)/init/context/ClientContext.cpp		\
-				$(SRV_DIR)/init/context/Connection.cpp			\
-				$(SRV_DIR)/init/context/ConnectionCgi.cpp		\
-				$(SRV_DIR)/init/context/ConnectionProcess.cpp	\
+				$(SRV_DIR)/process/UploadHandler.cpp			\
+				$(SRV_DIR)/context/ASocketContext.cpp			\
+				$(SRV_DIR)/context/ClientContext.cpp			\
+				$(SRV_DIR)/context/Connection.cpp				\
+				$(SRV_DIR)/context/ConnectionCgi.cpp			\
+				$(SRV_DIR)/context/ConnectionProcess.cpp		\
 				$(SRV_DIR)/init/registerSockets.cpp				\
 				$(SRV_DIR)/init/setupSockets.cpp				\
 				$(SRV_DIR)/serverLoop.cpp						\
