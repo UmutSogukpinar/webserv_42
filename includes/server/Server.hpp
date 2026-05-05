@@ -8,11 +8,6 @@
 # include "../config/Config.hpp"
 # include "context/ASocketContext.hpp"
 
-// ======= Server & epoll constants =======
-
-# define INVALID_EPFD -1
-# define INVALID_FD -1
-
 # define MAX_EVENTS 1024
 
 extern volatile sig_atomic_t g_running;

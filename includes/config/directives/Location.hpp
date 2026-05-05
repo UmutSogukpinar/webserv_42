@@ -20,10 +20,12 @@ namespace cfg
         ConfigValue<std::string> path_;
         ConfigValue<std::string> uploadPath_;
         ConfigValue<std::string> redirectUrl_;
-        ConfigValue<std::string> cgiScript_;
+
         ConfigValue<std::string> cgiPass_;
-        ConfigValue<int>         returnCode_;
-		SourceLocation			 srcLoc_;
+        std::vector<ConfigValue<std::string> > cgiExtensions_;
+
+        ConfigValue<int> returnCode_;
+		SourceLocation srcLoc_;
 
         std::vector<ConfigValue<std::string> > acceptedMethods_;
 
@@ -33,7 +35,6 @@ namespace cfg
         bool hasRedirectUrl_;
         bool hasReturn_;
         bool hasCgiPass_;
-		bool hasCgiScript_;
 
     public:
         // ========== Constructors / Destructor ==========
@@ -54,9 +55,9 @@ namespace cfg
         const ConfigValue<std::string>& getUploadPath() const;
         const ConfigValue<std::string>& getRedirectUrl() const;
         const ConfigValue<std::string>& getCgiPass() const;
-        const ConfigValue<std::string>& getCgiScript() const;
         const ConfigValue<int>&         getRedirectCode() const;
         const std::vector<ConfigValue<std::string> >& getAcceptedMethods() const;
+        const std::vector<ConfigValue<std::string> >& getCgiExtensions() const;
 		const SourceLocation & getSrcLoc() const;
         bool doesHaveReturn() const;
         bool doesHaveCgi() const;
@@ -67,18 +68,17 @@ namespace cfg
         void setPath(const ConfigValue<std::string>& path);
         void setUploadPath(const ConfigValue<std::string>& path);
         void setCgiPass(const ConfigValue<std::string>& pass);
-        void setCgiScript(const ConfigValue<std::string>& script);
         void setReturnCode(const ConfigValue<int>& code);
         void setRedirectUrl(const ConfigValue<std::string> & url);
         void setUploadEnabled(bool enabled);
         void setHasReturn(bool doesHaveReturn);
         void setHasCgiPass(bool doesHaveCgiPass);
-		void setHasCgiScript(bool doesHaveScript);
         void setHasRedirectUrl(bool doesHaveRedirectUrl);
 
         // =============== Adders ===============
 
         void addAcceptedMethod(const ConfigValue<std::string>& method);
+        void addCgiExtension(const ConfigValue<std::string>& extension);
 
         // =============== Setting Defaults ===============
 

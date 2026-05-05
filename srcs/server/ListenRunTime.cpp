@@ -7,7 +7,7 @@ core::ListenerRuntime::ListenerRuntime(int listenFd, cfg::Server* defaultServer)
     : listenFd_(listenFd), defaultServer_(defaultServer) {}
     
 core::ListenerRuntime::ListenerRuntime() 
-    : listenFd_(INVALID_FD), defaultServer_(NULL) {}
+    : listenFd_(fd::INVALID_FD), defaultServer_(NULL) {}
 
 core::ListenerRuntime::~ListenerRuntime() {}
 

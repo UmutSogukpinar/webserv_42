@@ -6,6 +6,8 @@
 // ==== forward declaration ====
 static std::string stripPortFromHost(const std::string& host);
 
+// TODO: Add docstrings 
+
 void Connection::resolveServer()
 {
     if (!validateHostHeader()) return ;
@@ -14,7 +16,7 @@ void Connection::resolveServer()
 
     if (!setResolvedServer(matchedServer)) return ;
 
-    if (request_.hasBody())  state_ = READING_BODY;
+    if (request_.hasBody()) state_ = READING_BODY;
     else state_ = PROCESSING;
 }
 

@@ -17,7 +17,7 @@
 core::Server::Server(const cfg::Config &config)
 : epfd_(epoll_create1(EPOLL_CLOEXEC)), config_(config)
 {
-	if (epfd_ == INVALID_EPFD) throw core::ServerError("epoll_create1()");
+	if (epfd_ == fd::INVALID_EPFD) throw core::ServerError("epoll_create1()");
 	ASocketContext::setEpollFd(epfd_);
 
 	buildListenerGroupsFromConfig();
@@ -45,7 +45,7 @@ core::Server::~Server()
     {
         int fd = listener->second.getListenFd();
         if (fd >= 0) close(fd);
-        listener->second.setListenFd(INVALID_FD);
+        listener->second.setListenFd(fd::INVALID_FD);
     }
 
     // Clear runtime indexes
@@ -54,7 +54,7 @@ core::Server::~Server()
 
     // Close epoll fd
     if (epfd_ >= 0) close(epfd_);
-    epfd_ = INVALID_EPFD;
+    epfd_ = fd::INVALID_EPFD;
 
     std::cout	<< RED << SHUTDOWN << RESET << SPACE
                 << "HTTP Server destroyed." << std::endl;

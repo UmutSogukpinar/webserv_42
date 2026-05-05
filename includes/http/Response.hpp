@@ -29,6 +29,7 @@ namespace http
 			void 		setStatus(int statusCode);
 			void 		setBody(const std::string &body);
 			void 		setHeader(const std::string &key, const std::string &value);
+			void		reset();
 
 		private:
 

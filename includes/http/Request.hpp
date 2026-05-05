@@ -33,22 +33,32 @@ namespace http
 
 			bool keepAlive_;
 			bool isChunked_;
+			bool hasBody_;
 
 			size_t contentLength_;
-			std::string target_;
+
+			std::string rawHeader_;
 			std::string body_;
 
+
+			std::string rawUri_;
 			std::string path_;
+			std::string queryString_;
+
 			std::string method_;
 			std::string version_;
 
 			std::map<std::string, std::string> headers_;
+			
 			std::map<std::string, std::string> cookies_;
+			std::string rawCookies_;
 
 
 		public:
 			Request();
 			~Request();
+
+			void reset();
 
 			bool hasBody() const;
 			std::string getHeader(const std::string& key) const;
@@ -68,9 +78,14 @@ namespace http
 			const std::string & getBody() const;
 			const std::string & getVersion() const;
 			const std::string & getPath() const;
-			
+			const std::string & getMethod() const;
+			const std::string & getQueryString() const;
+			const std::string & getRawCookies() const;
+			const std::map<std::string, std::string> & getHeaders() const;
 
 			void setBody(const std::string & body);
+
+			bool hasBody() const;
 
 			void appendBody(const std::string & chunk);
 
@@ -79,7 +94,21 @@ namespace http
 			
 
 		private:
-			void reset();
+
+			// ====== utils of parseHeaderBlock() ======
+
+			bool parseHeaderDirectives(
+				const std::string& headerBlock,
+				std::size_t startPos
+			); 
+
+			bool parseHeaderDirective(const std::string& headerLine);
+			bool processHeaders(http_status &status);
+			bool parseRequestLine(
+				const std::string &line, 
+				http_status &status
+			);
+			void processCookies(const std::string& value);
 
 			// ====== utils of processHeaders() ======
 
@@ -89,24 +118,10 @@ namespace http
 			bool isBodyRequirementsValid(http_status &status);
 			bool extractTransferEncoding(http_status &status);
 
-			// ====== utils of parseHeaderBlock() ======
-
-			bool extractAndParseHeaders(
-				const std::string& headerBlock,
-				std::size_t startPos
-			); 
-
-			bool parseHeaderLine(const std::string& headerLine);
-			bool processHeaders(http_status &status);
-			bool parseRequestLine(
-				const std::string &line, 
-				http_status &status
-			);
-			void parseCookies(const std::string& value);
-
 			// ====== utils of parseRequestLine() ======
 			
 			bool isRequestLineValid(http_status&status) const;
+			void parseRawUri();
 
 	};
 }

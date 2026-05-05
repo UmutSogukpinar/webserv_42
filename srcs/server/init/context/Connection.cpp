@@ -12,7 +12,7 @@
 
 Connection::Connection(int clientFd, core::ListenerRuntime * listener)
     : clientFd_(clientFd),
-      status_(HTTP_BAD_REQUEST),
+      status_(HTTP_OK),
       listener_(listener),
       server_(NULL),
       state_(READING_HEADERS),
@@ -55,6 +55,11 @@ bool Connection::doesRequestFinish() const
     
 }
 
+/**
+ * @brief Marks the connection as failed and prepares an error response.
+ *
+ * @param status The HTTP status code to use for the error response.
+ */
 void Connection::setError(http_status status)
 {
     keepAlive_ = false;
@@ -73,13 +78,18 @@ void Connection::setError(http_status status)
 //     }
 // }
 
-// TODO: update this docstring
 /**
- * @brief Processes incoming request data based on the current connection state.
+ * @brief Drives the request reading state machine while progress is possible.
  *
- * - READING_HEADERS → parses HTTP headers.
- * 
- * - READING_BODY    → parses the request body.
+ * Handled states:
+ * - READING_HEADERS  → parses the HTTP header section.
+ * - RESOLVING_SERVER → resolves the matching virtual server/location.
+ * - READING_BODY     → parses the request body.
+ *
+ * Processing stops when:
+ * - the connection reaches a state not handled by this function,
+ * - an HTTP error status is set,
+ * - no state change occurs and no input buffer data is consumed.
  */
 void Connection::readingProcess()
 {
@@ -112,7 +122,7 @@ void Connection::readingProcess()
                 break;
         }
 
-        if (status_ > HTTP_SUCCESS_MAX) break;
+        if (status_ > HTTP_SUCCESS_MAX) break ;
 
         const bool stateChanged = (state_ != startingState);
         const bool bufferConsumed = (inputBuffer_.size() != startingBufferSize);
@@ -185,12 +195,12 @@ void Connection::parseBody()
  *
  *     <hex chunk size>\r\n
  *     <chunk data>\r\n
- *
  */
 void Connection::parseChunkedBody()
 {
     const std::string CRLF = "\r\n";
     const size_t CRLF_LEN = CRLF.length();
+    const int base = 16;
 
     while (true)
     {
@@ -198,16 +208,15 @@ void Connection::parseChunkedBody()
         if (pos == std::string::npos) return ;
 
         std::string hexSize = inputBuffer_.substr(0, pos);
-        long chunkSize = strtol(hexSize.c_str(), NULL, 16);
+        long chunkSize = strtol(hexSize.c_str(), NULL, base);
 
         if (request_.getBodySize() + chunkSize > getMaxBodyClient())
         {
-            status_ = HTTP_PAYLOAD_TOO_LARGE;
-            state_ = WRITING;
+            setError(HTTP_PAYLOAD_TOO_LARGE);
             return ;
         }
 
-        const size_t requiredSize = pos + CRLF_LEN + chunkSize + CRLF_LEN;
+        const size_t requiredSize = pos + chunkSize + CRLF_LEN + CRLF_LEN;
         if (inputBuffer_.size() < requiredSize) return ;
 
         if (chunkSize == 0)
@@ -220,7 +229,7 @@ void Connection::parseChunkedBody()
         std::string chunkData = inputBuffer_.substr(pos + CRLF_LEN, chunkSize);
         request_.appendBody(chunkData);
 
-        inputBuffer_.erase(0, pos + CRLF_LEN + chunkSize + CRLF_LEN);
+        inputBuffer_.erase(0, pos + chunkSize + CRLF_LEN + CRLF_LEN);
     }
 }
 
@@ -263,13 +272,15 @@ ssize_t Connection::flush()
  */
 void Connection::reset()
 {
-    status_  = HTTP_BAD_REQUEST;
+    status_  = HTTP_OK;
     state_ = READING_HEADERS;
     headersComplete_ = false;
     keepAlive_ = true;
     shouldClose_ = false;
     contentLength_ = 0;
     inputBuffer_.clear();
+    request_.reset();
+    response_.reset();
 }
 
 // ============= Getters & Setters =============
@@ -289,12 +300,11 @@ std::string& Connection::getInputBuffer()
     return (inputBuffer_);
 }
 
-// TODO: Check that should I use exception on NULL listener_ case?
 size_t Connection::getMaxBodyClient() const
 {
-    if (!listener_) return (0);
+    if (!server_) return (0);
 
-    return (listener_->getMaxBodySize());
+    server_->getClientMaxBodySize();
 }
 
 ConnectionState Connection::getState() const
@@ -305,4 +315,14 @@ ConnectionState Connection::getState() const
 void Connection::displayRequest(std::ostream& os) const
 {
     request_.display(os);
+}
+
+const http::Request& Connection::getRequest() const
+{
+    return (request_);
+}
+
+const cfg::Location* Connection::getMatchedLocation() const
+{
+    return (location_);
 }

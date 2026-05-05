@@ -14,6 +14,24 @@ extern std::ofstream g_accessLog;
 // forward declaration
 static void deleteContext(ASocketContext* ctx);
 
+/**
+ * @brief Runs the main epoll-based server event loop.
+ *
+ * The loop continues while the global server running flag is enabled. If
+ * epoll_wait is interrupted by a signal, the loop continues normally. Other
+ * epoll_wait errors are treated as fatal server errors.
+ *
+ * For each ready event, the corresponding socket context handles the event
+ * itself. Non-fatal ServerError exceptions cause the context to be marked for
+ * deletion, while fatal server errors are rethrown.
+ *
+ * Contexts marked for deletion are removed and cleaned up after their event
+ * has been handled.
+ *
+ * @throws core::ServerError If epoll_wait fails with a non-interrupt error,
+ *                           or if a fatal server error occurs while handling
+ *                           a socket event.
+ */
 void core::Server::serveLoop()
 {
     struct epoll_event events[MAX_EVENTS];
@@ -22,7 +40,7 @@ void core::Server::serveLoop()
     {
         int nfds = epoll_wait(epfd_, events, MAX_EVENTS, -1);
 
-        if (nfds == INVALID_EPFD)
+        if (nfds == fd::INVALID_EPFD)
         {
             if (errno == EINTR) continue;
             throw core::ServerError("epoll_wait");

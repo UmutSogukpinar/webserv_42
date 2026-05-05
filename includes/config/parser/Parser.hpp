@@ -23,7 +23,7 @@ namespace directive
     // ===== Location directives =====
 
     static const char CGI_PASS[]        = "cgi_pass";
-    static const char CGI_SCRIPT[]      = "cgi_script";
+    static const char CGI_EXT[]         = "cgi_ext";
     static const char UPLOAD_PATH[]     = "upload_path";
     static const char ALLOWED_METHODS[] = "allowed_methods";
     static const char AUTOINDEX[]       = "autoindex";
@@ -194,6 +194,12 @@ namespace cfg
             void parseCgiScript(
                 Location& loc,
                 const std::string& value,
+                const Token& token
+            );
+
+            void parseCgiExtensions(
+                Location& loc,
+                const std::vector<std::string>& values,
                 const Token& token
             );
 

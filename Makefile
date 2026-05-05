@@ -20,6 +20,7 @@ CFG_DIR		:=	config
 HTTP_DIR	:=	http
 SRV_DIR		:=	server
 UTILS_DIR	:=	utils
+CGI_DIR		:=	cgi
 
 # ======== Source and object files ========
 SRC_FILES	:=	main.cpp										\
@@ -49,13 +50,18 @@ SRC_FILES	:=	main.cpp										\
 				$(SRV_DIR)/init/context/ASocketContext.cpp		\
 				$(SRV_DIR)/init/context/ClientContext.cpp		\
 				$(SRV_DIR)/init/context/Connection.cpp			\
+				$(SRV_DIR)/init/context/ConnectionCgi.cpp		\
+				$(SRV_DIR)/init/context/ConnectionProcess.cpp	\
 				$(SRV_DIR)/init/registerSockets.cpp				\
 				$(SRV_DIR)/init/setupSockets.cpp				\
 				$(SRV_DIR)/serverLoop.cpp						\
 				$(SRV_DIR)/ListenRunTime.cpp					\
 				$(SRV_DIR)/Server.cpp							\
+				$(CGI_DIR)/CGIHandler.cpp						\
+				$(CGI_DIR)/CGIExecute.cpp						\
 				$(UTILS_DIR)/quote.cpp							\
-				$(UTILS_DIR)/sto.cpp
+				$(UTILS_DIR)/sto.cpp							\
+				$(UTILS_DIR)/free.cpp
 
 
 OBJ_FILES	=	$(SRC_FILES:.cpp=.o)

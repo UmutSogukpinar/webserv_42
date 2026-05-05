@@ -17,6 +17,28 @@ namespace SizeUnit
     static const size_t GB = MB * 1024;
 }
 
+// ======= Server & epoll constants =======
+
+namespace fd
+{
+    const int INVALID_EPFD = -1;
+    const int INVALID_FD = -1;
+}
+
+// ======== Pipe Constants ========
+
+namespace pipe_io
+{
+    const int READ_END = 0;
+    const int WRITE_END = 1;
+}
+
+namespace status
+{
+    const int FAILURE = -1;
+    const int SUCCESS = 0;
+}
+
 // ============== Color codes for terminal output ==============
 
 # ifndef RED
@@ -104,8 +126,10 @@ enum HttpStatus
     HTTP_INTERNAL_SERVER_ERROR = 500,
     HTTP_NOT_IMPLEMENTED = 501,
     HTTP_BAD_GATEWAY = 502,
+
     HTTP_SERVICE_UNAVAILABLE = 503,
     HTTP_GATEWAY_TIMEOUT = 504,
+
     HTTP_VERSION_NOT_SUPPORTED = 505
 };
 
@@ -134,5 +158,7 @@ std::string quote(const std::string& text);
 std::string trim(const std::string& str);
 std::string toLower(std::string str);
 int ft_stoi(const std::string& input);
+
+void freeArgv(char **argv);
 
 #endif

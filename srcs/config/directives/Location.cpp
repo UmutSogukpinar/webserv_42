@@ -17,8 +17,7 @@ cfg::Location::Location()
     : uploadEnabled_(false),
     hasRedirectUrl_(false),
     hasReturn_(false),
-	hasCgiPass_(false),
-	hasCgiScript_(false)
+	hasCgiPass_(false)
 {}
 
 cfg::Location::Location(
@@ -30,8 +29,7 @@ cfg::Location::Location(
     uploadEnabled_(false),
     hasRedirectUrl_(false),
     hasReturn_(false),
-	hasCgiPass_(false),
-	hasCgiScript_(false)
+	hasCgiPass_(false)
 {}
 
 cfg::Location::~Location() {}
@@ -64,11 +62,6 @@ const ConfigValue<std::string>& cfg::Location::getCgiPass() const
     return (cgiPass_);
 }
 
-const ConfigValue<std::string>& cfg::Location::getCgiScript() const
-{
-    return (cgiScript_);
-}
-
 const ConfigValue<int>& cfg::Location::getRedirectCode() const
 {
     return (returnCode_);
@@ -78,6 +71,12 @@ const std::vector<ConfigValue<std::string> >&
 cfg::Location::getAcceptedMethods() const
 {
     return (acceptedMethods_);
+}
+
+const std::vector<ConfigValue<std::string> >&
+cfg::Location::getCgiExtensions() const
+{
+    return (cgiExtensions_);
 }
 
 const SourceLocation & cfg::Location::getSrcLoc() const
@@ -92,12 +91,12 @@ bool cfg::Location::doesHaveReturn() const
 
 bool cfg::Location::doesHaveCgi() const
 {
-	return (hasCgiPass_ && hasCgiScript_);
+	return (hasCgiPass_ && !cgiExtensions_.empty());
 }
 
 bool cfg::Location::doesNotHaveCgi() const
 {
-	return (!hasCgiPass_ && !hasCgiScript_);
+	return (!hasCgiPass_ && cgiExtensions_.empty());
 }
 
 // ==================== Setters ====================
@@ -123,10 +122,6 @@ void cfg::Location::setCgiPass(const ConfigValue<std::string>& pass)
     cgiPass_ = pass;
 }
 
-void cfg::Location::setCgiScript(const ConfigValue<std::string>& script)
-{
-    cgiScript_ = script;
-}
 
 void cfg::Location::setReturnCode(const ConfigValue<int>& code)
 {
@@ -146,11 +141,6 @@ void cfg::Location::setHasReturn(bool doesHaveReturn)
 void cfg::Location::setHasCgiPass(bool doesHaveCgiPass)
 {
 	hasCgiPass_ = doesHaveCgiPass;
-}
-
-void cfg::Location::setHasCgiScript(bool doesHaveScript)
-{
-	hasCgiScript_ = doesHaveScript;
 }
 
 void cfg::Location::setHasRedirectUrl(bool doesHaveRedirectUrl)
@@ -177,6 +167,18 @@ void cfg::Location::addAcceptedMethod(const ConfigValue<std::string>& method)
     }
 
     acceptedMethods_.push_back(method);
+}
+
+void cfg::Location::addCgiExtension(const ConfigValue<std::string>& extension)
+{
+    if (extension.getValue().empty())
+    {
+        std::ostringstream oss;
+        oss << "invalid CGI extension (empty string)";
+        throw std::runtime_error(oss.str());
+    }
+
+    cgiExtensions_.push_back(extension);
 }
 
 // ==================== Setting Defaults ====================
@@ -231,6 +233,7 @@ void cfg::Location::setDefaultAllowedMethods()
 }
 
 // debug
+// TODO: update
 void cfg::Location::debugPrint() const
 {
     g_accessLog << "  Location {\n";
@@ -263,12 +266,6 @@ void cfg::Location::debugPrint() const
                 << (uploadPath_.getValue().empty()
                         ? "<empty>"
                         : uploadPath_.getValue())
-                << "\n";
-
-    g_accessLog << "    cgi_script: "
-                << (cgiScript_.getValue().empty()
-                        ? "<empty>"
-                        : cgiScript_.getValue())
                 << "\n";
 
     g_accessLog << "    cgi_pass: "
