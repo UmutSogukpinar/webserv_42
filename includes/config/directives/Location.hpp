@@ -62,6 +62,7 @@ namespace cfg
         bool doesHaveReturn() const;
         bool doesHaveCgi() const;
 		bool doesNotHaveCgi() const;
+		bool isUploadEnabled() const;
 
         // =============== Setters ===============
 

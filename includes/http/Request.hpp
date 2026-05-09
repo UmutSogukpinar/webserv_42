@@ -79,6 +79,7 @@ namespace http
 			const std::string & getPath() const;
 			const std::string & getMethod() const;
 			const std::string & getQueryString() const;
+			bool getKeepAlive() const;
 			const std::string & getRawCookies() const;
 			const std::map<std::string, std::string> & getHeaders() const;
 

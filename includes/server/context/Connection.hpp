@@ -68,7 +68,11 @@ class Connection
 
 		std::string &getInputBuffer();
 		bool hasOutput() const;
+		bool hasPendingWriteData() const;
 		bool wantsClose() const;
+		const char *getWriteBufferData() const;
+		size_t getWriteBufferSize() const;
+		void consumeWrittenBytes(size_t bytes);
 		size_t getMaxBodyClient() const;
 		ConnectionState getState() const;
 		const http::Request& getRequest() const;
@@ -105,6 +109,20 @@ class Connection
 
 		void reset();
 		void setError(http_status status);
+		void buildErrorResponse(http_status status);
+		void finalizeResponse();
+		bool isMethodAllowed(const std::string& method) const;
+		void buildMethodNotAllowedResponse();
+		void handleRedirect();
+		void handleGetHead(bool isHead);
+		void handlePost();
+		void handleDelete();
+		bool isPathTraversal(const std::string& path) const;
+		std::string buildFilesystemPath(const std::string& requestPath) const;
+		bool resolveIndexFile(const std::string& dirPath, std::string& outPath) const;
+		bool loadFile(const std::string& path, std::string& out, size_t& size) const;
+		std::string buildAutoIndex(const std::string& dirPath, const std::string& uriPath) const;
+		std::string guessContentType(const std::string& path) const;
 
 
 		// ========== Utils of process() ==========

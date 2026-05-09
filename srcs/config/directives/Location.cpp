@@ -99,6 +99,11 @@ bool cfg::Location::doesNotHaveCgi() const
 	return (!hasCgiPass_ && cgiExtensions_.empty());
 }
 
+bool cfg::Location::isUploadEnabled() const
+{
+    return (uploadEnabled_);
+}
+
 // ==================== Setters ====================
 
 

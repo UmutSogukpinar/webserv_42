@@ -567,6 +567,11 @@ const std::string & http::Request::getQueryString() const
     return (queryString_);
 }
 
+bool http::Request::getKeepAlive() const
+{
+    return (keepAlive_);
+}
+
 const std::string & http::Request::getRawCookies() const
 {
     return (rawCookies_);

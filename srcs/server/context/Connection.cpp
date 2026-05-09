@@ -71,6 +71,8 @@ void Connection::setError(http_status status)
     shouldClose_ = true;
     status_ = status;
     state_ = WRITING;
+
+    buildErrorResponse(status);
 }
 
 // TODO: 
@@ -82,6 +84,20 @@ void Connection::setError(http_status status)
 //         else reset();
 //     }
 // }
+
+void Connection::writingProcess()
+{
+    if (hasPendingWriteData()) return;
+
+    if (shouldClose_ || !keepAlive_)
+    {
+        shouldClose_ = true;
+        state_ = CONNECTION_CLOSED;
+        return;
+    }
+
+    reset();
+}
 
 /**
  * @brief Drives the request reading state machine while progress is possible.
@@ -148,8 +164,8 @@ void Connection::parseHeader()
 
 	try
 	{
-		std::string headerPart = inputBuffer_.substr(0, headerLen);
-		inputBuffer_.erase(0, pos + headerLen);
+        std::string headerPart = inputBuffer_.substr(0, headerLen);
+        inputBuffer_.erase(0, headerLen);
 
 		if (!request_.parseHeaderBlock(headerPart, status_))
 		{
@@ -267,6 +283,7 @@ void Connection::reset()
     shouldClose_ = false;
     contentLength_ = 0;
     inputBuffer_.clear();
+    outputBuffer_.clear();
     request_.reset();
     response_.reset();
 }
@@ -278,9 +295,38 @@ bool Connection::hasOutput() const
     return (!outputBuffer_.empty());
 }
 
+bool Connection::hasPendingWriteData() const
+{
+    return (!outputBuffer_.empty());
+}
+
 bool Connection::wantsClose() const
 {
     return (shouldClose_);
+}
+
+const char *Connection::getWriteBufferData() const
+{
+    if (outputBuffer_.empty()) return (NULL);
+    return (outputBuffer_.c_str());
+}
+
+size_t Connection::getWriteBufferSize() const
+{
+    return (outputBuffer_.size());
+}
+
+void Connection::consumeWrittenBytes(size_t bytes)
+{
+    if (bytes == 0 || outputBuffer_.empty()) return;
+
+    if (bytes >= outputBuffer_.size())
+    {
+        outputBuffer_.clear();
+        return;
+    }
+
+    outputBuffer_.erase(0, bytes);
 }
 
 std::string& Connection::getInputBuffer()

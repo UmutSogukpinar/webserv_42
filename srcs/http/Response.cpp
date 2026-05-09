@@ -193,6 +193,7 @@ void http::Response::initStatusCode()
 void http::Response::reset()
 {
 	statusCode_ = HTTP_OK;
+	reasonPhrase_ = getReasonPhrase(HTTP_OK);
 	body_.clear();
 	headers_.clear();
 	

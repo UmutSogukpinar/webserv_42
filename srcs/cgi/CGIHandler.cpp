@@ -554,3 +554,13 @@ void CGIHandler::setLocation(const cfg::Location* location)
 {
     location_ = location;
 }
+
+const std::string &CGIHandler::getOutput() const
+{
+    return (output_);
+}
+
+const std::string &CGIHandler::getErrorOutput() const
+{
+    return (errorOutput_);
+}

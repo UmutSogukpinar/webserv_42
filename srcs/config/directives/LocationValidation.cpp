@@ -100,7 +100,6 @@ void cfg::Location::validateReturn() const
  * Validation rules:
  * - If uploads are disabled, validation is skipped.
  * - The `upload_path` directive must not be empty.
- * - The `upload_path` must be an absolute path (must start with '/').
  *
  * @throws ConfigLocationError
  *         Thrown if the upload path configuration is semantically
@@ -119,11 +118,6 @@ void cfg::Location::validateUploadPath() const
             uploadPath_.getLocation()
         );
 
-    if (path[0] != '/')
-        throw ConfigLocationError(
-            "upload_path must be an absolute path",
-            uploadPath_.getLocation()
-        );
 }
 
 /**

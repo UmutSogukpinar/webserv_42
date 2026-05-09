@@ -147,57 +147,43 @@ bool ClientContext::handleWriteEvent(uint32_t events)
 // ! to be updated
 bool ClientContext::handleWrite()
 {
-    static const char response[] =
-        "HTTP/1.1 200 OK\r\n"
-        "Content-Type: text/plain\r\n"
-        "Content-Length: 12\r\n"
-        "Connection: close\r\n"
-        "\r\n"
-        "Request OK!\n";
+    while (true)
+    {
+        if (!conn_.hasPendingWriteData())
+        {
+            conn_.writingProcess();
+            return (conn_.wantsClose());
+        }
 
-    ssize_t bytes = send(fd_, response, sizeof(response) - 1, 0);
+        const ssize_t bytes = send(
+            fd_,
+            conn_.getWriteBufferData(),
+            conn_.getWriteBufferSize(),
+            0
+        );
 
-    if (bytes <= 0) return (true);
+        if (bytes > 0)
+        {
+            conn_.consumeWrittenBytes(static_cast<size_t>(bytes));
+            if (!conn_.hasPendingWriteData())
+            {
+                conn_.writingProcess();
+                return (conn_.wantsClose());
+            }
+            continue ;
+        }
 
-    return (true);
+        if (bytes == 0) return (true);
+
+		// ======== bytes < 0 case ========
+
+        if (errno == EINTR) continue;
+        if (errno == EAGAIN || errno == EWOULDBLOCK) return (false);
+        if (errno == EPIPE || errno == ECONNRESET) return (true);
+
+        throw core::ServerError("send", "", core::FATAL_HTTP_SERVER_ERROR, errno);
+    }
 }
-
-// TODO: 
-// bool ClientContext::handleWrite()
-// {
-//     while (true)
-//     {
-//         if (!conn_.hasPendingWriteData()) return (false);
-
-//         const ssize_t bytes = send(
-//             fd_,
-//             conn_.getWriteBufferData(),
-//             conn_.getWriteBufferSize(),
-//             0
-//         );
-
-//         if (bytes > 0)
-//         {
-//             conn_.consumeWrittenBytes(static_cast<size_t>(bytes));
-//             if (!conn_.hasPendingWriteData())
-//             {
-//                 conn_.writingProcess();
-//                 return (false);
-//             }
-//             continue ;
-//         }
-
-//         if (bytes == 0) return (true);
-
-// 		// ======== bytes < 0 case ========
-
-//         if (errno == EINTR) continue;
-//         if (errno == EAGAIN || errno == EWOULDBLOCK) return (false);
-//         if (errno == EPIPE || errno == ECONNRESET) return (true);
-
-//         throw core::ServerError("send", "", FATAL_HTTP_SERVER_ERROR, errno);
-//     }
-// }
 
 void ClientContext::process()
 {
