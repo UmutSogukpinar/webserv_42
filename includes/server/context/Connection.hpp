@@ -115,6 +115,7 @@ class Connection
 		void buildMethodNotAllowedResponse();
 		void handleRedirect();
 		void handleGetHead(bool isHead);
+		void handleOptions();
 		void handlePost();
 		void handleDelete();
 		bool isPathTraversal(const std::string& path) const;

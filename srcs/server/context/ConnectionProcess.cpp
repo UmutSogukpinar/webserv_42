@@ -187,6 +187,12 @@ void Connection::processStaticRequest()
 {
     const std::string method = request_.getMethod();
 
+    if (method == "OPTIONS")
+    {
+        handleOptions();
+        return ;
+    }
+
     if (!isMethodAllowed(method))
     {
         buildMethodNotAllowedResponse();
@@ -234,7 +240,57 @@ bool Connection::isMethodAllowed(const std::string& method) const
         if (allowed[i].getValue() == method) return (true);
     }
 
+    if (method == "HEAD")
+    {
+        for (size_t i = 0; i < allowed.size(); ++i)
+        {
+            if (allowed[i].getValue() == "GET") return (true);
+        }
+    }
+
     return (false);
+}
+
+void Connection::handleOptions()
+{
+    response_.reset();
+    response_.setStatus(HTTP_NO_CONTENT);
+
+    std::string allow;
+    const std::vector<ConfigValue<std::string> >& allowed =
+        location_->getAcceptedMethods();
+
+    bool hasGet = false;
+    bool hasHead = false;
+    bool hasOptions = false;
+
+    for (size_t i = 0; i < allowed.size(); ++i)
+    {
+        const std::string& method = allowed[i].getValue();
+
+        if (!allow.empty()) allow += ", ";
+        allow += method;
+
+        if (method == "GET") hasGet = true;
+        if (method == "HEAD") hasHead = true;
+        if (method == "OPTIONS") hasOptions = true;
+    }
+
+    if (hasGet && !hasHead)
+    {
+        if (!allow.empty()) allow += ", ";
+        allow += "HEAD";
+    }
+
+    if (!hasOptions)
+    {
+        if (!allow.empty()) allow += ", ";
+        allow += "OPTIONS";
+    }
+
+    if (!allow.empty()) response_.setHeader("Allow", allow);
+    response_.setHeader("Content-Length", "0");
+    finalizeResponse();
 }
 
 void Connection::buildMethodNotAllowedResponse()

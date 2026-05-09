@@ -358,7 +358,7 @@ static bool isVersionValid(const std::string &version)
 static bool isMethodValid(const std::string &method)
 {
     if (method == "GET" || method == "POST" || method == "DELETE" ||
-        method == "PUT" || method == "HEAD")
+        method == "PUT" || method == "HEAD" || method == "OPTIONS")
         return (true);
 
     return (false);
