@@ -4,17 +4,39 @@
 #include <set>
 
 // ===== Custom includes =====
+#include "../../../includes/utils/utils.hpp"
 #include "../../../includes/config/directives/Location.hpp"
 #include "../../../includes/config/exceptions/ConfigLocationError.hpp"
+
+static bool isSupportedRedirectCode(int code)
+{
+    return (
+        code == HTTP_MOVED_PERMANENTLY ||
+        code == HTTP_FOUND ||
+        code == HTTP_SEE_OTHER ||
+        code == HTTP_TEMPORARY_REDIRECT ||
+        code == HTTP_PERMANENT_REDIRECT
+    );
+}
+
+static bool containsControlCharacters(const std::string& value)
+{
+    for (std::string::size_type i = 0; i < value.size(); ++i)
+    {
+        const unsigned char c = static_cast<unsigned char>(value[i]);
+        if (c < 32 || c == 127)
+            return (true);
+    }
+    return (false);
+}
 
 /**
  * Validates the configuration settings of this Location instance.
  *
  * Checks include:
  *  - Path is not empty and starts with a '/'.
- *  - 'return' directive is not used together with 'root' or 'index'.
  *  - If HTTP methods are specified, validates them.
- *  - Placeholders for future validation of CGI, root, and index directives.
+ *  - CGI, upload, and return directives are semantically valid.
  *
  * Throws ConfigLocationError if any validation rule is violated.
  */
@@ -53,18 +75,22 @@ void cfg::Location::validateReturn() const
 	if (!hasReturn_) return;
 
 	const int code = returnCode_.getValue();
-	const bool isRedirect = (code >= 300 && code <= 399);
+    const bool isRedirect = isSupportedRedirectCode(code);
+
+    if (!isRedirect)
+    {
+        throw ConfigLocationError(
+            "unsupported status code in 'return' directive",
+            returnCode_.getLocation()
+        );
+    }
 
 	if (!hasRedirectUrl_)
 	{
-		if (isRedirect)
-		{
-			throw ConfigLocationError(
-				"return redirect requires a target",
-				returnCode_.getLocation()
-			);
-		}
-		return ;
+        throw ConfigLocationError(
+            "return redirect requires a target",
+            returnCode_.getLocation()
+        );
 	}
 
 	const std::string& param = redirectUrl_.getValue();
@@ -76,6 +102,14 @@ void cfg::Location::validateReturn() const
 			redirectUrl_.getLocation()
 		);
 	}
+
+    if (containsControlCharacters(param))
+    {
+        throw ConfigLocationError(
+            "invalid redirect target in 'return' directive",
+            redirectUrl_.getLocation()
+        );
+    }
 
 	// Redirect (3xx): validate URI shape.
 	if (isRedirect)
