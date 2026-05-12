@@ -564,6 +564,7 @@ bool Connection::resolveIndexFile(const std::string& dirPath, std::string& outPa
     return (false);
 }
 
+// 10485760 is a 10MB file size limit.
 bool Connection::loadFile(const std::string& path, std::string& out, size_t& size) const
 {
     struct stat st;
@@ -571,6 +572,8 @@ bool Connection::loadFile(const std::string& path, std::string& out, size_t& siz
     if (!S_ISREG(st.st_mode)) return (false);
 
     size = static_cast<size_t>(st.st_size);
+
+    if (size > 10485760) return (false);
 
     std::ifstream file(path.c_str(), std::ios::in | std::ios::binary);
     if (!file.is_open()) return (false);
