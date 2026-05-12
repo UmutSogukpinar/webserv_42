@@ -187,6 +187,12 @@ void Connection::processStaticRequest()
 {
     const std::string method = request_.getMethod();
 
+    if (location_->doesHaveReturn())
+    {
+        handleRedirect();
+        return ;
+    }
+
     if (method == "OPTIONS")
     {
         handleOptions();
@@ -196,12 +202,6 @@ void Connection::processStaticRequest()
     if (!isMethodAllowed(method))
     {
         buildMethodNotAllowedResponse();
-        return ;
-    }
-
-    if (location_->doesHaveReturn())
-    {
-        handleRedirect();
         return ;
     }
 
@@ -314,12 +314,23 @@ void Connection::buildMethodNotAllowedResponse()
 
 void Connection::handleRedirect()
 {
-    int status = location_->getRedirectCode().getValue();
-    if (status < 300 || status > 399) status = HTTP_FOUND;
+    const int status = location_->getRedirectCode().getValue();
+    const std::string& target = location_->getRedirectUrl().getValue();
+
+    if (target.empty() ||
+        status != HTTP_MOVED_PERMANENTLY &&
+        status != HTTP_FOUND &&
+        status != HTTP_SEE_OTHER &&
+        status != HTTP_TEMPORARY_REDIRECT &&
+        status != HTTP_PERMANENT_REDIRECT)
+    {
+        setError(HTTP_INTERNAL_SERVER_ERROR);
+        return ;
+    }
 
     response_.reset();
     response_.setStatus(status);
-    response_.setHeader("Location", location_->getRedirectUrl().getValue());
+    response_.setHeader("Location", target);
     response_.setHeader("Content-Length", "0");
 
     finalizeResponse();

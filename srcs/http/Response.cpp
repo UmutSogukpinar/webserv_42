@@ -164,8 +164,10 @@ void http::Response::initStatusCode()
     // 3xx Redirection
     statusMap_[HTTP_MOVED_PERMANENTLY] = "Moved Permanently";
     statusMap_[HTTP_FOUND] = "Found";
+	statusMap_[HTTP_SEE_OTHER] = "See Other";
     statusMap_[HTTP_NOT_MODIFIED] = "Not Modified";
     statusMap_[HTTP_TEMPORARY_REDIRECT] = "Temporary Redirect";
+	statusMap_[HTTP_PERMANENT_REDIRECT] = "Permanent Redirect";
 
     // 4xx Client Error
     statusMap_[HTTP_BAD_REQUEST] = "Bad Request";
