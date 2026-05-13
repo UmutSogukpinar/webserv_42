@@ -46,6 +46,11 @@ class ConfigValue
 		return (value_);
 	}
 
+	T &getNonConstantValue()
+	{
+		return (value_);
+	}
+
 
 	const SourceLocation &getLocation() const
 	{

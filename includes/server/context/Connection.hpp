@@ -7,6 +7,7 @@
 
 #  include "../../cgi/CGIHandler.hpp"
 
+
 namespace cfg
 {
 	class Server; 
@@ -29,6 +30,9 @@ enum ConnectionState
 class Connection
 {
 	private:
+		typedef void (Connection::*MethodHandler)();
+    	typedef std::map<std::string, MethodHandler> MethodHandlerMap;
+
 		int clientFd_;
 		http_status status_;
 
@@ -50,6 +54,9 @@ class Connection
 		http::Request request_;
 
 		CGIHandler cgi_;
+
+	    static MethodHandlerMap staticMethodHandlers_;
+
 
 	public:
 		Connection(int clientFd, core::ListenerRuntime *listener);
@@ -83,6 +90,8 @@ class Connection
 
 	private:
 
+    	static MethodHandlerMap createStaticMethodHandlers();
+
 		void parseHeader();
 		void resolveServer();
 		void parseBody();
@@ -114,10 +123,6 @@ class Connection
 		bool isMethodAllowed(const std::string& method) const;
 		void buildMethodNotAllowedResponse();
 		void handleRedirect();
-		void handleGetHead(bool isHead);
-		void handleOptions();
-		void handlePost();
-		void handleDelete();
 		bool isPathTraversal(const std::string& path) const;
 		std::string buildFilesystemPath(const std::string& requestPath) const;
 		bool resolveIndexFile(const std::string& dirPath, std::string& outPath) const;
@@ -125,12 +130,45 @@ class Connection
 		std::string buildAutoIndex(const std::string& dirPath, const std::string& uriPath) const;
 		std::string guessContentType(const std::string& path) const;
 
-
 		// ========== Utils of process() ==========
 
 		void processStaticRequest();
 		void processCgi();
 		bool isCgiRequest() const;
+
+		// ========== Method Functions ==========
+
+		std::map<std::string, Connection::MethodHandler>
+		Connection::createStaticMethodHandlers();
+		bool Connection::dispatchStaticMethod(const std::string& method);
+
+		void handleGet();
+		void handleHead();
+		void handleGetHead(bool isHead);
+		void handleOptions();
+		void handlePost();
+		void handleDelete();
+
+		// ============= Utils of handleGetHead() =============
+
+		void handleDirectoryGetHead(
+			const std::string& requestPath,
+			const std::string& fullPath,
+			bool isHead
+		);
+
+		void buildAutoIndexResponse(
+			const std::string& fullPath,
+			const std::string& requestPath,
+			bool isHead
+		);
+		
+		bool shouldRedirectDirectory(const std::string& requestPath) const;
+		void buildDirectoryRedirectResponse(const std::string& requestPath);
+		void handleFileGetHead(const std::string& fullPath, bool isHead);
+		void buildFileResponse(const std::string& fullPath, bool isHead);
+		bool tryServeIndexFile(const std::string& fullPath, bool isHead);
+
 };
 
 #endif

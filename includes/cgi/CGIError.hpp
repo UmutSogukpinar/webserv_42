@@ -14,6 +14,7 @@ public:
         SCRIPT_NOT_FOUND,
         SCRIPT_NOT_EXECUTABLE,
         SCRIPT_IS_DIRECTORY,
+        SCRIPT_IS_NON_REGULAR,
         PIPE_FAILED,
         FORK_FAILED,
         DUP2_FAILED,

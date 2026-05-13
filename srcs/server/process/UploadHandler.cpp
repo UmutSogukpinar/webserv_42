@@ -1,5 +1,3 @@
-#include "../../../includes/server/process/UploadHandler.hpp"
-
 #include <ctime>
 #include <fstream>
 #include <sstream>
@@ -7,6 +5,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "../../../includes/utils/utils.hpp"
+#include "../../../includes/server/process/UploadHandler.hpp"
 
 // ========== Constructors & Destructor ==========
 
@@ -104,31 +104,37 @@ std::string UploadHandler::buildFullPath(
  * @param uploadDirectory The directory that should receive uploaded files.
  *
  * @throws std::runtime_error If the directory is empty, does not exist,
- * is not a directory, or is not writable.
+ *         is not a directory, or is not writable.
  */
-void UploadHandler::validateUploadDirectory(
-    const std::string& uploadDirectory
-)
+void UploadHandler::validateUploadDirectory(const std::string& uploadDirectory)
 {
     struct stat st;
 
     if (uploadDirectory.empty())
+    {
         throw std::runtime_error("Upload directory is empty");
+    }
 
     if (stat(uploadDirectory.c_str(), &st) == -1)
+    {
         throw std::runtime_error(
             "Upload directory does not exist: " + uploadDirectory
         );
+    }
 
-    if (!S_ISDIR(st.st_mode))
+    if (!isDirectoryMode(st.st_mode))
+    {
         throw std::runtime_error(
             "Upload path is not a directory: " + uploadDirectory
         );
+    }
 
-    if (access(uploadDirectory.c_str(), W_OK) == -1)
+    if (!isWritablePath(uploadDirectory))
+    {
         throw std::runtime_error(
             "Upload directory is not writable: " + uploadDirectory
         );
+    }
 }
 
 /**

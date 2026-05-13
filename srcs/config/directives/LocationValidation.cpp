@@ -161,33 +161,19 @@ void cfg::Location::validateUploadPath() const
  */
 void cfg::Location::validateMethods() const
 {
-    if (acceptedMethods_.empty())
+    const std::set<std::string>& acceptedMethods = acceptedMethods_.getValue();
+
+    if (acceptedMethods.empty())
         throw ConfigLocationError("methods directive cannot be empty");
 
-    std::set<std::string> seen;
-    std::vector<ConfigValue<std::string> >::const_iterator cfgValueMethod = acceptedMethods_.begin();
-
-    for (; cfgValueMethod != acceptedMethods_.end(); ++cfgValueMethod)
+    for (std::set<std::string>::const_iterator methodIt =
+             acceptedMethods.begin();
+         methodIt != acceptedMethods.end(); ++methodIt)
     {
-        const std::string& method = cfgValueMethod->getValue();
+        const std::string& method = *methodIt;
 
         if (!isValidHttpMethod(method))
-        {
-            throw ConfigLocationError(
-                "invalid HTTP method: " + method,
-                cfgValueMethod->getLocation()
-            );
-        }
-
-        if (seen.count(method))
-        {
-            throw ConfigLocationError(
-                "duplicate HTTP method: " + method,
-                cfgValueMethod->getLocation()
-            );
-        }
-
-        seen.insert(method);
+            throw ConfigLocationError("invalid HTTP method: " + method);
     }
 }
 

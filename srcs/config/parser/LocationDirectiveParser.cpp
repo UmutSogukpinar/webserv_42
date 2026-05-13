@@ -33,17 +33,12 @@ void cfg::Parser::parseAcceptedMethods(
     if (values.empty())
         errorAt(token, "missing arguments in 'accepted_methods' directive");
 
-    for (
-        std::vector<std::string>::const_iterator it = values.begin();
-        it != values.end();
-        ++it
-    )
+    std::vector<std::string>::const_iterator methodIt = values.begin();
+    for (; methodIt != values.end(); ++methodIt)
     {
         try
         {
-            loc.addAcceptedMethod(
-                ConfigValue<std::string>(*it, token, file_)
-            );
+            loc.addAcceptedMethod(*methodIt);
         }
         catch (const std::exception& e)
         {

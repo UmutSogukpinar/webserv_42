@@ -51,7 +51,7 @@ void cfg::Parser::parseRoot(
     const Token& token
 )
 {
-    static const int MAX_VALUE_SIZE = 1;
+    const int MAX_VALUE_SIZE = 1;
 	directive.setRootSet(true);
 
     if (values.empty())
@@ -84,9 +84,9 @@ void cfg::Parser::parseErrorPage(
     const Token& token
 )
 {
-    static const size_t MIN_ERROR_PAGE_ARGS = 2;
-    static const int HTTP_STATUS_MIN = 100;
-    static const int HTTP_STATUS_MAX = 599;
+    const size_t MIN_ERROR_PAGE_ARGS = 2;
+    const int HTTP_STATUS_MIN = 100;
+    const int HTTP_STATUS_MAX = 599;
 
     if (values.size() < MIN_ERROR_PAGE_ARGS)
         errorAt(token, "missing URI in 'error_page' directive");

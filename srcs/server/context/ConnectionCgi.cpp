@@ -29,7 +29,7 @@ bool Connection::isCgiRequest() const
  */
 bool Connection::findCgiScriptEnd(const std::string &path) const
 {
-    static const char SLASH = '/';
+    const char SLASH = '/';
     const std::vector<ConfigValue<std::string> > &extensions =
         location_->getCgiExtensions();
 

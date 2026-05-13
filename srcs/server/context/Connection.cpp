@@ -75,15 +75,6 @@ void Connection::setError(http_status status)
     buildErrorResponse(status);
 }
 
-// TODO: 
-// void Connection::writingProcess()
-// {
-//     if (!hasPendingWriteData())
-//     {
-//         if (shouldCloseAfterWrite_) state_ = CONNECTION_CLOSED;
-//         else reset();
-//     }
-// }
 
 void Connection::writingProcess()
 {

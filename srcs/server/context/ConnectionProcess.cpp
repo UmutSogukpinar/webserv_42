@@ -10,43 +10,11 @@
 #include "../../includes/cgi/CGIError.hpp"
 #include "../../includes/config/directives/Location.hpp"
 #include "../../includes/config/directives/Server.hpp"
-#include "../../includes/server/process/UploadHandler.hpp"
 #include "../../includes/utils/utils.hpp"
 
-namespace
-{
-    static std::string joinPath(const std::string& left, const std::string& right)
-    {
-        static const char SLASH = '/';
 
-        if (left.empty()) return (right);
-        if (right.empty()) return (left);
-
-        const bool leftEndsWithSlash = left[left.length() - 1] == SLASH;
-        const bool rightStartsWithSlash = right[0] == SLASH;
-
-        if (leftEndsWithSlash && rightStartsWithSlash)
-            return (left + right.substr(1));
-        if (!leftEndsWithSlash && !rightStartsWithSlash)
-            return (left + std::string(1, SLASH) + right);
-
-        return (left + right);
-    }
-
-    static bool isDirectory(const std::string& path)
-    {
-        struct stat st;
-        if (stat(path.c_str(), &st) != 0) return (false);
-        return (S_ISDIR(st.st_mode));
-    }
-
-    static bool isRegularFile(const std::string& path)
-    {
-        struct stat st;
-        if (stat(path.c_str(), &st) != 0) return (false);
-        return (S_ISREG(st.st_mode));
-    }
-}
+Connection::MethodHandlerMap Connection::staticMethodHandlers_ =
+    Connection::createStaticMethodHandlers();
 
 /**
  * @brief Processes the resolved HTTP request.
@@ -59,7 +27,7 @@ namespace
  */
 void Connection::processRequest()
 {
-    static const int SUCCESS_STATUS_THRESHOLD = 300;
+    const int SUCCESS_STATUS_THRESHOLD = 300;
     keepAlive_ = request_.getKeepAlive();
     shouldClose_ = !keepAlive_;
 
@@ -169,7 +137,7 @@ void Connection::processCgi()
         response_.setHeader(key, value);
     }
 
-    if (request_.getMethod() == "HEAD")
+    if (request_.getMethod() == METHOD_HEAD)
         response_.setHeader("Content-Length", toStr(body.size()));
     else
         response_.setBody(body);
@@ -193,7 +161,7 @@ void Connection::processStaticRequest()
         return ;
     }
 
-    if (method == "OPTIONS")
+    if (method == METHOD_OPTIONS)
     {
         handleOptions();
         return ;
@@ -205,25 +173,37 @@ void Connection::processStaticRequest()
         return ;
     }
 
-    if (method == "GET" || method == "HEAD")
-    {
-        handleGetHead(method == "HEAD");
-        return ;
-    }
+    if (!dispatchStaticMethod(method))
+        setError(HTTP_NOT_IMPLEMENTED);
+}
 
-    if (method == "POST")
-    {
-        handlePost();
-        return ;
-    }
+// =============  Method Functions =============
 
-    if (method == "DELETE")
-    {
-        handleDelete();
-        return ;
-    }
+bool Connection::dispatchStaticMethod(const std::string& method)
+{
+    MethodHandlerMap::const_iterator
+    methodMap = staticMethodHandlers_.find(method);
 
-    setError(HTTP_NOT_IMPLEMENTED);
+    if (methodMap == staticMethodHandlers_.end()) return (false);
+
+    MethodHandler handler = methodMap->second;
+    (this->*handler)();
+
+    return (true);
+}
+
+std::map<std::string, Connection::MethodHandler>
+Connection::createStaticMethodHandlers()
+{
+    std::map<std::string, Connection::MethodHandler> handlers;
+
+    handlers[METHOD_GET] = &Connection::handleGet;
+    handlers[METHOD_HEAD] = &Connection::handleHead;
+    handlers[METHOD_POST] = &Connection::handlePost;
+    handlers[METHOD_DELETE] = &Connection::handleDelete;
+    handlers[METHOD_OPTIONS] = &Connection::handleOptions;
+
+    return (handlers);
 }
 
 // ====================== Static processing helpers ======================
@@ -232,83 +212,51 @@ bool Connection::isMethodAllowed(const std::string& method) const
 {
     if (!location_) return (false);
 
-    const std::vector<ConfigValue<std::string> >& allowed =
-        location_->getAcceptedMethods();
+    const std::set<std::string>&
+    allowed = location_->getAcceptedMethods().getValue();
 
-    for (size_t i = 0; i < allowed.size(); ++i)
+    if (method == METHOD_HEAD)
     {
-        if (allowed[i].getValue() == method) return (true);
+        for (std::set<std::string>::const_iterator methodIt = allowed.begin();
+             methodIt != allowed.end(); ++methodIt)
+        {
+            if (*methodIt == METHOD_GET)
+                return (true);
+        }
     }
 
-    if (method == "HEAD")
+    std::set<std::string>::const_iterator methodIt = allowed.begin();
+    for (; methodIt != allowed.end(); ++methodIt)
     {
-        for (size_t i = 0; i < allowed.size(); ++i)
-        {
-            if (allowed[i].getValue() == "GET") return (true);
-        }
+        if (*methodIt == method) return (true);
     }
 
     return (false);
 }
 
-void Connection::handleOptions()
-{
-    response_.reset();
-    response_.setStatus(HTTP_NO_CONTENT);
-
-    std::string allow;
-    const std::vector<ConfigValue<std::string> >& allowed =
-        location_->getAcceptedMethods();
-
-    bool hasGet = false;
-    bool hasHead = false;
-    bool hasOptions = false;
-
-    for (size_t i = 0; i < allowed.size(); ++i)
-    {
-        const std::string& method = allowed[i].getValue();
-
-        if (!allow.empty()) allow += ", ";
-        allow += method;
-
-        if (method == "GET") hasGet = true;
-        if (method == "HEAD") hasHead = true;
-        if (method == "OPTIONS") hasOptions = true;
-    }
-
-    if (hasGet && !hasHead)
-    {
-        if (!allow.empty()) allow += ", ";
-        allow += "HEAD";
-    }
-
-    if (!hasOptions)
-    {
-        if (!allow.empty()) allow += ", ";
-        allow += "OPTIONS";
-    }
-
-    if (!allow.empty()) response_.setHeader("Allow", allow);
-    response_.setHeader("Content-Length", "0");
-    finalizeResponse();
-}
 
 void Connection::buildMethodNotAllowedResponse()
 {
     response_.reset();
     response_.setStatus(HTTP_METHOD_NOT_ALLOWED);
 
-    std::string allow;
-    const std::vector<ConfigValue<std::string> >& allowed =
-        location_->getAcceptedMethods();
+    static const std::string DELIMITER = ", ";
+    std::string strAllowList;
+    const std::set<std::string>&
+    allowed = location_->getAcceptedMethods().getValue();
 
-    for (size_t i = 0; i < allowed.size(); ++i)
+    std::set<std::string>::const_iterator methodIt = allowed.begin();
+    for (; methodIt != allowed.end(); ++methodIt)
     {
-        if (!allow.empty()) allow += ", ";
-        allow += allowed[i].getValue();
+        if (!strAllowList.empty())
+            strAllowList += DELIMITER;
+
+        strAllowList += *methodIt;
     }
 
-    if (!allow.empty()) response_.setHeader("Allow", allow);
+    if (!strAllowList.empty())
+        response_.setHeader("Allow", strAllowList);
+
     finalizeResponse();
 }
 
@@ -318,11 +266,12 @@ void Connection::handleRedirect()
     const std::string& target = location_->getRedirectUrl().getValue();
 
     if (target.empty() ||
-        status != HTTP_MOVED_PERMANENTLY &&
+        (status != HTTP_MOVED_PERMANENTLY &&
         status != HTTP_FOUND &&
         status != HTTP_SEE_OTHER &&
         status != HTTP_TEMPORARY_REDIRECT &&
         status != HTTP_PERMANENT_REDIRECT)
+    )
     {
         setError(HTTP_INTERNAL_SERVER_ERROR);
         return ;
@@ -333,199 +282,6 @@ void Connection::handleRedirect()
     response_.setHeader("Location", target);
     response_.setHeader("Content-Length", "0");
 
-    finalizeResponse();
-}
-
-void Connection::handleGetHead(bool isHead)
-{
-    const std::string requestPath = request_.getPath();
-    if (isPathTraversal(requestPath))
-    {
-        setError(HTTP_FORBIDDEN);
-        return ;
-    }
-
-    const std::string fullPath = buildFilesystemPath(requestPath);
-    if (fullPath.empty())
-    {
-        setError(HTTP_INTERNAL_SERVER_ERROR);
-        return ;
-    }
-
-    if (!isDirectory(fullPath) && !isRegularFile(fullPath))
-    {
-        setError(HTTP_NOT_FOUND);
-        return ;
-    }
-
-    if (isDirectory(fullPath))
-    {
-        if (!requestPath.empty() && requestPath[requestPath.length() - 1] != '/')
-        {
-            response_.reset();
-            response_.setStatus(HTTP_MOVED_PERMANENTLY);
-            response_.setHeader("Location", requestPath + "/");
-            response_.setHeader("Content-Length", "0");
-            finalizeResponse();
-            return ;
-        }
-
-        std::string indexPath;
-        if (resolveIndexFile(fullPath, indexPath))
-        {
-            const std::string contentType = guessContentType(indexPath);
-            size_t size = 0;
-            std::string body;
-
-            if (!loadFile(indexPath, body, size))
-            {
-                setError(HTTP_FORBIDDEN);
-                return ;
-            }
-
-            response_.reset();
-            response_.setStatus(HTTP_OK);
-            response_.setHeader("Content-Type", contentType);
-
-            if (isHead)
-            {
-                response_.setBody("");
-                response_.setHeader("Content-Length", toStr(size));
-            }
-            else
-            {
-                response_.setBody(body);
-            }
-
-            finalizeResponse();
-            return ;
-        }
-
-        if (location_->getAutoIndex().getValue())
-        {
-            const std::string listing = buildAutoIndex(fullPath, requestPath);
-            response_.reset();
-            response_.setStatus(HTTP_OK);
-            response_.setHeader("Content-Type", "text/html");
-
-            if (isHead)
-            {
-                response_.setBody("");
-                response_.setHeader("Content-Length", toStr(listing.size()));
-            }
-            else
-            {
-                response_.setBody(listing);
-            }
-
-            finalizeResponse();
-            return ;
-        }
-
-        setError(HTTP_FORBIDDEN);
-        return ;
-    }
-
-    if (access(fullPath.c_str(), R_OK) != 0)
-    {
-        setError(HTTP_FORBIDDEN);
-        return ;
-    }
-
-    size_t size = 0;
-    std::string body;
-    if (!loadFile(fullPath, body, size))
-    {
-        setError(HTTP_FORBIDDEN);
-        return ;
-    }
-
-    response_.reset();
-    response_.setStatus(HTTP_OK);
-    response_.setHeader("Content-Type", guessContentType(fullPath));
-
-    if (isHead)
-    {
-        response_.setBody("");
-        response_.setHeader("Content-Length", toStr(size));
-    }
-    else
-    {
-        response_.setBody(body);
-    }
-
-    finalizeResponse();
-}
-
-void Connection::handlePost()
-{
-    if (!location_->isUploadEnabled())
-    {
-        setError(HTTP_FORBIDDEN);
-        return ;
-    }
-
-    try
-    {
-        const std::string contentType =
-            request_.getHeader("content-type");
-        const std::string type = contentType.empty()
-            ? "application/octet-stream"
-            : contentType;
-
-        const std::string uploadPath = location_->getUploadPath().getValue();
-        const std::string filename =
-            UploadHandler::handleUpload(request_.getBody(), uploadPath, type);
-
-        std::string body = "Uploaded: " + filename + "\n";
-
-        response_.reset();
-        response_.setStatus(HTTP_CREATED);
-        response_.setHeader("Content-Type", "text/plain");
-        response_.setBody(body);
-
-        finalizeResponse();
-    }
-    catch (const std::exception&)
-    {
-        setError(HTTP_INTERNAL_SERVER_ERROR);
-    }
-}
-
-void Connection::handleDelete()
-{
-    const std::string requestPath = request_.getPath();
-    if (isPathTraversal(requestPath))
-    {
-        setError(HTTP_FORBIDDEN);
-        return ;
-    }
-
-    const std::string fullPath = buildFilesystemPath(requestPath);
-    if (fullPath.empty())
-    {
-        setError(HTTP_INTERNAL_SERVER_ERROR);
-        return ;
-    }
-
-    if (!isRegularFile(fullPath))
-    {
-        if (isDirectory(fullPath))
-            setError(HTTP_FORBIDDEN);
-        else
-            setError(HTTP_NOT_FOUND);
-        return ;
-    }
-
-    if (unlink(fullPath.c_str()) != 0)
-    {
-        setError(HTTP_FORBIDDEN);
-        return ;
-    }
-
-    response_.reset();
-    response_.setStatus(HTTP_NO_CONTENT);
-    response_.setHeader("Content-Length", "0");
     finalizeResponse();
 }
 
@@ -701,4 +457,3 @@ void Connection::finalizeResponse()
     state_ = WRITING;
 }
 
-// ================ Getter & Setter ================
