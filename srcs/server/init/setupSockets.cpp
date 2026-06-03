@@ -1,15 +1,12 @@
 // ===== Built-in includes =====
 #include <fstream>
 #include <fcntl.h>
-#include <arpa/inet.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
+#include <cstring>
 
 // ===== Custom includes =====
 #include "server/Server.hpp"
 #include "server/exceptions/ServerError.hpp"
 #include "utils.hpp"
-#include <cstring>
 
 // Log stream declaration
 extern std::ofstream g_accessLog;
@@ -21,8 +18,10 @@ extern std::ofstream g_accessLog;
  * their listen address and port. For each unique listen directive, a ListenerRuntime
  * is created that holds pointers to all servers that listen on that address/port.
  */
-void core::Server::buildListenerGroupsFromConfig()
+std::map<cfg::ListenDirective, core::ListenerRuntime>
+core::Server::buildListenerGroupsFromConfig()
 {
+	std::map<cfg::ListenDirective, ListenerRuntime> listenerGroups;
     const std::vector<cfg::Server>& servers = config_.getServers();
 
     if (servers.empty()) throw std::runtime_error("No servers configured");
@@ -37,12 +36,12 @@ void core::Server::buildListenerGroupsFromConfig()
         if (listens.empty()) continue;
 
 		std::vector<cfg::ListenDirective>::
-		const_iterator listen = listens.begin();
-		for (; listen != listens.end(); ++listen)
+		const_iterator listenIt = listens.begin();
+		for (; listenIt != listens.end(); ++listenIt)
 		{
-            const cfg::ListenDirective& key = *listen;
+            const cfg::ListenDirective& key = *listenIt;
 
-			ListenerRuntime & lr = listeners_[key];
+			ListenerRuntime & lr = listenerGroups[key];
             lr.addServer(&srv);
 
             // first server becomes default unless explicit default exists
@@ -52,11 +51,13 @@ void core::Server::buildListenerGroupsFromConfig()
             // map all server names for quick lookup later
             const std::vector<std::string>& names = srv.getServerNames();
 			std::vector<std::string>::const_iterator name = names.begin();
-			for (; name != names.end(); ++name) lr.addServerName(*name, &srv);
+			for (; name != names.end(); ++name)
+				lr.addServerName(*name, &srv);
 		}
     }
 
-    if (listeners_.empty()) throw std::runtime_error("No listen directives found");
+    if (listenerGroups.empty()) throw std::runtime_error("No listen directives found");
+	return (listenerGroups);
 }
 
 /**
@@ -64,89 +65,31 @@ void core::Server::buildListenerGroupsFromConfig()
  *
  * This opens exactly one socket per (ip,port) group and fills:
  * - ListenerRuntime.listenFd
- * - fdToListener_[listenFd] = &ListenerRuntime
+ * - fdToListener_[listenFd] = ListenerRuntime
  *
  * @throws std::runtime_error if no listener groups exist.
  * @throws core::ServerError  if any socket syscall fails.
  */
-void core::Server::setupListeningSockets()
+void core::Server::setupListeningSockets(
+	const std::map<cfg::ListenDirective, ListenerRuntime>& listenerGroups)
 {
-    if (listeners_.empty()) throw std::runtime_error("No listen groups built");
+    if (listenerGroups.empty()) throw std::runtime_error("No listen groups built");
 
 	std::map<cfg::ListenDirective, ListenerRuntime>::
-	iterator listenersNode = listeners_.begin();
-    for ( ; listenersNode != listeners_.end(); ++listenersNode)
+	const_iterator listenerIt = listenerGroups.begin();
+    for ( ; listenerIt != listenerGroups.end(); ++listenerIt)
     {
-        const cfg::ListenDirective& key = listenersNode->first;
-        ListenerRuntime & lr = listenersNode->second;
+        const cfg::ListenDirective& ld = listenerIt->first;
+        ListenerRuntime lr = listenerIt->second;
 
-		lr.setListenFd(createListeningSocket(key.getIp(), key.getPort()));
-        fdToListener_[lr.getListenFd()] = &lr;
+		lr.setListenFd(createListeningSocket(ld.getIp(), ld.getPort()));
+        fdToListener_[lr.getListenFd()] = lr;
 
         g_accessLog << BLUE << INFO << RESET << SPACE
                     << "Listening on " << YELLOW
-                    << key.getIp() << ":" << key.getPort()
+                    << ld.getIp() << ":" << ld.getPort()
                     << RESET << std::endl;
     }
-}
-
-/**
- * @brief Creates a TCP listening socket bound to the given IPv4 address and port.
- *
- * @param ip   IPv4 address as string (e.g. "127.0.0.1", "0.0.0.0").
- * @param port TCP port in host byte order.
- *
- * @return int The listening socket file descriptor.
- *
- * @throws core::ServerError  
- * 			If any socket syscall fails (socket/setsockopt/bind/listen/fcntl).
- * 
- * @throws std::runtime_error 
- * 			If the IPv4 address string is invalid (inet_pton != 1).
- */
-int core::Server::createListeningSocket(const std::string &ip, uint16_t port)
-{
-	int fd = socket(AF_INET, SOCK_STREAM, 0);
-
-	if (fd < 0) throw core::ServerError("socket");
-
-	try
-	{
-		int opt = 1;
-		if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
-			throw core::ServerError("setsockopt(SO_REUSEADDR)");
-
-		sockaddr_in addr;
-		std::memset(&addr, 0, sizeof(addr));
-		addr.sin_family = AF_INET;
-		addr.sin_port   = htons(port);
-
-		if (ip == IPV4_ANY_ADDRESS) addr.sin_addr.s_addr = htonl(INADDR_ANY);
-		else if (inet_pton(AF_INET, ip.c_str(), &addr.sin_addr) != 1)
-			throw std::runtime_error("inet_pton: invalid IPv4 address: " + ip);
-
-        if (bind(fd, reinterpret_cast<const sockaddr *>(&addr), sizeof(addr)) < 0)
-        {
-            std::ostringstream oss;
-            oss << "bind(" << ip << ":" << port << ")";
-            throw core::ServerError(oss.str());
-        }
-
-		if (listen(fd, SOMAXCONN) < 0) throw core::ServerError("listen");
-
-		setNonBlocking(fd);
-
-		g_accessLog << BLUE << INFO << RESET << SPACE
-					<< "Listening on " << ip << ": " << port 
-					<< std::endl;
-	}
-	catch (...)
-	{
-		close(fd);
-		throw ;
-	}
-
-	return (fd);
 }
 
 /**
