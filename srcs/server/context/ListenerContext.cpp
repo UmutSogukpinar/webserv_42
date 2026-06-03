@@ -46,8 +46,8 @@ void ListenerContext::handleEvent(uint32_t events)
 /**
  * @brief Accepts all pending client connections.
  *
- * Because the server operates in edge-triggered mode (EPOLLET),
- * accept() must be called repeatedly until EAGAIN or EWOULDBLOCK.
+ * Accepts a bounded number of connections per event. With level-triggered
+ * epoll, the listening fd will be reported again if more clients are queued.
  *
  * @param epfd Epoll file descriptor used to register new clients.
  *
@@ -59,7 +59,10 @@ void ListenerContext::handleEvent(uint32_t events)
  */
 void ListenerContext::acceptDrain(int epfd)
 {
-    while (g_running)
+    static const int MAX_ACCEPTS_PER_EVENT = 16;
+    int accepted = 0;
+
+    while (g_running && accepted < MAX_ACCEPTS_PER_EVENT)
     {
         sockaddr_storage addr;
         socklen_t addrlen = sizeof(addr);
@@ -72,31 +75,48 @@ void ListenerContext::acceptDrain(int epfd)
 
         if (clientFd < 0)
         {
-            if (errno == EINTR) continue;
+            const int error = errno;
 
-            if (errno == EAGAIN || errno == EWOULDBLOCK) break;
-
-            if (errno == EMFILE || errno == ENFILE
-                || errno == ENOMEM || errno == ENOBUFS
-            )
+            switch (error)
             {
-                throw core::ServerError(
-                    "accept", "", core::FATAL_HTTP_SERVER_ERROR, errno
-                );
-            }
+                case EINTR:
+                    continue;
 
-            std::cerr << "accept failed: " << strerror(errno) << std::endl;
-            break ;
+                case EAGAIN:
+#if EWOULDBLOCK != EAGAIN
+                case EWOULDBLOCK:
+#endif
+                    return;
+
+                case ECONNABORTED:
+                    continue;
+
+                case EMFILE:
+                case ENFILE:
+                case ENOMEM:
+                case ENOBUFS:
+                    std::cerr << "accept resource error: "
+                              << strerror(error)
+                              << std::endl;
+                    return;
+
+                default:
+                    std::cerr << "accept failed: "
+                              << strerror(error)
+                              << std::endl;
+                    return;
+            }
         }
 
         try
         {
             setupClient(epfd, clientFd);
+            ++accepted;
         }
         catch (...)
         {
             close(clientFd);
-            throw ;
+            throw;
         }
     }
 }
@@ -130,8 +150,8 @@ void ListenerContext::setupClient(int epfd, int clientFd)
 /**
  * @brief Registers a client socket into the epoll instance.
  *
- * The socket is registered with EPOLLIN, EPOLLET, and EPOLLRDHUP
- * to enable edge-triggered reads and peer shutdown detection.
+ * The socket is registered with EPOLLIN and EPOLLRDHUP using level-triggered
+ * epoll. Remaining readable data will trigger another event.
  *
  * @param epfd Epoll file descriptor.
  * @param clientFd Client socket file descriptor.
@@ -146,10 +166,7 @@ void ListenerContext::registerClientToEpoll(
     ASocketContext* clientCtx
 )
 {
-    epoll_event ev;
-    std::memset(&ev, 0, sizeof(ev));
-    ev.events = EPOLLIN | EPOLLET | EPOLLRDHUP;
-    ev.data.ptr = clientCtx;
+    epoll_event ev = makeEpollEvent(EPOLLIN | EPOLLRDHUP, clientCtx);
 
     while (g_running)
     {

@@ -6,6 +6,7 @@
 #include <string>
 #include <stdint.h>
 #include <sys/types.h>
+#include <sys/epoll.h>
 
 // ======= Typedefs =======
 
@@ -189,6 +190,8 @@ std::string toLower(std::string str);
 int ft_stoi(const std::string& input);
 
 void freeArgv(char **argv);
+
+struct epoll_event makeEpollEvent(uint32_t events, void* ptr);
 
 // ======== File utils ========
 

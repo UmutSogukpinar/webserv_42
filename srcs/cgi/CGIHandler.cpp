@@ -15,7 +15,14 @@ CGIHandler::CGIHandler()
     : request_(NULL),
     location_(NULL),
     argv_(NULL),
-    envp_(NULL)
+    envp_(NULL),
+    cgiPid_(fd::INVALID_FD),
+    bodyWritten_(0),
+    inputClosed_(true),
+    outputClosed_(true),
+    childExited_(true),
+    childStatus_(0),
+    startedAt_(0)
 {
     inputPipe_[pipe_io::READ_END] = fd::INVALID_FD;
     inputPipe_[pipe_io::WRITE_END] = fd::INVALID_FD;
@@ -113,6 +120,13 @@ void CGIHandler::reset()
 
     request_ = NULL;
     location_ = NULL;
+    cgiPid_ = fd::INVALID_FD;
+    bodyWritten_ = 0;
+    inputClosed_ = true;
+    outputClosed_ = true;
+    childExited_ = true;
+    childStatus_ = 0;
+    startedAt_ = 0;
 }
 
 // ============================== Run CGI script ==============================
@@ -121,22 +135,12 @@ void CGIHandler::reset()
  * @brief Executes the CGI script based on 
  * the current configuration and request.
  * 
- * This method sets up the script path,
- * builds the necessary environment variables,
- * and executes the CGI script. The output and error output
- * from the script execution
- * can be retrieved using the corresponding getter methods.
- * 
  * @throws  CGIError if there is an error during 
  *          the setup or execution process.
 **/
 void CGIHandler::run()
 {
-    setupScriptPath();
-    validateScriptPath();
-    buildEnvVariables();
-    buildArgv();
-    executeScript();
+    startAsync();
 }
 
 /**
