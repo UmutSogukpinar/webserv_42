@@ -1,7 +1,7 @@
 #ifndef REQUEST_HPP
 # define REQUEST_HPP
 
-// ===== Standard includes =====
+// ===== Built-in includes =====
 #include <map>
 
 // ===== Custom includes =====

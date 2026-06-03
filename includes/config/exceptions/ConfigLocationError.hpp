@@ -1,7 +1,7 @@
 #ifndef CONFIG_LOCATION_ERROR_HPP
 # define CONFIG_LOCATION_ERROR_HPP
 
-// ===== Standard includes =====
+// ===== Built-in includes =====
 # include <exception>
 
 // ===== Custom includes =====

@@ -1,7 +1,7 @@
 #ifndef LOCATION_HPP
 # define LOCATION_HPP
 
-// ===== Standard includes =====
+// ===== Built-in includes =====
 # include <string>
 # include <vector>
 # include <set>

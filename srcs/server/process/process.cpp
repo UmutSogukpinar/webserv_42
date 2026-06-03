@@ -1,20 +1,19 @@
-#include <algorithm>
-#include <dirent.h>
 #include <fstream>
 #include <sstream>
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "../../includes/server/context/Connection.hpp"
-#include "../../includes/cgi/CGIHandler.hpp"
+#include "../../includes/utils/utils.hpp"
 #include "../../includes/cgi/CGIError.hpp"
+#include "../../includes/cgi/CGIHandler.hpp"
+#include "../../includes/server/context/Connection.hpp"
+#include "../../includes/server/context/ASocketContext.hpp"
 #include "../../includes/config/directives/Location.hpp"
 #include "../../includes/config/directives/Server.hpp"
-#include "../../includes/utils/utils.hpp"
 
 
-Connection::MethodHandlerMap Connection::staticMethodHandlers_ =
-    Connection::createStaticMethodHandlers();
+Connection::MethodHandlerMap 
+Connection::staticMethodHandlers_ = Connection::createStaticMethodHandlers();
 
 /**
  * @brief Processes the resolved HTTP request.
@@ -97,14 +96,13 @@ void Connection::processCgi()
 
     std::string body;
     std::string headerBlock;
-    const std::string HEADER_END = "\r\n\r\n";
     const std::string LINE_END = "\r\n";
 
-    const size_t headerEndPos = output.find(HEADER_END);
+    const size_t headerEndPos = output.find(http::HEADER_END);
     if (headerEndPos != std::string::npos)
     {
         headerBlock = output.substr(0, headerEndPos);
-        body = output.substr(headerEndPos + HEADER_END.length());
+        body = output.substr(headerEndPos + sizeof(http::HEADER_END) - 1);
     }
     else
     {
@@ -290,26 +288,6 @@ bool Connection::isPathTraversal(const std::string& path) const
     return (path.find("..") != std::string::npos);
 }
 
-std::string Connection::buildFilesystemPath(const std::string& requestPath) const
-{
-    std::string root;
-    if (location_) root = location_->getRoot().getValue();
-    if (root.empty() && server_) root = server_->getRoot().getValue();
-
-    if (root.empty()) return (requestPath);
-
-    std::string relative = requestPath;
-    if (location_)
-    {
-        const std::string locPath = location_->getPath().getValue();
-        if (!locPath.empty() && requestPath.find(locPath) == 0)
-            relative = requestPath.substr(locPath.length());
-
-        if (relative.empty()) relative = "/";
-    }
-
-    return (joinPath(root, relative));
-}
 
 bool Connection::resolveIndexFile(const std::string& dirPath, std::string& outPath) const
 {
@@ -329,67 +307,6 @@ bool Connection::resolveIndexFile(const std::string& dirPath, std::string& outPa
     }
 
     return (false);
-}
-
-// 10485760 is a 10MB file size limit.
-bool Connection::loadFile(const std::string& path, std::string& out, size_t& size) const
-{
-    struct stat st;
-    if (stat(path.c_str(), &st) != 0) return (false);
-    if (!S_ISREG(st.st_mode)) return (false);
-
-    size = static_cast<size_t>(st.st_size);
-
-    if (size > 10485760) return (false);
-
-    std::ifstream file(path.c_str(), std::ios::in | std::ios::binary);
-    if (!file.is_open()) return (false);
-
-    std::ostringstream buffer;
-    buffer << file.rdbuf();
-    out = buffer.str();
-    return (true);
-}
-
-std::string Connection::buildAutoIndex(const std::string& dirPath, const std::string& uriPath) const
-{
-    DIR* dir = opendir(dirPath.c_str());
-    if (!dir) return ("");
-
-    std::vector<std::string> entries;
-    struct dirent* entry = NULL;
-    while ((entry = readdir(dir)) != NULL)
-    {
-        const std::string name = entry->d_name;
-        if (name == "." || name == "..") continue;
-        entries.push_back(name);
-    }
-    closedir(dir);
-
-    std::sort(entries.begin(), entries.end());
-
-    std::ostringstream html;
-    std::string base = uriPath;
-    if (base.empty()) base = "/";
-    if (base[base.length() - 1] != '/') base += "/";
-
-    html << "<html><head><title>Index of " << base
-         << "</title></head><body>";
-    html << "<h1>Index of " << base << "</h1><hr><pre>";
-
-    for (size_t i = 0; i < entries.size(); ++i)
-    {
-        const std::string& name = entries[i];
-        const std::string full = joinPath(dirPath, name);
-        const bool isDir = isDirectory(full);
-        const std::string display = isDir ? name + "/" : name;
-
-        html << "<a href=\"" << base << display << "\">"
-             << display << "</a>\n";
-    }
-
-    html << "</pre><hr></body></html>";
-    return (html.str());
 }
 
 std::string Connection::guessContentType(const std::string& path) const
@@ -444,6 +361,27 @@ void Connection::buildErrorResponse(http_status status)
     }
 
     finalizeResponse();
+}
+
+std::string Connection::buildFilesystemPath(const std::string& requestPath) const
+{
+    std::string root;
+    if (location_) root = location_->getRoot().getValue();
+    if (root.empty() && server_) root = server_->getRoot().getValue();
+
+    if (root.empty()) return (requestPath);
+
+    std::string relative = requestPath;
+    if (location_)
+    {
+        const std::string locPath = location_->getPath().getValue();
+        if (!locPath.empty() && requestPath.find(locPath) == 0)
+            relative = requestPath.substr(locPath.length());
+
+        if (relative.empty()) relative = "/";
+    }
+
+    return (joinPath(root, relative));
 }
 
 void Connection::finalizeResponse()

@@ -1,7 +1,7 @@
 #ifndef CONFIG_VALUE_HPP
 # define CONFIG_VALUE_HPP
 
-// ===== Standard includes =====
+// ===== Built-in includes =====
 # include "SourceLocation.hpp"
 # include "parser/Token.hpp"
 

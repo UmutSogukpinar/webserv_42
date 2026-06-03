@@ -1,6 +1,9 @@
 #include <set>
+#include <fstream>
+#include <sstream>
 #include <unistd.h>
-#include <dirent.h>
+#include <sys/stat.h>
+
 
 #include "../../includes/server/context/Connection.hpp"
 #include "../../includes/config/directives/Location.hpp"
@@ -47,6 +50,9 @@ void Connection::handleOptions()
     finalizeResponse();
 }
 
+/**
+ * @brief Handles an HTTP DELETE request for the requested resource.
+ */
 void Connection::handleDelete()
 {
     const std::string requestPath = request_.getPath();
@@ -85,6 +91,9 @@ void Connection::handleDelete()
     finalizeResponse();
 }
 
+/**
+ * @brief Handles an HTTP POST request used for file uploads.
+ */
 void Connection::handlePost()
 {
     if (!location_->isUploadEnabled())
@@ -120,16 +129,27 @@ void Connection::handlePost()
     }
 }
 
+/**
+ * @brief Handles an HTTP GET request.
+ */
 void Connection::handleGet()
 {
     handleGetHead(false);
 }
 
+/**
+ * @brief Handles an HTTP HEAD request.
+ */
 void Connection::handleHead()
 {
     handleGetHead(true);
 }
 
+/**
+ * @brief Handles shared GET and HEAD request logic.
+ *
+ * @param isHead True when handling HEAD, false when handling GET.
+ */
 void Connection::handleGetHead(bool isHead)
 {
     const std::string requestPath = request_.getPath();
@@ -164,12 +184,24 @@ void Connection::handleGetHead(bool isHead)
 
 // ================= Utils of handleGetHead() =================
 
+/**
+ * @brief Handles GET or HEAD requests targeting a directory.
+ *
+ * Redirects missing trailing slashes, attempts to serve an index file, builds
+ * an autoindex page when enabled, or returns 403 Forbidden otherwise.
+ *
+ * @param requestPath Original request path from the client.
+ * @param fullPath Resolved filesystem path of the directory.
+ * @param isHead True when handling HEAD, false when handling GET.
+ */
 void Connection::handleDirectoryGetHead(
     const std::string& requestPath,
     const std::string& fullPath,
     bool isHead
 )
 {
+    bool isThereAutoIndex = location_->getAutoIndex().getValue();
+
     if (shouldRedirectDirectory(requestPath))
     {
         buildDirectoryRedirectResponse(requestPath);
@@ -179,7 +211,7 @@ void Connection::handleDirectoryGetHead(
     if (tryServeIndexFile(fullPath, isHead))
         return ;
 
-    if (location_->getAutoIndex().getValue())
+    if (isThereAutoIndex)
     {
         buildAutoIndexResponse(fullPath, requestPath, isHead);
         return ;
@@ -188,6 +220,13 @@ void Connection::handleDirectoryGetHead(
     setError(HTTP_FORBIDDEN);
 }
 
+/**
+ * @brief Checks whether a directory request should be redirected.
+ *
+ * @param requestPath Original request path from the client.
+ *
+ * @return True if a redirect is required, false otherwise.
+ */
 bool Connection::shouldRedirectDirectory(const std::string& requestPath) const
 {
     char SLASH = '/';
@@ -198,6 +237,14 @@ bool Connection::shouldRedirectDirectory(const std::string& requestPath) const
     );
 }
 
+/**
+ * @brief Builds a 301 redirect response for a directory path.
+ *
+ * Adds a trailing slash to the Location header and finalizes an empty
+ * 301 Moved Permanently response.
+ *
+ * @param requestPath Original directory request path.
+ */
 void Connection::buildDirectoryRedirectResponse(const std::string& requestPath)
 {
     response_.reset();
@@ -207,40 +254,24 @@ void Connection::buildDirectoryRedirectResponse(const std::string& requestPath)
     finalizeResponse();
 }
 
+/**
+ * @brief Attempts to resolve and serve an index file from a directory.
+ *
+ * If an index file exists, builds the file response immediately.
+ *
+ * @param fullPath Resolved filesystem path of the directory.
+ * @param isHead True when handling HEAD, false when handling GET.
+ *
+ * @return True if an index file was served, false otherwise.
+ */
 bool Connection::tryServeIndexFile(const std::string& fullPath, bool isHead)
 {
     std::string indexPath;
 
-    if (!resolveIndexFile(fullPath, indexPath))
-        return (false);
+    if (!resolveIndexFile(fullPath, indexPath)) return (false);
 
     buildFileResponse(indexPath, isHead);
     return (true);
-}
-
-void Connection::buildAutoIndexResponse(
-    const std::string& fullPath,
-    const std::string& requestPath,
-    bool isHead
-)
-{
-    const std::string listing = buildAutoIndex(fullPath, requestPath);
-
-    response_.reset();
-    response_.setStatus(HTTP_OK);
-    response_.setHeader("Content-Type", "text/html");
-
-    if (isHead)
-    {
-        response_.setBody("");
-        response_.setHeader("Content-Length", toStr(listing.size()));
-    }
-    else
-    {
-        response_.setBody(listing);
-    }
-
-    finalizeResponse();
 }
 
 void Connection::handleFileGetHead(const std::string& fullPath, bool isHead)
@@ -254,6 +285,12 @@ void Connection::handleFileGetHead(const std::string& fullPath, bool isHead)
     buildFileResponse(fullPath, isHead);
 }
 
+/**
+ * @brief Builds a successful file response.
+ *
+ * @param fullPath Resolved filesystem path of the file.
+ * @param isHead True when handling HEAD, false when handling GET.
+ */
 void Connection::buildFileResponse(const std::string& fullPath, bool isHead)
 {
     size_t size = 0;
@@ -280,4 +317,38 @@ void Connection::buildFileResponse(const std::string& fullPath, bool isHead)
     }
 
     finalizeResponse();
+}
+
+static bool readFileContent(const std::string& path, std::string& out)
+{
+    std::ifstream file(path.c_str(), std::ios::in | std::ios::binary);
+
+    if (!file.is_open()) return (false);
+
+    std::ostringstream buffer;
+
+    buffer << file.rdbuf();
+    out = buffer.str();
+
+    return (true);
+}
+
+bool Connection::loadFile(
+    const std::string& path,
+    std::string& out,
+    size_t& size
+) const
+{
+    struct stat st;
+    const int MAX_FILE_SIZE_BYTES = 10 * SizeUnit::MB;
+
+    if (!getPathStat(path, st)) return (false);
+
+    if (!isRegularFileMode(st.st_mode)) return (false);
+
+    size = static_cast<size_t>(st.st_size);
+
+    if (size > MAX_FILE_SIZE_BYTES) return (false);
+
+    return (readFileContent(path, out));
 }

@@ -1,7 +1,7 @@
 #ifndef CONFIG_SERVER_ERROR_HPP
 # define CONFIG_SERVER_ERROR_HPP
 
-// ===== Standard includes =====
+// ===== Built-in includes =====
 # include <exception>
 
 // ===== Custom includes =====

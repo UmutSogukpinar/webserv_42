@@ -1,7 +1,7 @@
 #ifndef ASOCKET_CONTEXT_HPP
 # define ASOCKET_CONTEXT_HPP
 
-// ======= Standard includes =======
+// ======= Built-in includes =======
 # include <sys/types.h>
 
 // ======= Custom includes =======

@@ -1,4 +1,4 @@
-// ======= Standard includes =======
+// ======= Built-in includes =======
 #include <sys/epoll.h>
 #include <sys/socket.h>
 #include <cstring>

@@ -1,7 +1,7 @@
 #ifndef CFG_SERVER_HPP
 # define CFG_SERVER_HPP
 
-// ===== Standard includes =====
+// ===== Built-in includes =====
 # include <stdint.h>
 
 // ===== Custom includes =====

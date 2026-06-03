@@ -1,7 +1,7 @@
 #ifndef RESPONSE_HPP
 # define RESPONSE_HPP
 
-// ======= Standard includes =======
+// ======= Built-in includes =======
 # include <string> 
 # include <map>
 

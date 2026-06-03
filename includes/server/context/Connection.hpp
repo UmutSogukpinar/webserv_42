@@ -90,7 +90,7 @@ class Connection
 
 	private:
 
-    	static MethodHandlerMap createStaticMethodHandlers();
+		// ============ Parse & Resolving ============
 
 		void parseHeader();
 		void resolveServer();
@@ -127,7 +127,6 @@ class Connection
 		std::string buildFilesystemPath(const std::string& requestPath) const;
 		bool resolveIndexFile(const std::string& dirPath, std::string& outPath) const;
 		bool loadFile(const std::string& path, std::string& out, size_t& size) const;
-		std::string buildAutoIndex(const std::string& dirPath, const std::string& uriPath) const;
 		std::string guessContentType(const std::string& path) const;
 
 		// ========== Utils of process() ==========
@@ -138,9 +137,8 @@ class Connection
 
 		// ========== Method Functions ==========
 
-		std::map<std::string, Connection::MethodHandler>
-		Connection::createStaticMethodHandlers();
-		bool Connection::dispatchStaticMethod(const std::string& method);
+		static MethodHandlerMap createStaticMethodHandlers();
+		bool dispatchStaticMethod(const std::string& method);
 
 		void handleGet();
 		void handleHead();
@@ -148,6 +146,19 @@ class Connection
 		void handleOptions();
 		void handlePost();
 		void handleDelete();
+
+		// ============== AutoIndex ==============
+
+		std::string buildAutoIndex(
+			const std::string& dirPath,
+			const std::string& uriPath
+		) const;
+
+		void buildAutoIndexResponse(
+			const std::string& fullPath,
+			const std::string& requestPath,
+			bool isHead
+		);
 
 		// ============= Utils of handleGetHead() =============
 
@@ -157,17 +168,11 @@ class Connection
 			bool isHead
 		);
 
-		void buildAutoIndexResponse(
-			const std::string& fullPath,
-			const std::string& requestPath,
-			bool isHead
-		);
-		
-		bool shouldRedirectDirectory(const std::string& requestPath) const;
-		void buildDirectoryRedirectResponse(const std::string& requestPath);
 		void handleFileGetHead(const std::string& fullPath, bool isHead);
 		void buildFileResponse(const std::string& fullPath, bool isHead);
 		bool tryServeIndexFile(const std::string& fullPath, bool isHead);
+		bool shouldRedirectDirectory(const std::string& requestPath) const;
+		void buildDirectoryRedirectResponse(const std::string& requestPath);
 
 };
 

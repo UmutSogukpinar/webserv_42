@@ -1,7 +1,7 @@
 #ifndef SOURCE_LOCATION_HPP
 # define SOURCE_LOCATION_HPP
 
-// ===== Standard includes =====
+// ===== Built-in includes =====
 # include "parser/Token.hpp"
 
 class SourceLocation

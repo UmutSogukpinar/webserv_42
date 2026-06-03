@@ -1,7 +1,7 @@
 #ifndef UTILS_HPP
 # define UTILS_HPP
 
-// ======= Standard includes =======
+// ======= Built-in includes =======
 #include <sstream>
 #include <string>
 #include <stdint.h>
@@ -199,6 +199,6 @@ bool isRegularFileMode(mode_t mode);
 bool isWritablePath(const std::string& path);
 bool isExecutablePath(const std::string& path);
 bool isReadablePath(const std::string& path);
-
+bool getPathStat(const std::string& path, struct stat& outStat);
 
 #endif
