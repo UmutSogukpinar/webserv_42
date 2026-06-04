@@ -123,8 +123,8 @@ uint16_t cfg::Parser::parseListenPort(
 )
 {
     int port = 0;
-    static const int MAX_PORT = 65535;
-    static const int MIN_PORT = 1;
+    const int MAX_PORT = 65535;
+    const int MIN_PORT = 1;
 
     try
     {

@@ -1,28 +1,48 @@
 #include <unistd.h>
 #include <sys/wait.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <cstdlib>
+#include <cerrno>
+#include <ctime>
 
 #include "../../includes/utils/utils.hpp"
 #include "../../includes/cgi/CGIError.hpp"
 #include "../../includes/cgi/CGIHandler.hpp"
 #include "../../includes/http/Request.hpp"
 #include "../../includes/config/directives/Location.hpp"
-#include "../../includes/utils/utils.hpp"
 
-/**
- * @brief   Executes the CGI script based on
- *          the current configuration and request.
- *
- * This method creates the necessary pipes,
- * forks a child process, and executes
- * the CGI script in the child process.
- * The parent process handles the communication
- * with the CGI script through the pipes.
- *
- * @throws CGIError if there is an error during
- * the setup or execution process.
- */
-void CGIHandler::executeScript()
+static const int CGI_TIMEOUT_SECONDS = 10;
+
+static void setNonBlockingFd(int fd)
 {
+    int flags = fcntl(fd, F_GETFL, 0);
+
+    if (flags == status::FAILURE)
+    {
+        throw CGIError(
+            CGIError::INTERNAL_ERROR,
+            HTTP_INTERNAL_SERVER_ERROR,
+            "fcntl(F_GETFL) failed for CGI pipe"
+        );
+    }
+
+    if (fcntl(fd, F_SETFL, flags | O_NONBLOCK) == status::FAILURE)
+    {
+        throw CGIError(
+            CGIError::INTERNAL_ERROR,
+            HTTP_INTERNAL_SERVER_ERROR,
+            "fcntl(F_SETFL) failed for CGI pipe"
+        );
+    }
+}
+
+void CGIHandler::startAsync()
+{
+    setupScriptPath();
+    validateScriptPath();
+    buildEnvVariables();
+    buildArgv();
     createPipes();
 
     try
@@ -31,7 +51,7 @@ void CGIHandler::executeScript()
 
         if (cgiPid_ == 0) executeChildProcess();
 
-        handleParentProcess();
+        setupAsyncParentPipes();
     }
     catch (...)
     {
@@ -39,7 +59,6 @@ void CGIHandler::executeScript()
         closePipes();
         throw ;
     }
-    
 }
 
 /**
@@ -118,42 +137,48 @@ void CGIHandler::executeChildProcess()
     std::exit(EXIT_FAILURE);
 }
 
-void CGIHandler::handleParentProcess()
+void CGIHandler::setupAsyncParentPipes()
 {
     closePipe(&inputPipe_[pipe_io::READ_END]);
     closePipe(&outputPipe_[pipe_io::WRITE_END]);
 
-    writeRequestBodyToCgi(inputPipe_[pipe_io::WRITE_END]);
-    closePipe(&inputPipe_[pipe_io::WRITE_END]);
+    setNonBlockingFd(inputPipe_[pipe_io::WRITE_END]);
+    setNonBlockingFd(outputPipe_[pipe_io::READ_END]);
 
-    output_ = readAllFromFd(outputPipe_[pipe_io::READ_END]);
-    closePipe(&outputPipe_[pipe_io::READ_END]);
+    bodyWritten_ = 0;
+    inputClosed_ = !(request_ && request_->hasBody());
+    outputClosed_ = false;
+    childExited_ = false;
+    childStatus_ = 0;
+    startedAt_ = std::time(NULL);
 
-    waitForCgiProcess();
+    if (inputClosed_)
+        closeInput();
 }
 
-// ======================= Parent process utils =======================
-
-/**
- * @brief Writes the HTTP request body to the CGI process.
- * 
- * @param fd The file descriptor connected to the CGI process's stdin.
- * @throws CGIError if writing to the pipe fails.
- */
-void CGIHandler::writeRequestBodyToCgi(int fd)
+bool CGIHandler::writeInput()
 {
-    if (!request_ || !request_->hasBody()) return;
+    if (inputClosed_) return (true);
+
+    checkTimeout();
 
     const std::string& body = request_->getBody();
-    std::size_t bytesWritten = 0;
-    std::size_t totalBytes = body.size();
+    bool pipeBroken = false;
+    ssize_t written = write(
+        inputPipe_[pipe_io::WRITE_END],
+        body.c_str() + bodyWritten_,
+        body.size() - bodyWritten_
+    );
 
-    while (bytesWritten < totalBytes)
+    if (written > 0)
+        bodyWritten_ += static_cast<std::size_t>(written);
+    else if (written == status::FAILURE)
     {
-        ssize_t result = write(fd, body.c_str() + bytesWritten,
-                            totalBytes - bytesWritten);
-        
-        if (result == status::FAILURE)
+        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+            return (false);
+        if (errno == EPIPE)
+            pipeBroken = true;
+        else
         {
             throw CGIError(
                 CGIError::INTERNAL_ERROR,
@@ -161,32 +186,49 @@ void CGIHandler::writeRequestBodyToCgi(int fd)
                 "Failed to write request body to CGI pipe"
             );
         }
-        bytesWritten += result;
     }
+
+    if (bodyWritten_ >= body.size() || pipeBroken)
+        closeInput();
+
+    return (inputClosed_);
 }
 
-
-/**
- * @brief Reads all available data from the given file descriptor.
- * 
- * @param fd The file descriptor connected to the CGI process's stdout.
- * @return A string containing the entire CGI output.
- * @throws CGIError if reading from the pipe fails.
- */
-std::string CGIHandler::readAllFromFd(int fd)
+bool CGIHandler::readOutput()
 {
-    std::string result;
-    char buffer[BUFFER_SIZE];
-    ssize_t bytesRead;
+    if (outputClosed_) return (true);
 
-    while ((bytesRead = read(fd, buffer, sizeof(buffer))) > 0)
-    {
-        result.append(buffer, bytesRead);
-        validateBodySize(result);
-    }
+    checkTimeout();
 
-    if (bytesRead == status::FAILURE)
+    static const int MAX_READS_PER_EVENT = 8;
+    int reads = 0;
+
+    while (reads < MAX_READS_PER_EVENT)
     {
+        char buffer[BUFFER_SIZE];
+        ssize_t bytesRead = read(
+            outputPipe_[pipe_io::READ_END],
+            buffer,
+            sizeof(buffer)
+        );
+
+        if (bytesRead > 0)
+        {
+            ++reads;
+            output_.append(buffer, bytesRead);
+            validateBodySize(output_);
+            continue;
+        }
+
+        if (bytesRead == 0)
+        {
+            closeOutput();
+            break ;
+        }
+
+        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+            break ;
+
         throw CGIError(
             CGIError::INTERNAL_ERROR,
             HTTP_INTERNAL_SERVER_ERROR,
@@ -194,44 +236,55 @@ std::string CGIHandler::readAllFromFd(int fd)
         );
     }
 
-    return (result);
+    return (outputClosed_);
 }
 
-/**
- * @brief   Waits for the CGI child process to terminate
- *          and checks its exit status.
- * 
- * @throws  CGIError if waitpid fails,
- *          if the script exits with a non-zero status,
- *          or if the script is terminated by a signal.
- */
-void CGIHandler::waitForCgiProcess()
+bool CGIHandler::checkProcessExit()
 {
-    int wstatus;
-    pid_t waitResult = waitpid(cgiPid_, &wstatus, 0);
+    if (childExited_) return (true);
 
-    if (waitResult == status::FAILURE)
+    pid_t result = waitpid(cgiPid_, &childStatus_, WNOHANG);
+    if (result == 0) return (false);
+
+    if (result == cgiPid_)
     {
+        childExited_ = true;
+        return (true);
+    }
+
+    if (errno == EINTR) return (false);
+
+    throw CGIError(
+        CGIError::INTERNAL_ERROR,
+        HTTP_INTERNAL_SERVER_ERROR,
+        "waitpid failed while polling CGI process"
+    );
+}
+
+bool CGIHandler::isComplete()
+{
+    checkTimeout();
+    checkProcessExit();
+    if (!outputClosed_ || !childExited_) return (false);
+
+    validateExitStatus();
+    return (true);
+}
+
+void CGIHandler::validateExitStatus() const
+{
+    if (WIFEXITED(childStatus_))
+    {
+        if (WEXITSTATUS(childStatus_) == status::SUCCESS) return ;
+
         throw CGIError(
-            CGIError::INTERNAL_ERROR,
-            HTTP_INTERNAL_SERVER_ERROR,
-            "waitpid failed while waiting for CGI process"
+            CGIError::SCRIPT_FAILED,
+            HTTP_BAD_GATEWAY,
+            "CGI script exited with non-zero status"
         );
     }
 
-    if (WIFEXITED(wstatus))
-    {
-        int exitCode = WEXITSTATUS(wstatus);
-        if (exitCode != status::SUCCESS)
-        {
-            throw CGIError(
-                CGIError::SCRIPT_FAILED,
-                HTTP_BAD_GATEWAY,
-                "CGI script exited with non-zero status"
-            );
-        }
-    }
-    else if (WIFSIGNALED(wstatus))
+    if (WIFSIGNALED(childStatus_))
     {
         throw CGIError(
             CGIError::SCRIPT_FAILED,
@@ -240,6 +293,65 @@ void CGIHandler::waitForCgiProcess()
         );
     }
 }
+
+void CGIHandler::checkTimeout()
+{
+    if (childExited_ || startedAt_ == 0) return ;
+
+    if (std::time(NULL) - startedAt_ <= CGI_TIMEOUT_SECONDS) return ;
+
+    kill(cgiPid_, SIGKILL);
+    waitpid(cgiPid_, &childStatus_, 0);
+    childExited_ = true;
+    closeInput();
+    closeOutput();
+
+    throw CGIError(
+        CGIError::SCRIPT_FAILED,
+        HTTP_GATEWAY_TIMEOUT,
+        "CGI script timed out"
+    );
+}
+
+bool CGIHandler::isInputClosed() const
+{
+    return (inputClosed_);
+}
+
+bool CGIHandler::isOutputClosed() const
+{
+    return (outputClosed_);
+}
+
+int CGIHandler::getInputFd() const
+{
+    return (inputPipe_[pipe_io::WRITE_END]);
+}
+
+int CGIHandler::getOutputFd() const
+{
+    return (outputPipe_[pipe_io::READ_END]);
+}
+
+void CGIHandler::closeInput()
+{
+    closeFd(inputPipe_[pipe_io::WRITE_END]);
+    inputClosed_ = true;
+}
+
+void CGIHandler::closeOutput()
+{
+    closeFd(outputPipe_[pipe_io::READ_END]);
+    outputClosed_ = true;
+}
+
+/**
+ * @brief Validates the size of the CGI output body.
+ *
+ * @param body CGI output body to validate.
+ *
+ * @throws CGIError If the CGI output exceeds the allowed size limit.
+ */
 
 void CGIHandler::validateBodySize(const std::string& body)
 {

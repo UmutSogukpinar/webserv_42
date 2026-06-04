@@ -1,4 +1,4 @@
-// ===== Standard includes =====
+// ===== Built-in includes =====
 #include <set>
 #include <fstream>
 #include <iostream>
@@ -20,8 +20,9 @@ core::Server::Server(const cfg::Config &config)
 	if (epfd_ == fd::INVALID_EPFD) throw core::ServerError("epoll_create1()");
 	ASocketContext::setEpollFd(epfd_);
 
-	buildListenerGroupsFromConfig();
-	setupListeningSockets();
+	std::map<cfg::ListenDirective, ListenerRuntime> listenerGroups =
+		buildListenerGroupsFromConfig();
+	setupListeningSockets(listenerGroups);
 	registerListenSockets();
 
 	std::cout	<< BLUE << INFO << RESET << SPACE
@@ -40,17 +41,16 @@ core::Server::~Server()
 	ownedCtx_.clear();
 
     // Close all listening sockets
-	std::map<cfg::ListenDirective, ListenerRuntime>::iterator listener = listeners_.begin();
-    for (; listener != listeners_.end(); ++listener)
+	std::map<int, ListenerRuntime>::iterator listener = fdToListener_.begin();
+    for (; listener != fdToListener_.end(); ++listener)
     {
-        int fd = listener->second.getListenFd();
+        int fd = listener->first;
         if (fd >= 0) close(fd);
         listener->second.setListenFd(fd::INVALID_FD);
     }
 
     // Clear runtime indexes
     fdToListener_.clear();
-    listeners_.clear();
 
     // Close epoll fd
     if (epfd_ >= 0) close(epfd_);

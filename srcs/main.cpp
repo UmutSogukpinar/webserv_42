@@ -1,4 +1,4 @@
-// ===== Standard includes =====
+// ===== Built-in includes =====
 #include <iostream>
 #include <fstream>
 #include <sstream>

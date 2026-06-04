@@ -1,4 +1,4 @@
-// ===== Standard includes =====
+// ===== Built-in includes =====
 #include "../../includes/config/SourceLocation.hpp"
 
 // ========== Constructors ==========

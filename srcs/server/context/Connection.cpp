@@ -32,7 +32,6 @@ Connection::~Connection() {}
  * @param data Pointer to the incoming data received from the client socket.
  * @param len  Number of bytes contained in the incoming data buffer.
  */
-#include "iostream"
 void Connection::feed(const char *data, size_t len)
 {
     if (!headersComplete_ && inputBuffer_.size() > http::HEADER_BUFFER_SIZE)
@@ -43,13 +42,20 @@ void Connection::feed(const char *data, size_t len)
     inputBuffer_.append(data, len);
 }
 
+/**
+ * @brief Checks whether request reading and resolution are finished.
+ *
+ * @return true if the request is no longer in an input/resolution state,
+ * false otherwise.
+ */
 bool Connection::doesRequestFinish() const
 {
     return (
         !(
             state_ == READING_HEADERS ||
             state_ == READING_BODY ||
-            state_ == RESOLVING_SERVER
+            state_ == RESOLVING_SERVER ||
+            state_ == CGI_RUNNING
         )
     );
     
@@ -66,17 +72,24 @@ void Connection::setError(http_status status)
     shouldClose_ = true;
     status_ = status;
     state_ = WRITING;
+
+    buildErrorResponse(status);
 }
 
-// TODO: 
-// void Connection::writingProcess()
-// {
-//     if (!hasPendingWriteData())
-//     {
-//         if (shouldCloseAfterWrite_) state_ = CONNECTION_CLOSED;
-//         else reset();
-//     }
-// }
+
+void Connection::writingProcess()
+{
+    if (hasPendingWriteData()) return;
+
+    if (shouldClose_ || !keepAlive_)
+    {
+        shouldClose_ = true;
+        state_ = CONNECTION_CLOSED;
+        return;
+    }
+
+    reset();
+}
 
 /**
  * @brief Drives the request reading state machine while progress is possible.
@@ -100,8 +113,6 @@ void Connection::readingProcess()
     {
         const int startingState = state_;
         const std::size_t startingBufferSize = inputBuffer_.size();
-        
-        std::cout <<  "state: " << state_ << std::endl;
 
         switch (state_)
         {
@@ -136,22 +147,33 @@ void Connection::readingProcess()
  */
 void Connection::parseHeader()
 {
+	const int HTTP_SUCCESS_MAX = 299;
+
     size_t pos = inputBuffer_.find(http::HEADER_END);
     if (pos == std::string::npos) return ;
 
     const std::size_t headerLen = pos + std::strlen(http::HEADER_END);
-    std::string headerPart = inputBuffer_.substr(0, headerLen);
-    inputBuffer_.erase(0, pos + headerLen);
 
-    if (!request_.parseHeaderBlock(headerPart, status_))
-    {
-        setError(status_);        
-        return ;
-    }
+	try
+	{
+        std::string headerPart = inputBuffer_.substr(0, headerLen);
+        inputBuffer_.erase(0, headerLen);
 
-    headersComplete_ = true;
-    contentLength_ = request_.getContentLength();
-    state_ = RESOLVING_SERVER;
+		if (!request_.parseHeaderBlock(headerPart, status_))
+		{
+			if (status_ < HTTP_SUCCESS_MAX) status_ = HTTP_BAD_REQUEST;
+			setError(status_);        
+			return ;
+		}
+
+		headersComplete_ = true;
+		contentLength_ = request_.getContentLength();
+		state_ = RESOLVING_SERVER;
+	}
+	catch(const std::exception& e)
+	{
+		setError(HTTP_INTERNAL_SERVER_ERROR);
+	}
 
 }
 
@@ -168,24 +190,32 @@ void Connection::parseBody()
 {
     bool isChunked = request_.getIsChunked();
 
-    if (isChunked)
-    {
-        parseChunkedBody();
-        return ;
-    }
+	try
+	{
+		if (isChunked)
+		{
+			parseChunkedBody();
+			return ;
+		}
 
-    if (contentLength_ > getMaxBodyClient())
-    {
-        setError(HTTP_PAYLOAD_TOO_LARGE);
-        return ;
-    }
+		if (contentLength_ > getMaxBodyClient())
+		{
+			setError(HTTP_PAYLOAD_TOO_LARGE);
+			return ;
+		}
 
-    if (inputBuffer_.size() < contentLength_) return ;
+		if (inputBuffer_.size() < contentLength_) return ;
 
-    std::string body = inputBuffer_.substr(0, contentLength_);
-    inputBuffer_.erase(0, contentLength_);
-    request_.setBody(body);
-    state_ = PROCESSING;
+		std::string body = inputBuffer_.substr(0, contentLength_);
+		inputBuffer_.erase(0, contentLength_);
+		request_.setBody(body);
+		state_ = PROCESSING;
+	}
+	catch(const std::exception& e)
+	{
+		setError(HTTP_INTERNAL_SERVER_ERROR);
+	}
+
 }
 
 /**
@@ -234,40 +264,6 @@ void Connection::parseChunkedBody()
 }
 
 /**
- * @brief Flushes the pending response data to the client socket.
- *
- * @return ssize_t
- *         Number of bytes sent on success,
- *         0 if there is nothing to send,
- *         or -1 if the send() system call fails.
- */
-ssize_t Connection::flush()
-{
-    if (outputBuffer_.empty()) return (0);
-
-    ssize_t sent = send(
-        clientFd_,
-        outputBuffer_.c_str(),
-        outputBuffer_.size(),
-        0
-    );
-
-    if (sent > 0) outputBuffer_.erase(0, sent);
-
-    if (outputBuffer_.empty())
-    {
-        if (!keepAlive_)
-        {
-            shouldClose_ = true;
-            state_ = CONNECTION_CLOSED;
-        }
-        else reset();
-    }
-
-    return (sent);
-}
-
-/**
  * @brief Resets the connection state to prepare for the next HTTP request.
  */
 void Connection::reset()
@@ -279,6 +275,7 @@ void Connection::reset()
     shouldClose_ = false;
     contentLength_ = 0;
     inputBuffer_.clear();
+    outputBuffer_.clear();
     request_.reset();
     response_.reset();
 }
@@ -290,9 +287,38 @@ bool Connection::hasOutput() const
     return (!outputBuffer_.empty());
 }
 
+bool Connection::hasPendingWriteData() const
+{
+    return (!outputBuffer_.empty());
+}
+
 bool Connection::wantsClose() const
 {
     return (shouldClose_);
+}
+
+const char *Connection::getWriteBufferData() const
+{
+    if (outputBuffer_.empty()) return (NULL);
+    return (outputBuffer_.c_str());
+}
+
+size_t Connection::getWriteBufferSize() const
+{
+    return (outputBuffer_.size());
+}
+
+void Connection::consumeWrittenBytes(size_t bytes)
+{
+    if (bytes == 0 || outputBuffer_.empty()) return;
+
+    if (bytes >= outputBuffer_.size())
+    {
+        outputBuffer_.clear();
+        return;
+    }
+
+    outputBuffer_.erase(0, bytes);
 }
 
 std::string& Connection::getInputBuffer()
@@ -304,12 +330,52 @@ size_t Connection::getMaxBodyClient() const
 {
     if (!server_) return (0);
 
-    server_->getClientMaxBodySize();
+    return (server_->getClientMaxBodySize().getValue());
 }
 
 ConnectionState Connection::getState() const
 {
 	return (state_);
+}
+
+bool Connection::isCgiRunning() const
+{
+    return (state_ == CGI_RUNNING);
+}
+
+int Connection::getCgiInputFd() const
+{
+    return (cgi_.getInputFd());
+}
+
+int Connection::getCgiOutputFd() const
+{
+    return (cgi_.getOutputFd());
+}
+
+bool Connection::handleCgiInput()
+{
+    return (cgi_.writeInput());
+}
+
+bool Connection::handleCgiOutput()
+{
+    return (cgi_.readOutput());
+}
+
+void Connection::closeCgiInput()
+{
+    cgi_.closeInput();
+}
+
+void Connection::closeCgiOutput()
+{
+    cgi_.closeOutput();
+}
+
+void Connection::failCgi(http_status status)
+{
+    setError(status);
 }
 
 void Connection::displayRequest(std::ostream& os) const

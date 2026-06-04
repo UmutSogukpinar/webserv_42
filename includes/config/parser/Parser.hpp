@@ -5,7 +5,7 @@
 # include "Token.hpp"
 # include "../Config.hpp"
 
-class Tokenizer; // ? is necessary
+class Tokenizer;
 
 namespace directive
 {

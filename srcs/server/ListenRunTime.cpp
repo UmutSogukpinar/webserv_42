@@ -11,7 +11,7 @@ core::ListenerRuntime::ListenerRuntime()
 
 core::ListenerRuntime::~ListenerRuntime() {}
 
-// ======= Getters =====
+// ======= Getters && Setters =====
 
 int core::ListenerRuntime::getListenFd() const
 {
@@ -39,8 +39,6 @@ size_t core::ListenerRuntime::getMaxBodySize() const
 
     return (defaultServer_->getClientMaxBodySize().getValue());
 }
-
-// ======= Setters =====
 
 void core::ListenerRuntime::setDefaultServer(cfg::Server* server)
 {

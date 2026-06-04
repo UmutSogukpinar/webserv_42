@@ -1,20 +1,42 @@
-// ===== Standard includes =====
+// ===== Built-in includes =====
 #include <sys/stat.h>
 #include <unistd.h>
 #include <set>
 
 // ===== Custom includes =====
+#include "../../../includes/utils/utils.hpp"
 #include "../../../includes/config/directives/Location.hpp"
 #include "../../../includes/config/exceptions/ConfigLocationError.hpp"
+
+static bool isSupportedRedirectCode(int code)
+{
+    return (
+        code == HTTP_MOVED_PERMANENTLY ||
+        code == HTTP_FOUND ||
+        code == HTTP_SEE_OTHER ||
+        code == HTTP_TEMPORARY_REDIRECT ||
+        code == HTTP_PERMANENT_REDIRECT
+    );
+}
+
+static bool containsControlCharacters(const std::string& value)
+{
+    for (std::string::size_type i = 0; i < value.size(); ++i)
+    {
+        const unsigned char c = static_cast<unsigned char>(value[i]);
+        if (c < 32 || c == 127)
+            return (true);
+    }
+    return (false);
+}
 
 /**
  * Validates the configuration settings of this Location instance.
  *
  * Checks include:
  *  - Path is not empty and starts with a '/'.
- *  - 'return' directive is not used together with 'root' or 'index'.
  *  - If HTTP methods are specified, validates them.
- *  - Placeholders for future validation of CGI, root, and index directives.
+ *  - CGI, upload, and return directives are semantically valid.
  *
  * Throws ConfigLocationError if any validation rule is violated.
  */
@@ -53,18 +75,22 @@ void cfg::Location::validateReturn() const
 	if (!hasReturn_) return;
 
 	const int code = returnCode_.getValue();
-	const bool isRedirect = (code >= 300 && code <= 399);
+    const bool isRedirect = isSupportedRedirectCode(code);
+
+    if (!isRedirect)
+    {
+        throw ConfigLocationError(
+            "unsupported status code in 'return' directive",
+            returnCode_.getLocation()
+        );
+    }
 
 	if (!hasRedirectUrl_)
 	{
-		if (isRedirect)
-		{
-			throw ConfigLocationError(
-				"return redirect requires a target",
-				returnCode_.getLocation()
-			);
-		}
-		return ;
+        throw ConfigLocationError(
+            "return redirect requires a target",
+            returnCode_.getLocation()
+        );
 	}
 
 	const std::string& param = redirectUrl_.getValue();
@@ -76,6 +102,14 @@ void cfg::Location::validateReturn() const
 			redirectUrl_.getLocation()
 		);
 	}
+
+    if (containsControlCharacters(param))
+    {
+        throw ConfigLocationError(
+            "invalid redirect target in 'return' directive",
+            redirectUrl_.getLocation()
+        );
+    }
 
 	// Redirect (3xx): validate URI shape.
 	if (isRedirect)
@@ -100,7 +134,6 @@ void cfg::Location::validateReturn() const
  * Validation rules:
  * - If uploads are disabled, validation is skipped.
  * - The `upload_path` directive must not be empty.
- * - The `upload_path` must be an absolute path (must start with '/').
  *
  * @throws ConfigLocationError
  *         Thrown if the upload path configuration is semantically
@@ -119,11 +152,6 @@ void cfg::Location::validateUploadPath() const
             uploadPath_.getLocation()
         );
 
-    if (path[0] != '/')
-        throw ConfigLocationError(
-            "upload_path must be an absolute path",
-            uploadPath_.getLocation()
-        );
 }
 
 /**
@@ -133,33 +161,19 @@ void cfg::Location::validateUploadPath() const
  */
 void cfg::Location::validateMethods() const
 {
-    if (acceptedMethods_.empty())
+    const std::set<std::string>& acceptedMethods = acceptedMethods_.getValue();
+
+    if (acceptedMethods.empty())
         throw ConfigLocationError("methods directive cannot be empty");
 
-    std::set<std::string> seen;
-    std::vector<ConfigValue<std::string> >::const_iterator cfgValueMethod = acceptedMethods_.begin();
-
-    for (; cfgValueMethod != acceptedMethods_.end(); ++cfgValueMethod)
+    for (std::set<std::string>::const_iterator methodIt =
+             acceptedMethods.begin();
+         methodIt != acceptedMethods.end(); ++methodIt)
     {
-        const std::string& method = cfgValueMethod->getValue();
+        const std::string& method = *methodIt;
 
         if (!isValidHttpMethod(method))
-        {
-            throw ConfigLocationError(
-                "invalid HTTP method: " + method,
-                cfgValueMethod->getLocation()
-            );
-        }
-
-        if (seen.count(method))
-        {
-            throw ConfigLocationError(
-                "duplicate HTTP method: " + method,
-                cfgValueMethod->getLocation()
-            );
-        }
-
-        seen.insert(method);
+            throw ConfigLocationError("invalid HTTP method: " + method);
     }
 }
 
@@ -212,23 +226,6 @@ void cfg::Location::validateCgiConfiguration() const
             cgiPass_.getLocation()
         );
 
-    if (hasCgiScript_)
-    {
-        const std::string& ext = cgiScript_.getValue();
-
-        if (ext.size() < 2 || ext[0] != '.')
-            throw ConfigLocationError(
-                "invalid cgi_script extension",
-                cgiScript_.getLocation()
-            );
-
-        // forbid '/' inside extension
-        if (ext.find('/') != std::string::npos)
-            throw ConfigLocationError(
-                "invalid cgi_script extension",
-                cgiScript_.getLocation()
-            );
-    }
 }
 
 /**

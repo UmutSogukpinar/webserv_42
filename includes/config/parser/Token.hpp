@@ -1,7 +1,7 @@
 #ifndef TOKEN_HPP
 # define TOKEN_HPP
 
-// ===== Standard includes =====
+// ===== Built-in includes =====
 # include "string"
 
 enum TokenType

@@ -1,9 +1,10 @@
 #ifndef LOCATION_HPP
 # define LOCATION_HPP
 
-// ===== Standard includes =====
+// ===== Built-in includes =====
 # include <string>
 # include <vector>
+# include <set>
 # include <stdint.h>
 
 // ===== Custom includes =====
@@ -27,7 +28,7 @@ namespace cfg
         ConfigValue<int> returnCode_;
 		SourceLocation srcLoc_;
 
-        std::vector<ConfigValue<std::string> > acceptedMethods_;
+        ConfigValue<std::set<std::string> > acceptedMethods_;
 
         // ========== State flags ==========
 
@@ -56,12 +57,13 @@ namespace cfg
         const ConfigValue<std::string>& getRedirectUrl() const;
         const ConfigValue<std::string>& getCgiPass() const;
         const ConfigValue<int>&         getRedirectCode() const;
-        const std::vector<ConfigValue<std::string> >& getAcceptedMethods() const;
+        const ConfigValue<std::set<std::string> >& getAcceptedMethods() const;
         const std::vector<ConfigValue<std::string> >& getCgiExtensions() const;
 		const SourceLocation & getSrcLoc() const;
         bool doesHaveReturn() const;
         bool doesHaveCgi() const;
 		bool doesNotHaveCgi() const;
+		bool isUploadEnabled() const;
 
         // =============== Setters ===============
 
@@ -77,7 +79,7 @@ namespace cfg
 
         // =============== Adders ===============
 
-        void addAcceptedMethod(const ConfigValue<std::string>& method);
+        void addAcceptedMethod(const std::string& method);
         void addCgiExtension(const ConfigValue<std::string>& extension);
 
         // =============== Setting Defaults ===============

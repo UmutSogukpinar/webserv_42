@@ -47,21 +47,30 @@ SRC_FILES	:=	main.cpp										\
 				$(HTTP_DIR)/resolveServer.cpp					\
 				$(HTTP_DIR)/Response.cpp						\
 				$(SRV_DIR)/exceptions/ServerError.cpp			\
-				$(SRV_DIR)/init/context/ASocketContext.cpp		\
-				$(SRV_DIR)/init/context/ClientContext.cpp		\
-				$(SRV_DIR)/init/context/Connection.cpp			\
-				$(SRV_DIR)/init/context/ConnectionCgi.cpp		\
-				$(SRV_DIR)/init/context/ConnectionProcess.cpp	\
-				$(SRV_DIR)/init/registerSockets.cpp				\
+				$(SRV_DIR)/process/process.cpp					\
+				$(SRV_DIR)/process/autoIndex.cpp				\
+				$(SRV_DIR)/process/UploadHandler.cpp			\
+				$(SRV_DIR)/process/staticProcess.cpp			\
+				$(SRV_DIR)/context/Connection.cpp				\
+				$(SRV_DIR)/context/ASocketContext.cpp			\
+				$(SRV_DIR)/context/ListenerContext.cpp			\
+				$(SRV_DIR)/context/ClientContext.cpp			\
+				$(SRV_DIR)/context/CgiContext.cpp				\
+				$(SRV_DIR)/context/connectionCgi.cpp			\
 				$(SRV_DIR)/init/setupSockets.cpp				\
+				$(SRV_DIR)/init/createSockets.cpp				\
+				$(SRV_DIR)/init/registerSockets.cpp				\
 				$(SRV_DIR)/serverLoop.cpp						\
 				$(SRV_DIR)/ListenRunTime.cpp					\
 				$(SRV_DIR)/Server.cpp							\
 				$(CGI_DIR)/CGIHandler.cpp						\
 				$(CGI_DIR)/CGIExecute.cpp						\
-				$(UTILS_DIR)/quote.cpp							\
+				$(CGI_DIR)/CGIError.cpp							\
+				$(UTILS_DIR)/str.cpp							\
 				$(UTILS_DIR)/sto.cpp							\
-				$(UTILS_DIR)/free.cpp
+				$(UTILS_DIR)/free.cpp							\
+				$(UTILS_DIR)/epoll.cpp							\
+				$(UTILS_DIR)/file.cpp
 
 
 OBJ_FILES	=	$(SRC_FILES:.cpp=.o)

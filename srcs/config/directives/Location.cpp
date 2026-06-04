@@ -1,4 +1,4 @@
-// ======= Standard includes =======
+// ======= Built-in includes =======
 #include <sstream>
 #include <fstream>
 
@@ -67,7 +67,7 @@ const ConfigValue<int>& cfg::Location::getRedirectCode() const
     return (returnCode_);
 }
 
-const std::vector<ConfigValue<std::string> >&
+const ConfigValue<std::set<std::string> >&
 cfg::Location::getAcceptedMethods() const
 {
     return (acceptedMethods_);
@@ -97,6 +97,11 @@ bool cfg::Location::doesHaveCgi() const
 bool cfg::Location::doesNotHaveCgi() const
 {
 	return (!hasCgiPass_ && cgiExtensions_.empty());
+}
+
+bool cfg::Location::isUploadEnabled() const
+{
+    return (uploadEnabled_);
 }
 
 // ==================== Setters ====================
@@ -157,16 +162,16 @@ void cfg::Location::setHasRedirectUrl(bool doesHaveRedirectUrl)
  *
  * @throws std::runtime_error If the method is not a supported HTTP method.
  */
-void cfg::Location::addAcceptedMethod(const ConfigValue<std::string>& method)
+void cfg::Location::addAcceptedMethod(const std::string& method)
 {
-    if (!isValidHttpMethod(method.getValue()))
+    if (!isValidHttpMethod(method))
     {
         std::ostringstream oss;
-        oss << "invalid method " << quote(method.getValue());
+        oss << "invalid method " << quote(method);
         throw std::runtime_error(oss.str());
     }
 
-    acceptedMethods_.push_back(method);
+    acceptedMethods_.getNonConstantValue().insert(method);
 }
 
 void cfg::Location::addCgiExtension(const ConfigValue<std::string>& extension)
@@ -217,23 +222,22 @@ void cfg::Location::cascade(const cfg::Server & server)
 
 void cfg::Location::setDefaultAllowedMethods()
 {
-    if (!acceptedMethods_.empty()) return ;
+    if (!acceptedMethods_.getValue().empty())
+        return ;
 
     static const char* const DEFAULT_METHODS[] = {
-        "GET",
+        METHOD_GET,
     };
-    static const size_t DEFAULT_METHOD_COUNT = 1;
+
+    static const size_t DEFAULT_METHOD_COUNT =
+        sizeof(DEFAULT_METHODS) / sizeof(DEFAULT_METHODS[0]);
 
     for (size_t i = 0; i < DEFAULT_METHOD_COUNT; ++i)
     {
-        acceptedMethods_.push_back(
-            ConfigValue<std::string>(DEFAULT_METHODS[i])
-        );
+        acceptedMethods_.getNonConstantValue().insert(DEFAULT_METHODS[i]);
     }
 }
 
-// debug
-// TODO: update
 void cfg::Location::debugPrint() const
 {
     g_accessLog << "  Location {\n";
@@ -248,18 +252,33 @@ void cfg::Location::debugPrint() const
 
     g_accessLog << "    index: ";
     if (indexes_.empty())
+    {
         g_accessLog << "<empty>";
+    }
     else
+    {
         for (size_t i = 0; i < indexes_.size(); ++i)
+        {
             g_accessLog << indexes_[i].getValue() << " ";
+        }
+    }
     g_accessLog << "\n";
 
     g_accessLog << "    accepted_methods: ";
-    if (acceptedMethods_.empty())
+    const std::set<std::string>& acceptedMethods = acceptedMethods_.getValue();
+
+    if (acceptedMethods.empty())
+    {
         g_accessLog << "<empty>";
+    }
     else
-        for (size_t i = 0; i < acceptedMethods_.size(); ++i)
-            g_accessLog << acceptedMethods_[i].getValue() << " ";
+    {
+        for (std::set<std::string>::const_iterator it = acceptedMethods.begin();
+             it != acceptedMethods.end(); ++it)
+        {
+            g_accessLog << *it << " ";
+        }
+    }
     g_accessLog << "\n";
 
     g_accessLog << "    upload_path: "

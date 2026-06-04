@@ -1,7 +1,7 @@
 #ifndef REQUEST_HPP
 # define REQUEST_HPP
 
-// ===== Standard includes =====
+// ===== Built-in includes =====
 #include <map>
 
 // ===== Custom includes =====
@@ -33,7 +33,6 @@ namespace http
 
 			bool keepAlive_;
 			bool isChunked_;
-			bool hasBody_;
 
 			size_t contentLength_;
 
@@ -80,12 +79,11 @@ namespace http
 			const std::string & getPath() const;
 			const std::string & getMethod() const;
 			const std::string & getQueryString() const;
+			bool getKeepAlive() const;
 			const std::string & getRawCookies() const;
 			const std::map<std::string, std::string> & getHeaders() const;
 
 			void setBody(const std::string & body);
-
-			bool hasBody() const;
 
 			void appendBody(const std::string & chunk);
 

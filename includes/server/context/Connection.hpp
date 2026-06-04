@@ -7,6 +7,7 @@
 
 #  include "../../cgi/CGIHandler.hpp"
 
+
 namespace cfg
 {
 	class Server; 
@@ -22,6 +23,7 @@ enum ConnectionState
 	RESOLVING_SERVER,
 	READING_BODY,
 	PROCESSING,
+	CGI_RUNNING,
 	WRITING,
 	CONNECTION_CLOSED
 };
@@ -29,6 +31,9 @@ enum ConnectionState
 class Connection
 {
 	private:
+		typedef void (Connection::*MethodHandler)();
+    	typedef std::map<std::string, MethodHandler> MethodHandlerMap;
+
 		int clientFd_;
 		http_status status_;
 
@@ -51,6 +56,9 @@ class Connection
 
 		CGIHandler cgi_;
 
+	    static MethodHandlerMap staticMethodHandlers_;
+
+
 	public:
 		Connection(int clientFd, core::ListenerRuntime *listener);
 		~Connection();
@@ -62,13 +70,26 @@ class Connection
 		bool doesRequestFinish() const;
 
 		void processRequest();
+		bool isCgiRunning() const;
+		int getCgiInputFd() const;
+		int getCgiOutputFd() const;
+		bool handleCgiInput();
+		bool handleCgiOutput();
+		bool finalizeCgiIfReady();
+		void closeCgiInput();
+		void closeCgiOutput();
+		void failCgi(http_status status);
 
 
 		// ========= Getters =========
 
 		std::string &getInputBuffer();
 		bool hasOutput() const;
+		bool hasPendingWriteData() const;
 		bool wantsClose() const;
+		const char *getWriteBufferData() const;
+		size_t getWriteBufferSize() const;
+		void consumeWrittenBytes(size_t bytes);
 		size_t getMaxBodyClient() const;
 		ConnectionState getState() const;
 		const http::Request& getRequest() const;
@@ -79,6 +100,8 @@ class Connection
 
 	private:
 
+		// ============ Parse & Resolving ============
+
 		void parseHeader();
 		void resolveServer();
 		void parseBody();
@@ -88,7 +111,6 @@ class Connection
 
 		// ==== utils of resolveServer() ====
 
-		bool validateHostHeader();
 		cfg::Server* resolveMatchedServer() const;
 		bool setResolvedServer(cfg::Server* matchedServer);
 		cfg::Server* findServerByHost(const std::string& host) const;
@@ -99,22 +121,70 @@ class Connection
 		) const;
 
 		// ==== utils of isCgiRequest() ====
-		bool isCgiRequest() const;
 
-		bool Connection::findCgiScriptEnd(const std::string &path) const;
+		bool findCgiScriptEnd(const std::string &path) const;
 
 		// ========= General Utils =========
 
-		ssize_t flush();
 		void reset();
 		void setError(http_status status);
-
+		void buildErrorResponse(http_status status);
+		void finalizeResponse();
+		bool isMethodAllowed(const std::string& method) const;
+		void buildMethodNotAllowedResponse();
+		void handleRedirect();
+		bool isPathTraversal(const std::string& path) const;
+		std::string buildFilesystemPath(const std::string& requestPath) const;
+		bool resolveIndexFile(const std::string& dirPath, std::string& outPath) const;
+		bool loadFile(const std::string& path, std::string& out, size_t& size) const;
+		std::string guessContentType(const std::string& path) const;
 
 		// ========== Utils of process() ==========
 
 		void processStaticRequest();
 		void processCgi();
 		bool isCgiRequest() const;
+		void buildCgiResponseFromOutput(const std::string& output);
+
+		// ========== Method Functions ==========
+
+		static MethodHandlerMap createStaticMethodHandlers();
+		bool dispatchStaticMethod(const std::string& method);
+
+		void handleGet();
+		void handleHead();
+		void handleGetHead(bool isHead);
+		void handleOptions();
+		void handlePost();
+		void handleDelete();
+
+		// ============== AutoIndex ==============
+
+		std::string buildAutoIndex(
+			const std::string& dirPath,
+			const std::string& uriPath
+		) const;
+
+		void buildAutoIndexResponse(
+			const std::string& fullPath,
+			const std::string& requestPath,
+			bool isHead
+		);
+
+		// ============= Utils of handleGetHead() =============
+
+		void handleDirectoryGetHead(
+			const std::string& requestPath,
+			const std::string& fullPath,
+			bool isHead
+		);
+
+		void handleFileGetHead(const std::string& fullPath, bool isHead);
+		void buildFileResponse(const std::string& fullPath, bool isHead);
+		bool tryServeIndexFile(const std::string& fullPath, bool isHead);
+		bool shouldRedirectDirectory(const std::string& requestPath) const;
+		void buildDirectoryRedirectResponse(const std::string& requestPath);
+
 };
 
 #endif

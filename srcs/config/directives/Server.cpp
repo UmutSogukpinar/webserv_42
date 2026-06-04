@@ -1,4 +1,4 @@
-// ===== Standard includes =====
+// ===== Built-in includes =====
 #include <sstream>
 #include <fstream>
 
@@ -165,6 +165,12 @@ void cfg::Server::setDefaults()
 
 // ========== Cascade ==========
 
+/**
+ * @brief Propagates server-level configuration values to all locations.
+ *
+ * Iterates over each location block owned by this server and applies
+ * inherited server configuration values through Location::cascade().
+ */
 void cfg::Server::cascade()
 {
     std::vector<cfg::Location>::iterator location = locations_.begin();
@@ -175,6 +181,16 @@ void cfg::Server::cascade()
 
 // ========== Validatiton ==========
 
+/**
+ * @brief Validates the server block configuration.
+ *
+ * Ensures that the server block has at least one listen directive, validates
+ * every listen directive, and then validates each location block belonging
+ * to the server.
+ *
+ * @throws configServerError If the server block has no listen directive.
+ * @throws configServerError If any listen directive or location block is invalid.
+ */
 void cfg::Server::validate() const
 {
     if (listens_.empty())

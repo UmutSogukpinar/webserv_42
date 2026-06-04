@@ -1,7 +1,7 @@
 #ifndef TOKENIZER_HPP
 # define TOKENIZER_HPP
 
-// ===== Standard includes =====
+// ===== Built-in includes =====
 # include "vector"
 
 // ===== Custom includes =====

@@ -1,4 +1,4 @@
-// ===== Standard includes =====
+// ===== Built-in includes =====
 #include <vector>
 
 // ===== Custom includes =====
@@ -10,7 +10,6 @@
 http::Request::Request()
     :   keepAlive_(true),
         isChunked_(false),
-        hasBody_(false),
         contentLength_(0)
 {}
 
@@ -42,11 +41,23 @@ void http::Request::reset()
     headers_.clear();
 }
 
+/**
+ * @brief Checks whether the HTTP request contains a message body.
+ *
+ * A request is considered to have a body when:
+ * - Transfer-Encoding is set to chunked.
+ * - Content-Length exists and its numeric value is greater than zero.
+ *
+ * If neither condition is met, the request is treated as bodyless.
+ *
+ * @return true if the request has a body, false otherwise.
+ */
 bool http::Request::hasBody() const
 {
-    if (hasHeader(TRANSFER_ENCODING_HEADER)) return (true);
-
+    const std::string transferEncoding = getHeader(TRANSFER_ENCODING_HEADER);
     const std::string contentLength = getHeader(CONTENT_LENGTH_HEADER);
+
+    if (transferEncoding == TRANSFER_ENCODING_CHUNKED) return (true);
 
     if (!contentLength.empty())
     {
@@ -57,6 +68,17 @@ bool http::Request::hasBody() const
     return (false);
 }
 
+/**
+ * @brief Checks whether a header exists in the request.
+ *
+ * The lookup is case-insensitive because HTTP header field names are
+ * case-insensitive. The given key is normalized to lowercase before
+ * searching in the internal header map.
+ *
+ * @param key Header name to search for.
+ *
+ * @return true if the header exists, false otherwise.
+ */
 bool http::Request::hasHeader(const std::string& key) const
 {
     return (headers_.find(toLower(key)) != headers_.end());
@@ -112,10 +134,18 @@ bool http::Request::parseRequestLine(const std::string &line, http_status &statu
     int NEXT_CHAR = 1;
 
     std::size_t methodIndex = line.find(SPACE_CHAR);
-    if (methodIndex == std::string::npos) return (false);
+    if (methodIndex == std::string::npos)
+	{
+		status = HTTP_BAD_REQUEST;
+		return (false);
+	}
 
     std::size_t targetIndex = line.find(SPACE_CHAR, methodIndex + NEXT_CHAR);
-    if (targetIndex == std::string::npos) return (false);
+    if (targetIndex == std::string::npos)
+	{
+		status = HTTP_BAD_REQUEST;
+		return (false);
+	}
 
     method_ = line.substr(0, methodIndex);
     rawUri_ = line.substr(
@@ -328,15 +358,31 @@ static bool isVersionValid(const std::string &version)
 static bool isMethodValid(const std::string &method)
 {
     if (method == "GET" || method == "POST" || method == "DELETE" ||
-        method == "PUT" || method == "HEAD")
+        method == "PUT" || method == "HEAD" || method == "OPTIONS")
         return (true);
 
     return (false);
 }
 
+/**
+ * @brief Validates the parsed HTTP request line.
+ *
+ * Checks whether the request method and HTTP version are valid.
+ * If the HTTP version is invalid, the given status is set to
+ * HTTP_VERSION_NOT_SUPPORTED.
+ *
+ * @param status Reference to the HTTP status code updated when validation fails.
+ *
+ * @return true if the request line is valid, false otherwise.
+ */
+
 bool http::Request::isRequestLineValid(http_status &status) const
 {
-    if (!isMethodValid(method_)) return (false);
+    if (!isMethodValid(method_)) 
+	{
+		status = HTTP_BAD_REQUEST;
+		return (false);
+	}
 
     if (!isVersionValid(version_))
     {
@@ -506,11 +552,6 @@ const std::string & http::Request::getPath() const
     return (path_);
 }
 
-bool http::Request::hasBody() const
-{
-    return (hasBody_);
-}
-
 const std::string & http::Request::getVersion() const
 {
     return (version_);
@@ -524,6 +565,11 @@ const std::string & http::Request::getMethod() const
 const std::string & http::Request::getQueryString() const
 {
     return (queryString_);
+}
+
+bool http::Request::getKeepAlive() const
+{
+    return (keepAlive_);
 }
 
 const std::string & http::Request::getRawCookies() const

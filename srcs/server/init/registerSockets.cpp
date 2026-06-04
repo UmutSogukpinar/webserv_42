@@ -25,11 +25,11 @@ static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx);
  */
 void core::Server::registerListenSockets()
 {
-    std::map<int, ListenerRuntime*>::iterator node = fdToListener_.begin();
+    std::map<int, ListenerRuntime>::iterator node = fdToListener_.begin();
     for (; node != fdToListener_.end(); ++node)
     {
         int listenFd = node->first;
-        ListenerRuntime* listenerRunTimeObj = node->second;
+        ListenerRuntime* listenerRunTimeObj = &node->second;
 
         ListenerContext * ctx = new ListenerContext(listenFd, listenerRunTimeObj);
         try
@@ -60,11 +60,7 @@ void core::Server::registerListenSockets()
  */
 static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx)
 {
-    struct epoll_event ev = {};
-	std::memset(&ev, 0, sizeof(ev));
-
-    ev.events = EPOLLIN;
-    ev.data.ptr = static_cast<void*>(ctx);
+    struct epoll_event ev = makeEpollEvent(EPOLLIN, ctx);
 
     if (epoll_ctl(ep_fd, EPOLL_CTL_ADD, ctx->getFd(), &ev) < 0)
 		throw core::ServerError("epoll_ctl");

@@ -1,66 +1,26 @@
-// ======= Standard includes =======
-#include <sys/epoll.h>
+// ===== Built-in includes =====
 #include <sys/socket.h>
+#include <sys/epoll.h>
 #include <cstring>
 #include <cerrno>
 #include <iostream>
 
-// ======= Custom includes =======
-#include "server/context/ASocketContext.hpp"
+// ===== Custom includes =====
+#include "utils.hpp"
 #include "server/Server.hpp"
 #include "server/exceptions/ServerError.hpp"
-#include "utils.hpp"
+#include "server/context/ASocketContext.hpp"
 
-
-// ===================== ASocketContext =====================
-
-// init static variable
-int ASocketContext::epfd_ = -1;
-
-// Ctor
-ASocketContext::ASocketContext(
-    int fd, 
-    core::ListenerRuntime* listener
-)
-    : listener_(listener), fd_(fd), isClosed_(false) {}
-
-// Destructor
-ASocketContext::~ASocketContext() {}
-
-
-/**
- * @brief Updates the epoll interest mask for this socket context.
- *
- * @param newEvents New epoll event mask to monitor
- *        (e.g. EPOLLIN | EPOLLRDHUP or EPOLLIN | EPOLLOUT | EPOLLRDHUP).
- *
- * @throws core::ServerError If epoll_ctl() fails while updating the socket.
- */
-void    ASocketContext::updateEvents(uint32_t newEvents)
-{
-    struct epoll_event ev;
-
-    std::memset(&ev, 0, sizeof(ev));
-    ev.events = newEvents;
-    ev.data.ptr = this;
-    if (epoll_ctl(getEpollFd(), EPOLL_CTL_MOD, fd_, &ev) == -1)
-    {
-        throw core::ServerError("epoll_ctl", 
-            "", 
-            core::FATAL_HTTP_SERVER_ERROR, 
-            errno
-        );
-    }
-}
-
-// ===================== ListenerContext =====================
+// ============= Ctor & Dtor =============
 
 ListenerContext::ListenerContext(
-    int fd, 
+    int fd,
     core::ListenerRuntime* listener
 ) : ASocketContext(fd, listener) {}
 
 ListenerContext::~ListenerContext() {}
+
+// ============= Event Handling =============
 
 /**
  * @brief Handles epoll events for the listening socket.
@@ -86,8 +46,8 @@ void ListenerContext::handleEvent(uint32_t events)
 /**
  * @brief Accepts all pending client connections.
  *
- * Because the server operates in edge-triggered mode (EPOLLET),
- * accept() must be called repeatedly until EAGAIN or EWOULDBLOCK.
+ * Accepts a bounded number of connections per event. With level-triggered
+ * epoll, the listening fd will be reported again if more clients are queued.
  *
  * @param epfd Epoll file descriptor used to register new clients.
  *
@@ -99,43 +59,64 @@ void ListenerContext::handleEvent(uint32_t events)
  */
 void ListenerContext::acceptDrain(int epfd)
 {
-    while (g_running)
+    static const int MAX_ACCEPTS_PER_EVENT = 16;
+    int accepted = 0;
+
+    while (g_running && accepted < MAX_ACCEPTS_PER_EVENT)
     {
         sockaddr_storage addr;
         socklen_t addrlen = sizeof(addr);
 
         int clientFd = accept(
-                    fd_,
-                    reinterpret_cast<sockaddr*>(&addr), &addrlen
-                );
+            fd_,
+            reinterpret_cast<sockaddr*>(&addr),
+            &addrlen
+        );
 
         if (clientFd < 0)
         {
-            if (errno == EINTR) continue;
+            const int error = errno;
 
-            if (errno == EAGAIN || errno == EWOULDBLOCK) break;
-
-            if (errno == EMFILE || errno == ENFILE
-                || errno == ENOMEM || errno == ENOBUFS
-            )
+            switch (error)
             {
-                throw core::ServerError(
-                    "accept", "", core::FATAL_HTTP_SERVER_ERROR, errno
-                );
-            }
+                case EINTR:
+                    continue;
 
-            std::cerr << "accept failed: " << strerror(errno) << std::endl;
-            break ;
+                case EAGAIN:
+#if EWOULDBLOCK != EAGAIN
+                case EWOULDBLOCK:
+#endif
+                    return;
+
+                case ECONNABORTED:
+                    continue;
+
+                case EMFILE:
+                case ENFILE:
+                case ENOMEM:
+                case ENOBUFS:
+                    std::cerr << "accept resource error: "
+                              << strerror(error)
+                              << std::endl;
+                    return;
+
+                default:
+                    std::cerr << "accept failed: "
+                              << strerror(error)
+                              << std::endl;
+                    return;
+            }
         }
 
         try
         {
             setupClient(epfd, clientFd);
+            ++accepted;
         }
         catch (...)
         {
             close(clientFd);
-            throw ;
+            throw;
         }
     }
 }
@@ -169,8 +150,8 @@ void ListenerContext::setupClient(int epfd, int clientFd)
 /**
  * @brief Registers a client socket into the epoll instance.
  *
- * The socket is registered with EPOLLIN, EPOLLET, and EPOLLRDHUP
- * to enable edge-triggered reads and peer shutdown detection.
+ * The socket is registered with EPOLLIN and EPOLLRDHUP using level-triggered
+ * epoll. Remaining readable data will trigger another event.
  *
  * @param epfd Epoll file descriptor.
  * @param clientFd Client socket file descriptor.
@@ -185,10 +166,7 @@ void ListenerContext::registerClientToEpoll(
     ASocketContext* clientCtx
 )
 {
-    epoll_event ev;
-    std::memset(&ev, 0, sizeof(ev));
-    ev.events = EPOLLIN | EPOLLET | EPOLLRDHUP;
-    ev.data.ptr = clientCtx;
+    epoll_event ev = makeEpollEvent(EPOLLIN | EPOLLRDHUP, clientCtx);
 
     while (g_running)
     {
@@ -199,58 +177,18 @@ void ListenerContext::registerClientToEpoll(
         if (errno == EEXIST)
         {
             if (epoll_ctl(epfd, EPOLL_CTL_MOD, clientFd, &ev) == 0) return ;
-            if (errno == EINTR) continue ; // ? need loop?
+            if (errno == EINTR) continue;
         }
 
         if (errno == ENOMEM || errno == EBADF || errno == EINVAL)
             throw core::ServerError(
-                "epoll_ctl(ADD/MOD)", 
-                "", 
-                core::FATAL_HTTP_SERVER_ERROR, 
+                "epoll_ctl(ADD/MOD)",
+                "",
+                core::FATAL_HTTP_SERVER_ERROR,
                 errno
             );
 
         std::cerr << "epoll_ctl: client_fd: " << strerror(errno) << std::endl;
         return ;
     }
-
-}
-
-//  ========== Setters & Getters ==========
-
-int ASocketContext::getFd() const
-{
-	return (fd_);
-}
-
-void ASocketContext::setFd(int fd)
-{
-	fd_ = fd;
-}
-
-void ASocketContext::setEpollFd(int epfd)
-{
-    epfd_ = epfd;
-}
-
-int ASocketContext::getEpollFd()
-{
-    return (epfd_);
-}
-
-core::ListenerRuntime* ASocketContext::getListener() const
-{
-	return (listener_);
-}
-
-bool ASocketContext::isMarkedForDeletion() const
-{
-    return (isClosed_);
-}
-
-// ============= Utility Methods =============
-
-void ASocketContext::markForDeletion()
-{
-    isClosed_ = true;
 }

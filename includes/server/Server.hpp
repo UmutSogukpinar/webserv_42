@@ -1,10 +1,10 @@
 #ifndef CORE_SERVER_HPP
 # define CORE_SERVER_HPP
 
-// Standard Library Includes
+// ====== Standard Library Includes ======
 # include <csignal>
 
-// Custom includes
+// ====== Custom includes ======
 # include "../config/Config.hpp"
 # include "context/ASocketContext.hpp"
 
@@ -53,8 +53,7 @@ namespace core {
 			int epfd_;
 			const cfg::Config& config_;
 			std::vector<ASocketContext*> ownedCtx_;
-			std::map<int, ListenerRuntime*> fdToListener_;
-			std::map<cfg::ListenDirective, ListenerRuntime> listeners_;
+			std::map<int, ListenerRuntime> fdToListener_;
 
 		public:
 			// ===== Constructors / Destructors =====
@@ -70,8 +69,12 @@ namespace core {
 
 			// ========== Methods ==========
 
-            void buildListenerGroupsFromConfig();
-            void setupListeningSockets();
+            std::map<cfg::ListenDirective, ListenerRuntime>
+			buildListenerGroupsFromConfig();
+            void setupListeningSockets(
+				const std::map<cfg::ListenDirective, ListenerRuntime>&
+				listenerGroups
+			);
             int  createListeningSocket(const std::string& ip, uint16_t port);
 
             void registerListenSockets();

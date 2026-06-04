@@ -1,10 +1,12 @@
 #ifndef UTILS_HPP
 # define UTILS_HPP
 
-// ======= Standard includes =======
+// ======= Built-in includes =======
 #include <sstream>
 #include <string>
 #include <stdint.h>
+#include <sys/types.h>
+#include <sys/epoll.h>
 
 // ======= Typedefs =======
 
@@ -133,6 +135,28 @@ enum HttpStatus
     HTTP_VERSION_NOT_SUPPORTED = 505
 };
 
+// ================ HTTP Methods ================
+
+# ifndef METHOD_GET
+#  define METHOD_GET     "GET"
+# endif
+
+# ifndef METHOD_POST
+#  define METHOD_POST    "POST"
+# endif
+
+# ifndef METHOD_DELETE
+#  define METHOD_DELETE  "DELETE"
+# endif
+
+# ifndef METHOD_HEAD
+#  define METHOD_HEAD    "HEAD"
+# endif
+
+# ifndef METHOD_OPTIONS
+#  define METHOD_OPTIONS "OPTIONS"
+# endif
+
 // ============== Buffer Size ==============
 
 # ifndef BUFFER_SIZE
@@ -155,10 +179,29 @@ inline std::string boolToStr(bool value)
 }
 
 std::string quote(const std::string& text);
+
+std::string joinPath(
+    const std::string &left,
+    const std::string &right
+);
+
 std::string trim(const std::string& str);
 std::string toLower(std::string str);
 int ft_stoi(const std::string& input);
 
 void freeArgv(char **argv);
+
+struct epoll_event makeEpollEvent(uint32_t events, void* ptr);
+
+// ======== File utils ========
+
+bool isRegularFile(const std::string& path);
+bool isDirectory(const std::string& path);
+bool isDirectoryMode(mode_t mode);
+bool isRegularFileMode(mode_t mode);
+bool isWritablePath(const std::string& path);
+bool isExecutablePath(const std::string& path);
+bool isReadablePath(const std::string& path);
+bool getPathStat(const std::string& path, struct stat& outStat);
 
 #endif

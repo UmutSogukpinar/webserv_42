@@ -8,6 +8,7 @@
 
 // Forward Declarations
 static bool isDigitsOnly(const std::string& s);
+static bool isSupportedRedirectCode(int code);
 static int parseStatusCode(
 	const std::string& s,
 	const Token& token,
@@ -18,9 +19,7 @@ static int parseStatusCode(
  * @brief Parses the `return` directive inside a location block.
  *
  * Supported forms:
- * - return <code>;
- * - return <uri_or_text>;
- * - return <code> <uri_or_text>;
+ * - return <code> <target>;
  *
  * @param loc    Location object to populate.
  * @param values Directive arguments.
@@ -56,11 +55,11 @@ void cfg::Parser::parseRedirect(
  * @brief Parses the two-argument form of the `return` directive.
  *
  * Handles directives of the form:
- * - return <status> <uri_or_text>;
+ * - return <status> <target>;
  *
  * @param loc     Location object to populate.
  * @param codeStr String representing the HTTP status code.
- * @param param   Return parameter (URI for redirects or body text).
+ * @param param   Redirect target.
  * @param token   Token used for precise error reporting.
  *
  * @throws std::runtime_error
@@ -85,9 +84,8 @@ void cfg::Parser::parseReturnTwoArgs(
 /**
  * @brief Parses the single-argument form of the `return` directive.
  *
- * Handles directives of the form:
- * - return <code>;
- * - return <uri_or_text>;
+ * Single-argument `return` directives are rejected because redirects require
+ * an explicit target.
  *
  * @param loc   Location object to populate.
  * @param value Single directive argument.
@@ -102,16 +100,15 @@ void cfg::Parser::parseReturnSingleArg(
 	const Token& token
 )
 {
+	(void)loc;
+
 	if (value.empty())
 		errorAt(token, "empty return argument in 'return' directive");
 
-	// return <code>;
 	if (isDigitsOnly(value))
-	{
-		const int code = parseStatusCode(value, token, this);
-		loc.setReturnCode(ConfigValue<int>(code, token, file_));
-	}
-	else errorAt(token,"invalid return directive format");
+		errorAt(token, "missing redirect target in 'return' directive");
+
+	errorAt(token, "invalid return directive format");
 }
 
 /**
@@ -125,6 +122,17 @@ void cfg::Parser::parseReturnSingleArg(
 static bool isDigitsOnly(const std::string& s)
 {
 	return (!s.empty() && s.find_first_not_of("0123456789") == std::string::npos);
+}
+
+static bool isSupportedRedirectCode(int code)
+{
+	return (
+		code == HTTP_MOVED_PERMANENTLY ||
+		code == HTTP_FOUND ||
+		code == HTTP_SEE_OTHER ||
+		code == HTTP_TEMPORARY_REDIRECT ||
+		code == HTTP_PERMANENT_REDIRECT
+	);
 }
 
 /**
@@ -145,9 +153,6 @@ static int parseStatusCode(
 	cfg::Parser* self
 )
 {
-	static const int HTTP_STATUS_MIN = 100;
-	static const int HTTP_STATUS_MAX = 599;
-
 	int code = 0;
 
 	try
@@ -162,7 +167,7 @@ static int parseStatusCode(
 		);
 	}
 
-	if (code < HTTP_STATUS_MIN || code > HTTP_STATUS_MAX)
+	if (!isSupportedRedirectCode(code))
 		self->errorAt(token, "invalid status code in 'return' directive");
 	
 	return (code);

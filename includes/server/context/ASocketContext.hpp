@@ -1,7 +1,7 @@
 #ifndef ASOCKET_CONTEXT_HPP
 # define ASOCKET_CONTEXT_HPP
 
-// ======= Standard includes =======
+// ======= Built-in includes =======
 # include <sys/types.h>
 
 // ======= Custom includes =======
@@ -77,6 +77,7 @@ class ClientContext : public ASocketContext
 {
 	private:
 		Connection conn_;
+		bool cgiRegistered_;
 
 	public:
 		ClientContext(int fd, core::ListenerRuntime *listener);
@@ -85,6 +86,8 @@ class ClientContext : public ASocketContext
 		void handleEvent(uint32_t events);
 		bool handleRead();
 		bool handleWrite();
+		bool handleCgiInputEvent(uint32_t events);
+		bool handleCgiOutputEvent(uint32_t events);
 
 
 
@@ -94,8 +97,31 @@ class ClientContext : public ASocketContext
 		bool shouldCloseFromEvents(uint32_t events) const;
 
 		void process();
+		void registerCgiContexts();
 
 
+};
+
+enum CgiContextType
+{
+	CGI_INPUT_CONTEXT,
+	CGI_OUTPUT_CONTEXT
+};
+
+class CgiContext : public ASocketContext
+{
+	private:
+		ClientContext* client_;
+		CgiContextType type_;
+
+	public:
+		CgiContext(
+			int fd,
+			ClientContext* client,
+			CgiContextType type);
+		~CgiContext();
+
+		void handleEvent(uint32_t events);
 };
 
 #endif

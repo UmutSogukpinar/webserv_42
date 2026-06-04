@@ -5,8 +5,8 @@
 #include "../../includes/config/directives/Location.hpp"
 #include "../../includes/cgi/CGIHandler.hpp"
 #include "../../includes/cgi/CGIError.hpp"
-#include "../../includes/utils/utils.hpp"
 #include "../../includes/http/Request.hpp"
+#include "../../includes/utils/utils.hpp"
 
 
 // ========== Constructors & Destructor ==========
@@ -15,7 +15,14 @@ CGIHandler::CGIHandler()
     : request_(NULL),
     location_(NULL),
     argv_(NULL),
-    envp_(NULL)
+    envp_(NULL),
+    cgiPid_(fd::INVALID_FD),
+    bodyWritten_(0),
+    inputClosed_(true),
+    outputClosed_(true),
+    childExited_(true),
+    childStatus_(0),
+    startedAt_(0)
 {
     inputPipe_[pipe_io::READ_END] = fd::INVALID_FD;
     inputPipe_[pipe_io::WRITE_END] = fd::INVALID_FD;
@@ -113,6 +120,13 @@ void CGIHandler::reset()
 
     request_ = NULL;
     location_ = NULL;
+    cgiPid_ = fd::INVALID_FD;
+    bodyWritten_ = 0;
+    inputClosed_ = true;
+    outputClosed_ = true;
+    childExited_ = true;
+    childStatus_ = 0;
+    startedAt_ = 0;
 }
 
 // ============================== Run CGI script ==============================
@@ -121,22 +135,12 @@ void CGIHandler::reset()
  * @brief Executes the CGI script based on 
  * the current configuration and request.
  * 
- * This method sets up the script path,
- * builds the necessary environment variables,
- * and executes the CGI script. The output and error output
- * from the script execution
- * can be retrieved using the corresponding getter methods.
- * 
  * @throws  CGIError if there is an error during 
  *          the setup or execution process.
 **/
 void CGIHandler::run()
 {
-    setupScriptPath();
-    validateScriptPath();
-    buildEnvVariables();
-    buildArgv();
-    executeScript();
+    startAsync();
 }
 
 /**
@@ -177,34 +181,6 @@ void CGIHandler::buildArgv()
 }
 
 /**
- * @brief Joins two paths together.
-
- * @param left The left part of the path.
- * @param right The right part of the path.
- * 
- * @return The joined path.
- */
-static std::string joinPath(
-    const std::string &left,
-    const std::string &right
-)
-{
-    static const char SLASH = '/';
-    if (left.empty()) return (right);
-    if (right.empty()) return (left);
-
-    const bool leftEndsWithSlash = left[left.length() - 1] == SLASH;
-    const bool rightStartsWithSlash = right[0] == SLASH;
-
-    if (leftEndsWithSlash && rightStartsWithSlash)
-        return (left + right.substr(1));
-    if (!leftEndsWithSlash && !rightStartsWithSlash)
-        return (left + std::to_string(SLASH) + right);
-
-    return (left + right);
-}
-
-/**
  * @brief Sets up the full path to the CGI script based on 
  * the root and script name.
 **/
@@ -236,35 +212,51 @@ void CGIHandler::setupScriptPath()
 
 /**
  * @brief   Validates the CGI script path to ensure it exists,
- *          is not a directory, and is executable.
- * 
- * @throws  CGIError if the script file is not found, 
- *          is a directory, or is not executable.
+ *          is a regular file, and is executable.
+ *
+ * @throws  CGIError if the script file is not found,
+ *          is a directory, is not a regular file,
+ *          or is not executable.
  */
 void CGIHandler::validateScriptPath()
 {
     struct stat st;
 
     if (stat(scriptPath_.c_str(), &st) == -1)
+    {
         throw CGIError(
             CGIError::SCRIPT_NOT_FOUND,
             HTTP_NOT_FOUND,
             "CGI script file was not found"
         );
+    }
 
-    if (S_ISDIR(st.st_mode))
+    if (isDirectoryMode(st.st_mode))
+    {
         throw CGIError(
             CGIError::SCRIPT_IS_DIRECTORY,
             HTTP_FORBIDDEN,
             "CGI script path points to a directory"
         );
+    }
 
-    if (access(scriptPath_.c_str(), X_OK) == -1)
+    if (!isRegularFileMode(st.st_mode))
+    {
+        throw CGIError(
+            CGIError::SCRIPT_IS_NON_REGULAR,
+            HTTP_FORBIDDEN,
+            "CGI script path is not a regular file"
+        );
+    }
+
+    if (!isExecutablePath(scriptPath_))
+    {
         throw CGIError(
             CGIError::SCRIPT_NOT_EXECUTABLE,
             HTTP_FORBIDDEN,
             "CGI script is not executable"
         );
+    }
 }
 
 /**
@@ -346,8 +338,7 @@ void CGIHandler::addContentEnvVariables()
     if (!contentLength.empty())
         envVariables_[cgi::CONTENT_LENGTH_ENV] = contentLength;
     else if (request_->hasBody())
-        envVariables_[cgi::CONTENT_LENGTH_ENV] = std::to_string(
-            request_->getBody().size());
+        envVariables_[cgi::CONTENT_LENGTH_ENV] = toStr(request_->getBody().size());
 }
 
 /**
@@ -469,7 +460,7 @@ bool CGIHandler::findScriptEnd(
     const std::vector<ConfigValue<std::string> > &
         extensions =location_->getCgiExtensions();
     const std::string &requestPath = request_->getPath();
-    static const char SLASH = '/';
+    const char SLASH = '/';
 
     std::vector<ConfigValue<std::string> >::const_iterator extensionIt =
         extensions.begin();
@@ -554,4 +545,14 @@ void CGIHandler::setRequest(const http::Request* request)
 void CGIHandler::setLocation(const cfg::Location* location)
 {
     location_ = location;
+}
+
+const std::string &CGIHandler::getOutput() const
+{
+    return (output_);
+}
+
+const std::string &CGIHandler::getErrorOutput() const
+{
+    return (errorOutput_);
 }
