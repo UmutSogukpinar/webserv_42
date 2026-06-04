@@ -13,10 +13,6 @@ extern std::ofstream g_accessLog;
 
 /**
  * @brief Builds listener groups from config:
- *
- * Iterates over all servers and their listen directives, grouping servers by
- * their listen address and port. For each unique listen directive, a ListenerRuntime
- * is created that holds pointers to all servers that listen on that address/port.
  */
 std::map<cfg::ListenDirective, core::ListenerRuntime>
 core::Server::buildListenerGroupsFromConfig()
