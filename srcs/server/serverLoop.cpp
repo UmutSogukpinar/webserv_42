@@ -2,6 +2,8 @@
 #include <sys/epoll.h>
 #include <cerrno>
 #include <iostream>
+#include <ctime>
+#include <vector>
 
 // ======== Custom includes ========
 #include "../../includes/server/Server.hpp"
@@ -13,6 +15,7 @@ extern std::ofstream g_accessLog;
 
 // forward declaration
 static void deleteContext(ASocketContext* ctx);
+static void deleteTimedOutContexts();
 
 /**
  * @brief Runs the main epoll-based server event loop.
@@ -35,10 +38,16 @@ static void deleteContext(ASocketContext* ctx);
 void core::Server::serveLoop()
 {
     struct epoll_event events[MAX_EVENTS];
+    static const int EPOLL_WAIT_TIMEOUT_MS = 1000;
 
     while (g_running)
     {
-        int nfds = epoll_wait(epfd_, events, MAX_EVENTS, -1);
+        int nfds = epoll_wait(
+            epfd_,
+            events,
+            MAX_EVENTS,
+            EPOLL_WAIT_TIMEOUT_MS
+        );
 
         if (nfds == fd::INVALID_EPFD)
         {
@@ -49,6 +58,8 @@ void core::Server::serveLoop()
         for (int i = 0; i < nfds; ++i)
         {
             ASocketContext* ctx = static_cast<ASocketContext*>(events[i].data.ptr);
+            if (!ASocketContext::isRegistered(ctx)) continue;
+
             try
             {
                 ctx->handleEvent(events[i].events);
@@ -61,6 +72,8 @@ void core::Server::serveLoop()
 
             if (ctx->isMarkedForDeletion()) deleteContext(ctx);
         }
+
+        deleteTimedOutContexts();
     }
 }
 
@@ -84,4 +97,16 @@ static void deleteContext(ASocketContext* ctx)
     }
 
     delete ctx;
+}
+
+static void deleteTimedOutContexts()
+{
+    std::vector<ASocketContext*> timedOut =
+        ASocketContext::collectTimedOut(std::time(NULL));
+
+    std::vector<ASocketContext*>::iterator ctxIt = timedOut.begin();
+    for (; ctxIt != timedOut.end(); ++ctxIt)
+    {
+        deleteContext(*ctxIt);
+    }
 }

@@ -14,16 +14,26 @@
 
 // init static variable
 int ASocketContext::epfd_ = -1;
+std::set<ASocketContext*> ASocketContext::contexts_;
 
 // Ctor
 ASocketContext::ASocketContext(
     int fd, 
     core::ListenerRuntime* listener
 )
-    : listener_(listener), fd_(fd), isClosed_(false) {}
+    : listener_(listener),
+      fd_(fd),
+      isClosed_(false),
+      lastActivity_(std::time(NULL))
+{
+    contexts_.insert(this);
+}
 
 // Destructor
-ASocketContext::~ASocketContext() {}
+ASocketContext::~ASocketContext()
+{
+    contexts_.erase(this);
+}
 
 
 /**
@@ -47,6 +57,13 @@ void ASocketContext::updateEvents(uint32_t newEvents)
     }
 }
 
+void ASocketContext::handleTimeout(std::time_t) {}
+
+void ASocketContext::touch()
+{
+    lastActivity_ = std::time(NULL);
+}
+
 //  ========== Setters & Getters ==========
 
 int ASocketContext::getFd() const
@@ -59,6 +76,11 @@ void ASocketContext::setFd(int fd)
 	fd_ = fd;
 }
 
+std::time_t ASocketContext::getLastActivity() const
+{
+    return (lastActivity_);
+}
+
 void ASocketContext::setEpollFd(int epfd)
 {
     epfd_ = epfd;
@@ -67,6 +89,30 @@ void ASocketContext::setEpollFd(int epfd)
 int ASocketContext::getEpollFd()
 {
     return (epfd_);
+}
+
+bool ASocketContext::isRegistered(ASocketContext* ctx)
+{
+    return (contexts_.find(ctx) != contexts_.end());
+}
+
+std::vector<ASocketContext*> ASocketContext::collectTimedOut(std::time_t now)
+{
+    std::vector<ASocketContext*> timedOut;
+    std::vector<ASocketContext*> snapshot(contexts_.begin(), contexts_.end());
+
+    for (std::vector<ASocketContext*>::iterator it = snapshot.begin();
+         it != snapshot.end(); ++it)
+    {
+        ASocketContext* ctx = *it;
+        if (!ctx || ctx->isMarkedForDeletion()) continue;
+
+        ctx->handleTimeout(now);
+        if (ctx->isMarkedForDeletion())
+            timedOut.push_back(ctx);
+    }
+
+    return (timedOut);
 }
 
 core::ListenerRuntime* ASocketContext::getListener() const

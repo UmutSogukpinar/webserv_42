@@ -274,6 +274,11 @@ bool CGIHandler::isComplete()
     return (true);
 }
 
+void CGIHandler::enforceTimeout()
+{
+    checkTimeout();
+}
+
 void CGIHandler::validateExitStatus() const
 {
     if (WIFEXITED(childStatus_))

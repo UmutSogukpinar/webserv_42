@@ -11,11 +11,22 @@ CgiContext::CgiContext(
     CgiContextType type
 ) : ASocketContext(fd, NULL), client_(client), type_(type) {}
 
-CgiContext::~CgiContext() {}
+CgiContext::~CgiContext()
+{
+    if (client_)
+        client_->unregisterCgiContext(this, type_);
+}
 
 void CgiContext::handleEvent(uint32_t events)
 {
     bool finished = false;
+    touch();
+
+    if (!client_)
+    {
+        markForDeletion();
+        return ;
+    }
 
     switch (type_)
     {
@@ -33,4 +44,25 @@ void CgiContext::handleEvent(uint32_t events)
 
     if (finished)
         markForDeletion();
+}
+
+void CgiContext::handleTimeout(std::time_t now)
+{
+    static const std::time_t CGI_CONTEXT_TIMEOUT_SECONDS = 10;
+
+    if (!client_)
+    {
+        markForDeletion();
+        return ;
+    }
+
+    if (now - getLastActivity() < CGI_CONTEXT_TIMEOUT_SECONDS) return ;
+
+    if (client_->handleCgiTimeout(type_))
+        markForDeletion();
+}
+
+void CgiContext::detachClient()
+{
+    client_ = NULL;
 }
