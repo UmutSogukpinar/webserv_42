@@ -37,6 +37,9 @@ class ASocketContext
 		int fd_;
 		bool isClosed_;
 		std::time_t lastActivity_;
+		uint32_t eventMask_;
+		bool isInEpoll_;
+		bool isQueued_;
 
 	public:
 		// ======== Ctor & Dtor ========
@@ -47,14 +50,18 @@ class ASocketContext
 		virtual void handleEvent(uint32_t events) = 0;
 		virtual void handleTimeout(std::time_t now);
 		void updateEvents(uint32_t newEvents);
+		void suspendFromEpoll();
+		void rearmEpoll();
 		void markForDeletion();
 		void touch();
+		void setQueued(bool queued);
 
 		//  ========== Setters & Getters ==========
 
 		int getFd() const;
 		void setFd(int fd);
 		std::time_t getLastActivity() const;
+		bool isQueued() const;
 
 		static void setEpollFd(int epfd);
 		static int getEpollFd();

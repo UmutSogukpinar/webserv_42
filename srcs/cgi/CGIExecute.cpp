@@ -166,11 +166,14 @@ bool CGIHandler::writeInput()
     checkTimeout();
 
     const std::string& body = request_->getBody();
+    const std::size_t remaining = body.size() - bodyWritten_;
+    const std::size_t maxWrite = 64 * 1024;
+    const std::size_t writeSize = remaining < maxWrite ? remaining : maxWrite;
     bool pipeBroken = false;
     ssize_t written = write(
         inputPipe_[pipe_io::WRITE_END],
         body.c_str() + bodyWritten_,
-        body.size() - bodyWritten_
+        writeSize
     );
 
     if (written > 0)
@@ -203,7 +206,7 @@ bool CGIHandler::readOutput()
 
     checkTimeout();
 
-    static const int MAX_READS_PER_EVENT = 8;
+    static const int MAX_READS_PER_EVENT = 16;
     int reads = 0;
 
     while (reads < MAX_READS_PER_EVENT)

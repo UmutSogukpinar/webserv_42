@@ -24,7 +24,10 @@ ASocketContext::ASocketContext(
     : listener_(listener),
       fd_(fd),
       isClosed_(false),
-      lastActivity_(std::time(NULL))
+      lastActivity_(std::time(NULL)),
+      eventMask_(0),
+      isInEpoll_(false),
+      isQueued_(false)
 {
     contexts_.insert(this);
 }
@@ -46,7 +49,26 @@ ASocketContext::~ASocketContext()
  */
 void ASocketContext::updateEvents(uint32_t newEvents)
 {
+    eventMask_ = newEvents;
+    if (fd_ < 0 || isQueued_) return ;
+
     struct epoll_event ev = makeEpollEvent(newEvents, this);
+
+    if (!isInEpoll_)
+    {
+        if (epoll_ctl(getEpollFd(), EPOLL_CTL_ADD, fd_, &ev) == -1)
+        {
+            throw core::ServerError(
+                "epoll_ctl",
+                "",
+                core::FATAL_HTTP_SERVER_ERROR,
+                errno
+            );
+        }
+        isInEpoll_ = true;
+        return ;
+    }
+
     if (epoll_ctl(getEpollFd(), EPOLL_CTL_MOD, fd_, &ev) == -1)
     {
         throw core::ServerError("epoll_ctl", 
@@ -57,11 +79,36 @@ void ASocketContext::updateEvents(uint32_t newEvents)
     }
 }
 
+void ASocketContext::suspendFromEpoll()
+{
+    if (fd_ < 0 || !isInEpoll_) return ;
+
+    epoll_ctl(getEpollFd(), EPOLL_CTL_DEL, fd_, NULL);
+    isInEpoll_ = false;
+}
+
+void ASocketContext::rearmEpoll()
+{
+    if (fd_ < 0 || isClosed_ || eventMask_ == 0)
+    {
+        isQueued_ = false;
+        return ;
+    }
+
+    isQueued_ = false;
+    updateEvents(eventMask_);
+}
+
 void ASocketContext::handleTimeout(std::time_t) {}
 
 void ASocketContext::touch()
 {
     lastActivity_ = std::time(NULL);
+}
+
+void ASocketContext::setQueued(bool queued)
+{
+    isQueued_ = queued;
 }
 
 //  ========== Setters & Getters ==========
@@ -79,6 +126,11 @@ void ASocketContext::setFd(int fd)
 std::time_t ASocketContext::getLastActivity() const
 {
     return (lastActivity_);
+}
+
+bool ASocketContext::isQueued() const
+{
+    return (isQueued_);
 }
 
 void ASocketContext::setEpollFd(int epfd)

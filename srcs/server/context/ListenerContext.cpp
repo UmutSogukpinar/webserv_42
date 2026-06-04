@@ -83,9 +83,6 @@ void ListenerContext::acceptDrain(int epfd)
                     continue;
 
                 case EAGAIN:
-#if EWOULDBLOCK != EAGAIN
-                case EWOULDBLOCK:
-#endif
                     return;
 
                 case ECONNABORTED:
@@ -166,29 +163,19 @@ void ListenerContext::registerClientToEpoll(
     ASocketContext* clientCtx
 )
 {
-    epoll_event ev = makeEpollEvent(EPOLLIN | EPOLLRDHUP, clientCtx);
+    (void)epfd;
+    (void)clientFd;
 
     while (g_running)
     {
-        if (epoll_ctl(epfd, EPOLL_CTL_ADD, clientFd, &ev) == 0) return ;
-
-        if (errno == EINTR) continue;
-
-        if (errno == EEXIST)
+        try
         {
-            if (epoll_ctl(epfd, EPOLL_CTL_MOD, clientFd, &ev) == 0) return ;
-            if (errno == EINTR) continue;
+            clientCtx->updateEvents(EPOLLIN | EPOLLRDHUP);
+            return ;
         }
-
-        if (errno == ENOMEM || errno == EBADF || errno == EINVAL)
-            throw core::ServerError(
-                "epoll_ctl(ADD/MOD)",
-                "",
-                core::FATAL_HTTP_SERVER_ERROR,
-                errno
-            );
-
-        std::cerr << "epoll_ctl: client_fd: " << strerror(errno) << std::endl;
-        return ;
+        catch (const core::ServerError&)
+        {
+            throw ;
+        }
     }
 }

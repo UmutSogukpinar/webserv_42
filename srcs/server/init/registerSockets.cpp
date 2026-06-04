@@ -13,13 +13,6 @@ static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx);
 /**
  * @brief Registers all listening socket contexts to the epoll instance.
  *
- * Creates a ListenerContext for each listening socket file descriptor
- * owned by the server and registers it to the epoll instance with
- * EPOLLIN interest.
- *
- * Once registered, the event loop will receive EPOLLIN events when
- * incoming connection requests are ready to be accepted.
- *
  * @throws core::ServerError
  *         Thrown if adding any listening socket to epoll fails.
  */
@@ -48,9 +41,6 @@ void core::Server::registerListenSockets()
 /**
  * @brief Registers a socket context to an epoll instance.
  *
- * Adds the file descriptor associated with the given socket context
- * to the epoll instance using EPOLL_CTL_ADD and EPOLLIN events.
- *
  * @param ep_fd The epoll file descriptor.
  *
  * @param ctx A pointer to an ASocketContext representing a listening socket.
@@ -60,8 +50,6 @@ void core::Server::registerListenSockets()
  */
 static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx)
 {
-    struct epoll_event ev = makeEpollEvent(EPOLLIN, ctx);
-
-    if (epoll_ctl(ep_fd, EPOLL_CTL_ADD, ctx->getFd(), &ev) < 0)
-		throw core::ServerError("epoll_ctl");
+    (void)ep_fd;
+    ctx->updateEvents(EPOLLIN);
 }

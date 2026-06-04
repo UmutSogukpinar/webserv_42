@@ -156,7 +156,7 @@ bool ClientContext::handleReadEvent(uint32_t events)
 
 bool ClientContext::handleRead()
 {
-    static const int MAX_READS_PER_EVENT = 8;
+    static const int MAX_READS_PER_EVENT = 16;
     int reads = 0;
 
 	while (reads < MAX_READS_PER_EVENT)
@@ -204,7 +204,7 @@ bool ClientContext::handleWriteEvent(uint32_t events)
 
 bool ClientContext::handleWrite()
 {
-    static const int MAX_WRITES_PER_EVENT = 8;
+    static const int MAX_WRITES_PER_EVENT = 16;
     int writes = 0;
 
     while (writes < MAX_WRITES_PER_EVENT)
@@ -293,14 +293,15 @@ void ClientContext::registerCgiContexts()
 {
     if (cgiRegistered_) return ;
 
-    const int epfd = ASocketContext::getEpollFd();
-
     int inputFd = conn_.getCgiInputFd();
     if (inputFd >= 0)
     {
         CgiContext* inputCtx = new CgiContext(inputFd, this, CGI_INPUT_CONTEXT);
-        epoll_event ev = makeEpollEvent(EPOLLOUT | EPOLLRDHUP, inputCtx);
-        if (epoll_ctl(epfd, EPOLL_CTL_ADD, inputFd, &ev) < 0)
+        try
+        {
+            inputCtx->updateEvents(EPOLLOUT | EPOLLRDHUP);
+        }
+        catch (const core::ServerError&)
         {
             delete inputCtx;
             throw core::ServerError(
@@ -318,8 +319,11 @@ void ClientContext::registerCgiContexts()
     {
         CgiContext* outputCtx =
             new CgiContext(outputFd, this, CGI_OUTPUT_CONTEXT);
-        epoll_event ev = makeEpollEvent(EPOLLIN | EPOLLRDHUP, outputCtx);
-        if (epoll_ctl(epfd, EPOLL_CTL_ADD, outputFd, &ev) < 0)
+        try
+        {
+            outputCtx->updateEvents(EPOLLIN | EPOLLRDHUP);
+        }
+        catch (const core::ServerError&)
         {
             delete outputCtx;
             throw core::ServerError(
