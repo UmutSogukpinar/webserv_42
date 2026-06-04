@@ -7,6 +7,7 @@
 
 // ===== Custom includes =====
 #include "utils.hpp"
+#include "cgi/CGIError.hpp"
 #include "server/Server.hpp"
 #include "server/exceptions/ServerError.hpp"
 #include "server/context/ASocketContext.hpp"
@@ -18,7 +19,8 @@ ClientContext::ClientContext(
     core::ListenerRuntime * listener
 )
     : ASocketContext(fd, listener),
-    conn_(fd, listener)
+    conn_(fd, listener),
+    cgiRegistered_(false)
 {}
 
 ClientContext::~ClientContext() {}
@@ -48,6 +50,12 @@ void ClientContext::handleEvent(uint32_t events)
 
     if (handleReadEvent(events)) return ;
 
+    if (conn_.isCgiRunning())
+    {
+        registerCgiContexts();
+        return ;
+    }
+
     if (conn_.doesRequestFinish())
         updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
 
@@ -56,10 +64,6 @@ void ClientContext::handleEvent(uint32_t events)
 
 /**
  * @brief Checks whether epoll reported a connection-closing event.
- *
- * This function returns true when the socket has received a hang-up, an error,
- * or a peer shutdown event. These events indicate that the client connection
- * should no longer continue normal request/response processing.
  *
  * @param events The epoll event flags to inspect.
  *
@@ -72,13 +76,6 @@ bool ClientContext::shouldCloseFromEvents(uint32_t events) const
 
 /**
  * @brief Handles readable events for the client connection.
- *
- * This function reads incoming data when EPOLLIN is present. After reading,
- * it checks whether the full request has been received. If so, it starts
- * request processing.
- *
- * If EOF is reached before the request is complete, the function treats it as
- * an invalid connection state and throws a server error.
  *
  * @param events The epoll event flags received for this client socket.
  *
@@ -107,13 +104,17 @@ bool ClientContext::handleReadEvent(uint32_t events)
 
 bool ClientContext::handleRead()
 {
-	while (true)
+    static const int MAX_READS_PER_EVENT = 8;
+    int reads = 0;
+
+	while (reads < MAX_READS_PER_EVENT)
 	{
 		char buffer[BUFFER_SIZE];
 		const ssize_t bytes = recv(fd_, buffer, sizeof(buffer), 0);
 
 		if (bytes > 0)
 		{
+            ++reads;
 			conn_.feed(buffer, bytes);
 			conn_.readingProcess();
 			continue ;
@@ -128,6 +129,8 @@ bool ClientContext::handleRead()
 
 		throw core::ServerError("recv", "", core::FATAL_HTTP_SERVER_ERROR, errno);
 	}
+
+    return (false);
 }
 
 bool ClientContext::handleWriteEvent(uint32_t events)
@@ -144,14 +147,18 @@ bool ClientContext::handleWriteEvent(uint32_t events)
     return (false);
 }
 
-// ! to be updated
 bool ClientContext::handleWrite()
 {
-    while (true)
+    static const int MAX_WRITES_PER_EVENT = 8;
+    int writes = 0;
+
+    while (writes < MAX_WRITES_PER_EVENT)
     {
         if (!conn_.hasPendingWriteData())
         {
             conn_.writingProcess();
+            if (!conn_.wantsClose())
+                updateEvents(EPOLLIN | EPOLLRDHUP);
             return (conn_.wantsClose());
         }
 
@@ -164,10 +171,13 @@ bool ClientContext::handleWrite()
 
         if (bytes > 0)
         {
+            ++writes;
             conn_.consumeWrittenBytes(static_cast<size_t>(bytes));
             if (!conn_.hasPendingWriteData())
             {
                 conn_.writingProcess();
+                if (!conn_.wantsClose())
+                    updateEvents(EPOLLIN | EPOLLRDHUP);
                 return (conn_.wantsClose());
             }
             continue ;
@@ -183,6 +193,8 @@ bool ClientContext::handleWrite()
 
         throw core::ServerError("send", "", core::FATAL_HTTP_SERVER_ERROR, errno);
     }
+
+    return (false);
 }
 
 void ClientContext::process()
@@ -196,3 +208,115 @@ void ClientContext::process()
     conn_.processRequest();
 }
 
+void ClientContext::registerCgiContexts()
+{
+    if (cgiRegistered_) return ;
+
+    const int epfd = ASocketContext::getEpollFd();
+
+    int inputFd = conn_.getCgiInputFd();
+    if (inputFd >= 0)
+    {
+        CgiContext* inputCtx = new CgiContext(inputFd, this, CGI_INPUT_CONTEXT);
+        epoll_event ev = makeEpollEvent(EPOLLOUT | EPOLLRDHUP, inputCtx);
+        if (epoll_ctl(epfd, EPOLL_CTL_ADD, inputFd, &ev) < 0)
+        {
+            delete inputCtx;
+            throw core::ServerError(
+                "epoll_ctl(CGI input)",
+                "",
+                core::FATAL_HTTP_SERVER_ERROR,
+                errno
+            );
+        }
+    }
+
+    int outputFd = conn_.getCgiOutputFd();
+    if (outputFd >= 0)
+    {
+        CgiContext* outputCtx =
+            new CgiContext(outputFd, this, CGI_OUTPUT_CONTEXT);
+        epoll_event ev = makeEpollEvent(EPOLLIN | EPOLLRDHUP, outputCtx);
+        if (epoll_ctl(epfd, EPOLL_CTL_ADD, outputFd, &ev) < 0)
+        {
+            delete outputCtx;
+            throw core::ServerError(
+                "epoll_ctl(CGI output)",
+                "",
+                core::FATAL_HTTP_SERVER_ERROR,
+                errno
+            );
+        }
+    }
+
+    cgiRegistered_ = true;
+}
+
+bool ClientContext::handleCgiInputEvent(uint32_t events)
+{
+    try
+    {
+        if (events & (EPOLLERR | EPOLLHUP | EPOLLRDHUP))
+        {
+            conn_.closeCgiInput();
+            return (true);
+        }
+
+        if (!(events & EPOLLOUT)) return (false);
+
+        return (conn_.handleCgiInput());
+    }
+    catch (const CGIError& e)
+    {
+        conn_.failCgi(static_cast<http_status>(e.getStatusCode()));
+    }
+    catch (const std::exception&)
+    {
+        conn_.failCgi(HTTP_INTERNAL_SERVER_ERROR);
+    }
+
+    updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+    return (true);
+}
+
+bool ClientContext::handleCgiOutputEvent(uint32_t events)
+{
+    bool done = false;
+
+    try
+    {
+        if (events & EPOLLERR)
+        {
+            conn_.closeCgiOutput();
+            conn_.failCgi(HTTP_BAD_GATEWAY);
+            cgiRegistered_ = false;
+            updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+            return (true);
+        }
+
+        if (events & (EPOLLIN | EPOLLHUP | EPOLLRDHUP | EPOLLERR))
+            done = conn_.handleCgiOutput();
+
+        if (conn_.finalizeCgiIfReady())
+        {
+            cgiRegistered_ = false;
+            updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+        }
+    }
+    catch (const CGIError& e)
+    {
+        conn_.failCgi(static_cast<http_status>(e.getStatusCode()));
+        cgiRegistered_ = false;
+        updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+        return (true);
+    }
+    catch (const std::exception&)
+    {
+        conn_.failCgi(HTTP_INTERNAL_SERVER_ERROR);
+        cgiRegistered_ = false;
+        updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+        return (true);
+    }
+
+    return (done);
+}

@@ -64,7 +64,7 @@ void Connection::processCgi()
     try
     {
         cgi_.arrangeForNextRequest(&request_, location_);
-        cgi_.run();
+        cgi_.startAsync();
     }
     catch (const CGIError& e)
     {
@@ -77,7 +77,30 @@ void Connection::processCgi()
         return ;
     }
 
-    const std::string output = cgi_.getOutput();
+    state_ = CGI_RUNNING;
+}
+
+bool Connection::finalizeCgiIfReady()
+{
+    try
+    {
+        if (!cgi_.isComplete()) return (false);
+        buildCgiResponseFromOutput(cgi_.getOutput());
+    }
+    catch (const CGIError& e)
+    {
+        setError(static_cast<http_status>(e.getStatusCode()));
+    }
+    catch (const std::exception&)
+    {
+        setError(HTTP_INTERNAL_SERVER_ERROR);
+    }
+
+    return (true);
+}
+
+void Connection::buildCgiResponseFromOutput(const std::string& output)
+{
     if (output.empty())
     {
         setError(HTTP_BAD_GATEWAY);
@@ -394,4 +417,3 @@ void Connection::finalizeResponse()
     outputBuffer_ = response_.build();
     state_ = WRITING;
 }
-
