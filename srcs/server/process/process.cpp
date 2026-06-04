@@ -105,6 +105,26 @@ bool Connection::finalizeCgiIfReady()
     return (true);
 }
 
+bool Connection::checkCgiTimeout()
+{
+    try
+    {
+        cgi_.enforceTimeout();
+    }
+    catch (const CGIError& e)
+    {
+        setError(static_cast<http_status>(e.getStatusCode()));
+        return (true);
+    }
+    catch (const std::exception&)
+    {
+        setError(HTTP_INTERNAL_SERVER_ERROR);
+        return (true);
+    }
+
+    return (false);
+}
+
 void Connection::buildCgiResponseFromOutput(const std::string& output)
 {
     if (output.empty())

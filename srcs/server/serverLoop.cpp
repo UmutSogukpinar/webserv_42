@@ -2,6 +2,11 @@
 #include <sys/epoll.h>
 #include <cerrno>
 #include <iostream>
+#include <ctime>
+#include <vector>
+#include <deque>
+#include <utility>
+#include <sys/time.h>
 
 // ======== Custom includes ========
 #include "../../includes/server/Server.hpp"
@@ -13,6 +18,16 @@ extern std::ofstream g_accessLog;
 
 // forward declaration
 static void deleteContext(ASocketContext* ctx);
+static void deleteTimedOutContexts();
+static void enqueueContext(
+    std::deque<std::pair<ASocketContext*, uint32_t> >& readyQueue,
+    ASocketContext* ctx,
+    uint32_t events
+);
+static void processReadyQueue(
+    std::deque<std::pair<ASocketContext*, uint32_t> >& readyQueue
+);
+static long nowMs();
 
 /**
  * @brief Runs the main epoll-based server event loop.
@@ -35,10 +50,18 @@ static void deleteContext(ASocketContext* ctx);
 void core::Server::serveLoop()
 {
     struct epoll_event events[MAX_EVENTS];
+    std::deque<std::pair<ASocketContext*, uint32_t> > readyQueue;
+    static const int EPOLL_WAIT_TIMEOUT_MS = 500;
 
     while (g_running)
     {
-        int nfds = epoll_wait(epfd_, events, MAX_EVENTS, -1);
+        int waitTimeout = readyQueue.empty() ? EPOLL_WAIT_TIMEOUT_MS : 0;
+        int nfds = epoll_wait(
+            epfd_,
+            events,
+            MAX_EVENTS,
+            waitTimeout
+        );
 
         if (nfds == fd::INVALID_EPFD)
         {
@@ -49,19 +72,74 @@ void core::Server::serveLoop()
         for (int i = 0; i < nfds; ++i)
         {
             ASocketContext* ctx = static_cast<ASocketContext*>(events[i].data.ptr);
-            try
-            {
-                ctx->handleEvent(events[i].events);
-            }
-            catch(const core::ServerError & e)
-            {
-                if (e.exitCode() == FATAL_HTTP_SERVER_ERROR) throw ;
-                ctx->markForDeletion();
-            }
-
-            if (ctx->isMarkedForDeletion()) deleteContext(ctx);
+            if (!ASocketContext::isRegistered(ctx)) continue;
+            enqueueContext(readyQueue, ctx, events[i].events);
         }
+
+        processReadyQueue(readyQueue);
+        deleteTimedOutContexts();
     }
+}
+
+static void enqueueContext(
+    std::deque<std::pair<ASocketContext*, uint32_t> >& readyQueue,
+    ASocketContext* ctx,
+    uint32_t events
+)
+{
+    if (!ctx || ctx->isQueued() || ctx->isMarkedForDeletion()) return ;
+
+    ctx->suspendFromEpoll();
+    ctx->setQueued(true);
+    readyQueue.push_back(std::make_pair(ctx, events));
+}
+
+static void processReadyQueue(
+    std::deque<std::pair<ASocketContext*, uint32_t> >& readyQueue
+)
+{
+    static const long QUEUE_TIMESLICE_MS = 500;
+    const long startedAt = nowMs();
+
+    while (!readyQueue.empty() && g_running)
+    {
+        std::pair<ASocketContext*, uint32_t> item = readyQueue.front();
+        readyQueue.pop_front();
+
+        ASocketContext* ctx = item.first;
+        if (!ASocketContext::isRegistered(ctx)) continue;
+        if (ctx->isMarkedForDeletion())
+        {
+            deleteContext(ctx);
+            continue;
+        }
+
+        try
+        {
+            ctx->handleEvent(item.second);
+        }
+        catch(const core::ServerError & e)
+        {
+            if (e.exitCode() == core::FATAL_HTTP_SERVER_ERROR) throw ;
+            ctx->markForDeletion();
+        }
+
+        if (ctx->isMarkedForDeletion())
+            deleteContext(ctx);
+        else
+            ctx->rearmEpoll();
+
+        if (nowMs() - startedAt >= QUEUE_TIMESLICE_MS)
+            return ;
+    }
+}
+
+static long nowMs()
+{
+    timeval tv;
+
+    gettimeofday(&tv, NULL);
+    return (tv.tv_sec * 1000L + tv.tv_usec / 1000L);
 }
 
 // TODO: Check out the context are removed from vector after deleting
@@ -84,4 +162,16 @@ static void deleteContext(ASocketContext* ctx)
     }
 
     delete ctx;
+}
+
+static void deleteTimedOutContexts()
+{
+    std::vector<ASocketContext*> timedOut =
+        ASocketContext::collectTimedOut(std::time(NULL));
+
+    std::vector<ASocketContext*>::iterator ctxIt = timedOut.begin();
+    for (; ctxIt != timedOut.end(); ++ctxIt)
+    {
+        deleteContext(*ctxIt);
+    }
 }

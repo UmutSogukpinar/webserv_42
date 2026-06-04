@@ -77,6 +77,7 @@ class CGIHandler
         bool isInputClosed() const;
         bool isOutputClosed() const;
         bool isComplete();
+        void enforceTimeout();
         int getInputFd() const;
         int getOutputFd() const;
         void closeInput();

@@ -76,6 +76,7 @@ class Connection
 		bool handleCgiInput();
 		bool handleCgiOutput();
 		bool finalizeCgiIfReady();
+		bool checkCgiTimeout();
 		void closeCgiInput();
 		void closeCgiOutput();
 		void failCgi(http_status status);

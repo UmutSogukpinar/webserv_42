@@ -1,6 +1,7 @@
 // ===== Built-in includes =====
 #include <sys/socket.h>
 #include <sys/epoll.h>
+#include <unistd.h>
 #include <cstring>
 #include <cerrno>
 #include <iostream>
@@ -20,10 +21,18 @@ ClientContext::ClientContext(
 )
     : ASocketContext(fd, listener),
     conn_(fd, listener),
-    cgiRegistered_(false)
+    cgiRegistered_(false),
+    requestStartedAt_(0),
+    bodyStartedAt_(0),
+    writeStartedAt_(0),
+    cgiInputCtx_(NULL),
+    cgiOutputCtx_(NULL)
 {}
 
-ClientContext::~ClientContext() {}
+ClientContext::~ClientContext()
+{
+    cleanupCgiContexts();
+}
 
 // ============= Event Handling =============
 
@@ -42,6 +51,8 @@ ClientContext::~ClientContext() {}
  */
 void ClientContext::handleEvent(uint32_t events)
 {
+    touch();
+
     if (shouldCloseFromEvents(events))
     {
         markForDeletion();
@@ -60,6 +71,47 @@ void ClientContext::handleEvent(uint32_t events)
         updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
 
     if (handleWriteEvent(events)) return ;
+}
+
+void ClientContext::handleTimeout(std::time_t now)
+{
+    static const std::time_t CLIENT_IDLE_TIMEOUT_SECONDS = 30;
+    static const std::time_t HEADER_DEADLINE_SECONDS = 10;
+    static const std::time_t BODY_DEADLINE_SECONDS = 30;
+    static const std::time_t WRITE_DEADLINE_SECONDS = 30;
+
+    if (conn_.isCgiRunning()) return ;
+
+    const ConnectionState state = conn_.getState();
+
+    if ((state == READING_HEADERS || state == RESOLVING_SERVER)
+        && requestStartedAt_ != 0
+        && now - requestStartedAt_ >= HEADER_DEADLINE_SECONDS)
+    {
+        markForDeletion();
+        return ;
+    }
+
+    if (state == READING_BODY
+        && bodyStartedAt_ != 0
+        && now - bodyStartedAt_ >= BODY_DEADLINE_SECONDS)
+    {
+        markForDeletion();
+        return ;
+    }
+
+    if (state == WRITING
+        && writeStartedAt_ != 0
+        && now - writeStartedAt_ >= WRITE_DEADLINE_SECONDS)
+    {
+        markForDeletion();
+        return ;
+    }
+
+    if (requestStartedAt_ != 0) return ;
+
+    if (now - getLastActivity() >= CLIENT_IDLE_TIMEOUT_SECONDS)
+        markForDeletion();
 }
 
 /**
@@ -104,7 +156,7 @@ bool ClientContext::handleReadEvent(uint32_t events)
 
 bool ClientContext::handleRead()
 {
-    static const int MAX_READS_PER_EVENT = 8;
+    static const int MAX_READS_PER_EVENT = 16;
     int reads = 0;
 
 	while (reads < MAX_READS_PER_EVENT)
@@ -114,9 +166,12 @@ bool ClientContext::handleRead()
 
 		if (bytes > 0)
 		{
+            if (requestStartedAt_ == 0)
+                requestStartedAt_ = std::time(NULL);
             ++reads;
 			conn_.feed(buffer, bytes);
 			conn_.readingProcess();
+            updateBodyTimer();
 			continue ;
 		}
 
@@ -149,7 +204,7 @@ bool ClientContext::handleWriteEvent(uint32_t events)
 
 bool ClientContext::handleWrite()
 {
-    static const int MAX_WRITES_PER_EVENT = 8;
+    static const int MAX_WRITES_PER_EVENT = 16;
     int writes = 0;
 
     while (writes < MAX_WRITES_PER_EVENT)
@@ -158,7 +213,10 @@ bool ClientContext::handleWrite()
         {
             conn_.writingProcess();
             if (!conn_.wantsClose())
+            {
+                resetRequestTimers();
                 updateEvents(EPOLLIN | EPOLLRDHUP);
+            }
             return (conn_.wantsClose());
         }
 
@@ -177,7 +235,10 @@ bool ClientContext::handleWrite()
             {
                 conn_.writingProcess();
                 if (!conn_.wantsClose())
+                {
+                    resetRequestTimers();
                     updateEvents(EPOLLIN | EPOLLRDHUP);
+                }
                 return (conn_.wantsClose());
             }
             continue ;
@@ -206,20 +267,41 @@ void ClientContext::process()
     }
 
     conn_.processRequest();
+    updateWriteTimer();
+}
+
+void ClientContext::resetRequestTimers()
+{
+    requestStartedAt_ = 0;
+    bodyStartedAt_ = 0;
+    writeStartedAt_ = 0;
+}
+
+void ClientContext::updateBodyTimer()
+{
+    if (conn_.getState() == READING_BODY && bodyStartedAt_ == 0)
+        bodyStartedAt_ = std::time(NULL);
+}
+
+void ClientContext::updateWriteTimer()
+{
+    if (conn_.getState() == WRITING && writeStartedAt_ == 0)
+        writeStartedAt_ = std::time(NULL);
 }
 
 void ClientContext::registerCgiContexts()
 {
     if (cgiRegistered_) return ;
 
-    const int epfd = ASocketContext::getEpollFd();
-
     int inputFd = conn_.getCgiInputFd();
     if (inputFd >= 0)
     {
         CgiContext* inputCtx = new CgiContext(inputFd, this, CGI_INPUT_CONTEXT);
-        epoll_event ev = makeEpollEvent(EPOLLOUT | EPOLLRDHUP, inputCtx);
-        if (epoll_ctl(epfd, EPOLL_CTL_ADD, inputFd, &ev) < 0)
+        try
+        {
+            inputCtx->updateEvents(EPOLLOUT | EPOLLRDHUP);
+        }
+        catch (const core::ServerError&)
         {
             delete inputCtx;
             throw core::ServerError(
@@ -229,6 +311,7 @@ void ClientContext::registerCgiContexts()
                 errno
             );
         }
+        cgiInputCtx_ = inputCtx;
     }
 
     int outputFd = conn_.getCgiOutputFd();
@@ -236,8 +319,11 @@ void ClientContext::registerCgiContexts()
     {
         CgiContext* outputCtx =
             new CgiContext(outputFd, this, CGI_OUTPUT_CONTEXT);
-        epoll_event ev = makeEpollEvent(EPOLLIN | EPOLLRDHUP, outputCtx);
-        if (epoll_ctl(epfd, EPOLL_CTL_ADD, outputFd, &ev) < 0)
+        try
+        {
+            outputCtx->updateEvents(EPOLLIN | EPOLLRDHUP);
+        }
+        catch (const core::ServerError&)
         {
             delete outputCtx;
             throw core::ServerError(
@@ -247,9 +333,35 @@ void ClientContext::registerCgiContexts()
                 errno
             );
         }
+        cgiOutputCtx_ = outputCtx;
     }
 
     cgiRegistered_ = true;
+}
+
+void ClientContext::cleanupCgiContexts()
+{
+    cleanupCgiContext(cgiInputCtx_);
+    cleanupCgiContext(cgiOutputCtx_);
+    cgiRegistered_ = false;
+}
+
+void ClientContext::cleanupCgiContext(CgiContext*& ctx)
+{
+    if (!ctx) return ;
+
+    const int epfd = ASocketContext::getEpollFd();
+    const int cgiFd = ctx->getFd();
+
+    if (cgiFd >= 0)
+    {
+        epoll_ctl(epfd, EPOLL_CTL_DEL, cgiFd, NULL);
+        close(cgiFd);
+    }
+
+    ctx->detachClient();
+    delete ctx;
+    ctx = NULL;
 }
 
 bool ClientContext::handleCgiInputEvent(uint32_t events)
@@ -299,6 +411,7 @@ bool ClientContext::handleCgiOutputEvent(uint32_t events)
         {
             conn_.closeCgiOutput();
             cgiRegistered_ = false;
+            updateWriteTimer();
             updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
             return (true);
         }
@@ -307,6 +420,7 @@ bool ClientContext::handleCgiOutputEvent(uint32_t events)
     {
         conn_.failCgi(static_cast<http_status>(e.getStatusCode()));
         cgiRegistered_ = false;
+        updateWriteTimer();
         updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
         return (true);
     }
@@ -314,9 +428,33 @@ bool ClientContext::handleCgiOutputEvent(uint32_t events)
     {
         conn_.failCgi(HTTP_INTERNAL_SERVER_ERROR);
         cgiRegistered_ = false;
+        updateWriteTimer();
         updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
         return (true);
     }
 
     return (false);
+}
+
+bool ClientContext::handleCgiTimeout(CgiContextType)
+{
+    if (!conn_.isCgiRunning()) return (true);
+
+    if (!conn_.checkCgiTimeout()) return (false);
+
+    cgiRegistered_ = false;
+    updateWriteTimer();
+    updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+    return (true);
+}
+
+void ClientContext::unregisterCgiContext(CgiContext* ctx, CgiContextType type)
+{
+    if (type == CGI_INPUT_CONTEXT && cgiInputCtx_ == ctx)
+        cgiInputCtx_ = NULL;
+    else if (type == CGI_OUTPUT_CONTEXT && cgiOutputCtx_ == ctx)
+        cgiOutputCtx_ = NULL;
+
+    if (!cgiInputCtx_ && !cgiOutputCtx_)
+        cgiRegistered_ = false;
 }
