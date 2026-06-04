@@ -54,7 +54,8 @@ bool Connection::doesRequestFinish() const
         !(
             state_ == READING_HEADERS ||
             state_ == READING_BODY ||
-            state_ == RESOLVING_SERVER
+            state_ == RESOLVING_SERVER ||
+            state_ == CGI_RUNNING
         )
     );
     
@@ -335,6 +336,46 @@ size_t Connection::getMaxBodyClient() const
 ConnectionState Connection::getState() const
 {
 	return (state_);
+}
+
+bool Connection::isCgiRunning() const
+{
+    return (state_ == CGI_RUNNING);
+}
+
+int Connection::getCgiInputFd() const
+{
+    return (cgi_.getInputFd());
+}
+
+int Connection::getCgiOutputFd() const
+{
+    return (cgi_.getOutputFd());
+}
+
+bool Connection::handleCgiInput()
+{
+    return (cgi_.writeInput());
+}
+
+bool Connection::handleCgiOutput()
+{
+    return (cgi_.readOutput());
+}
+
+void Connection::closeCgiInput()
+{
+    cgi_.closeInput();
+}
+
+void Connection::closeCgiOutput()
+{
+    cgi_.closeOutput();
+}
+
+void Connection::failCgi(http_status status)
+{
+    setError(status);
 }
 
 void Connection::displayRequest(std::ostream& os) const

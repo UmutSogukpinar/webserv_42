@@ -3,6 +3,8 @@
 
 #include <string>
 #include <map>
+#include <cstddef>
+#include <ctime>
 
 // Forward declarations
 namespace http { class Request; }
@@ -55,6 +57,12 @@ class CGIHandler
         char    **envp_;
 
         pid_t   cgiPid_;
+        std::size_t bodyWritten_;
+        bool    inputClosed_;
+        bool    outputClosed_;
+        bool    childExited_;
+        int     childStatus_;
+        std::time_t startedAt_;
 
     public:
 
@@ -63,6 +71,16 @@ class CGIHandler
         ~CGIHandler();
 
         void run();
+        void startAsync();
+        bool writeInput();
+        bool readOutput();
+        bool isInputClosed() const;
+        bool isOutputClosed() const;
+        bool isComplete();
+        int getInputFd() const;
+        int getOutputFd() const;
+        void closeInput();
+        void closeOutput();
 
         void arrangeForNextRequest(
             const http::Request* request,
@@ -93,7 +111,6 @@ class CGIHandler
 
         void buildEnvVariables();
         void buildArgv();
-        void executeScript();
 		void setupScriptPath();
 
 		// ============ Utils of buildEnvVariables() ============
@@ -111,14 +128,14 @@ class CGIHandler
         void createPipes();
         void forkProcess();
         void executeChildProcess();
-        void handleParentProcess();
 
         // ============ utils of parent process ============
 
-        void waitForCgiProcess();
-        std::string readAllFromFd(int fd);
-        void writeRequestBodyToCgi(int fd);
         void validateBodySize(const std::string& body);
+        void setupAsyncParentPipes();
+        bool checkProcessExit();
+        void validateExitStatus() const;
+        void checkTimeout();
 
 };
 

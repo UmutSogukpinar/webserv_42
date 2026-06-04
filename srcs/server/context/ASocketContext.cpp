@@ -34,13 +34,9 @@ ASocketContext::~ASocketContext() {}
  *
  * @throws core::ServerError If epoll_ctl() fails while updating the socket.
  */
-void    ASocketContext::updateEvents(uint32_t newEvents)
+void ASocketContext::updateEvents(uint32_t newEvents)
 {
-    struct epoll_event ev;
-
-    std::memset(&ev, 0, sizeof(ev));
-    ev.events = newEvents;
-    ev.data.ptr = this;
+    struct epoll_event ev = makeEpollEvent(newEvents, this);
     if (epoll_ctl(getEpollFd(), EPOLL_CTL_MOD, fd_, &ev) == -1)
     {
         throw core::ServerError("epoll_ctl", 

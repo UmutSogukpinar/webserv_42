@@ -23,6 +23,7 @@ enum ConnectionState
 	RESOLVING_SERVER,
 	READING_BODY,
 	PROCESSING,
+	CGI_RUNNING,
 	WRITING,
 	CONNECTION_CLOSED
 };
@@ -69,6 +70,15 @@ class Connection
 		bool doesRequestFinish() const;
 
 		void processRequest();
+		bool isCgiRunning() const;
+		int getCgiInputFd() const;
+		int getCgiOutputFd() const;
+		bool handleCgiInput();
+		bool handleCgiOutput();
+		bool finalizeCgiIfReady();
+		void closeCgiInput();
+		void closeCgiOutput();
+		void failCgi(http_status status);
 
 
 		// ========= Getters =========
@@ -135,6 +145,7 @@ class Connection
 		void processStaticRequest();
 		void processCgi();
 		bool isCgiRequest() const;
+		void buildCgiResponseFromOutput(const std::string& output);
 
 		// ========== Method Functions ==========
 
