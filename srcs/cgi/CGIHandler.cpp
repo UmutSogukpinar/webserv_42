@@ -262,6 +262,35 @@ void CGIHandler::validateScriptPath()
 /**
  * @brief Builds the environment variables for the CGI script execution.
 **/
+static char **buildEnvpFromMap(
+    const std::map<std::string, std::string>& variables
+)
+{
+    char **envp = new char*[variables.size() + 1];
+    size_t index = 0;
+
+    std::map<std::string, std::string>::const_iterator it = variables.begin();
+    for (; it != variables.end(); ++it)
+    {
+        const std::string entry = it->first + "=" + it->second;
+        envp[index] = strdup(entry.c_str());
+        if (!envp[index])
+        {
+            envp[index] = NULL;
+            freeArgv(envp);
+            throw CGIError(
+                CGIError::INTERNAL_ERROR,
+                HTTP_INTERNAL_SERVER_ERROR,
+                "Memory allocation failed for CGI environment"
+            );
+        }
+        ++index;
+    }
+
+    envp[index] = NULL;
+    return (envp);
+}
+
 void CGIHandler::buildEnvVariables()
 {
 
@@ -284,6 +313,9 @@ void CGIHandler::buildEnvVariables()
 
     addContentEnvVariables();
     addHeaderEnvVariables();
+
+    freeArgv(envp_);
+    envp_ = buildEnvpFromMap(envVariables_);
 }
 
 /**

@@ -281,8 +281,6 @@ bool ClientContext::handleCgiInputEvent(uint32_t events)
 
 bool ClientContext::handleCgiOutputEvent(uint32_t events)
 {
-    bool done = false;
-
     try
     {
         if (events & EPOLLERR)
@@ -295,12 +293,14 @@ bool ClientContext::handleCgiOutputEvent(uint32_t events)
         }
 
         if (events & (EPOLLIN | EPOLLHUP | EPOLLRDHUP | EPOLLERR))
-            done = conn_.handleCgiOutput();
+            conn_.handleCgiOutput();
 
         if (conn_.finalizeCgiIfReady())
         {
+            conn_.closeCgiOutput();
             cgiRegistered_ = false;
             updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+            return (true);
         }
     }
     catch (const CGIError& e)
@@ -318,5 +318,5 @@ bool ClientContext::handleCgiOutputEvent(uint32_t events)
         return (true);
     }
 
-    return (done);
+    return (false);
 }

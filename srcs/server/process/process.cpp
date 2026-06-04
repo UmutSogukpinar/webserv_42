@@ -44,6 +44,12 @@ void Connection::processRequest()
 
     if (isCgiRequest())
     {
+        if (!isMethodAllowed(request_.getMethod()))
+        {
+            buildMethodNotAllowedResponse();
+            return ;
+        }
+
         processCgi();
         return ;
     }
@@ -118,13 +124,19 @@ void Connection::buildCgiResponseFromOutput(const std::string& output)
 
     std::string body;
     std::string headerBlock;
-    const std::string LINE_END = "\r\n";
+    static const std::string CGI_HEADER_END = "\n\n";
 
     const size_t headerEndPos = output.find(http::HEADER_END);
     if (headerEndPos != std::string::npos)
     {
         headerBlock = output.substr(0, headerEndPos);
         body = output.substr(headerEndPos + sizeof(http::HEADER_END) - 1);
+    }
+    else if (output.find(CGI_HEADER_END) != std::string::npos)
+    {
+        const size_t cgiHeaderEndPos = output.find(CGI_HEADER_END);
+        headerBlock = output.substr(0, cgiHeaderEndPos);
+        body = output.substr(cgiHeaderEndPos + CGI_HEADER_END.length());
     }
     else
     {

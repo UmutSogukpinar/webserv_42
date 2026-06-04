@@ -125,12 +125,18 @@ void CGIHandler::forkProcess()
 
 void CGIHandler::executeChildProcess()
 {
+    int devNullFd = open("/dev/null", O_WRONLY);
+
     if (dup2(inputPipe_[pipe_io::READ_END], STDIN_FILENO) == status::FAILURE)
         std::exit(EXIT_FAILURE);
     if (dup2(outputPipe_[pipe_io::WRITE_END], STDOUT_FILENO) == status::FAILURE)
         std::exit(EXIT_FAILURE);
-    if (dup2(outputPipe_[pipe_io::WRITE_END], STDERR_FILENO) == status::FAILURE)
-        std::exit(EXIT_FAILURE);
+    if (devNullFd >= 0)
+    {
+        if (dup2(devNullFd, STDERR_FILENO) == status::FAILURE)
+            std::exit(EXIT_FAILURE);
+        close(devNullFd);
+    }
 
     closePipes();
     execve(argv_[0], argv_, envp_);
@@ -139,8 +145,8 @@ void CGIHandler::executeChildProcess()
 
 void CGIHandler::setupAsyncParentPipes()
 {
-    closePipe(&inputPipe_[pipe_io::READ_END]);
-    closePipe(&outputPipe_[pipe_io::WRITE_END]);
+    closeFd(inputPipe_[pipe_io::READ_END]);
+    closeFd(outputPipe_[pipe_io::WRITE_END]);
 
     setNonBlockingFd(inputPipe_[pipe_io::WRITE_END]);
     setNonBlockingFd(outputPipe_[pipe_io::READ_END]);
@@ -151,9 +157,6 @@ void CGIHandler::setupAsyncParentPipes()
     childExited_ = false;
     childStatus_ = 0;
     startedAt_ = std::time(NULL);
-
-    if (inputClosed_)
-        closeInput();
 }
 
 bool CGIHandler::writeInput()
@@ -222,7 +225,7 @@ bool CGIHandler::readOutput()
 
         if (bytesRead == 0)
         {
-            closeOutput();
+            outputClosed_ = true;
             break ;
         }
 
@@ -335,14 +338,14 @@ int CGIHandler::getOutputFd() const
 
 void CGIHandler::closeInput()
 {
-    closeFd(inputPipe_[pipe_io::WRITE_END]);
     inputClosed_ = true;
+    inputPipe_[pipe_io::WRITE_END] = fd::INVALID_FD;
 }
 
 void CGIHandler::closeOutput()
 {
-    closeFd(outputPipe_[pipe_io::READ_END]);
     outputClosed_ = true;
+    outputPipe_[pipe_io::READ_END] = fd::INVALID_FD;
 }
 
 /**

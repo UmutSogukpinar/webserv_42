@@ -32,8 +32,5 @@ void CgiContext::handleEvent(uint32_t events)
     }
 
     if (finished)
-    {
-        setFd(fd::INVALID_FD);
         markForDeletion();
-    }
 }
