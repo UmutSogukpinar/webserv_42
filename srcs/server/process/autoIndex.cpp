@@ -22,8 +22,7 @@ void Connection::buildAutoIndexResponse(
 {
     const std::string listing = buildAutoIndex(fullPath, requestPath);
 
-    response_.reset();
-    response_.setStatus(HTTP_OK);
+    beginResponse(HTTP_OK);
     response_.setHeader("Content-Type", "text/html");
 
     if (isHead)

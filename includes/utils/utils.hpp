@@ -148,6 +148,10 @@ enum HttpStatus
 #  define METHOD_DELETE  "DELETE"
 # endif
 
+# ifndef METHOD_PUT
+#  define METHOD_PUT     "PUT"
+# endif
+
 # ifndef METHOD_HEAD
 #  define METHOD_HEAD    "HEAD"
 # endif

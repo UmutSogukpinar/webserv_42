@@ -17,8 +17,7 @@
  */
 void Connection::handleOptions()
 {
-    response_.reset();
-    response_.setStatus(HTTP_NO_CONTENT);
+    beginResponse(HTTP_NO_CONTENT);
 
     static const std::string DELIMITER = ", ";
     std::string allow = "";
@@ -85,8 +84,7 @@ void Connection::handleDelete()
         return ;
     }
 
-    response_.reset();
-    response_.setStatus(HTTP_NO_CONTENT);
+    beginResponse(HTTP_NO_CONTENT);
     response_.setHeader("Content-Length", "0");
     finalizeResponse();
 }
@@ -111,22 +109,75 @@ void Connection::handlePost()
             : contentType;
 
         const std::string uploadPath = location_->getUploadPath().getValue();
-        const std::string filename =
-            UploadHandler::handleUpload(request_.getBody(), uploadPath, type);
+        const std::string filename = UploadHandler::handleUpload(
+                                        request_.getBody(), uploadPath, type
+                                    );
 
         std::string body = "Uploaded: " + filename + "\n";
 
-        response_.reset();
-        response_.setStatus(HTTP_CREATED);
+        beginResponse(HTTP_CREATED);
         response_.setHeader("Content-Type", "text/plain");
         response_.setBody(body);
 
         finalizeResponse();
     }
-    catch (const std::exception&)
+    catch (const UploadHandler::UploadException& e)
+    {
+        if (e.getCode() == UploadHandler::UPLOAD_CONFLICT)
+            setError(HTTP_CONFLICT);
+        else if (e.getCode() == UploadHandler::UPLOAD_INTERNAL)
+            setError(HTTP_INTERNAL_SERVER_ERROR);
+        else
+            setError(HTTP_FORBIDDEN);
+    }
+}
+
+/**
+ * @brief Handles an HTTP PUT request by creating or replacing a static file.
+ */
+void Connection::handlePut()
+{
+    const std::string requestPath = request_.getPath();
+    if (isPathTraversal(requestPath))
+    {
+        setError(HTTP_FORBIDDEN);
+        return ;
+    }
+
+    const std::string fullPath = buildFilesystemPath(requestPath);
+    if (fullPath.empty())
     {
         setError(HTTP_INTERNAL_SERVER_ERROR);
+        return ;
     }
+
+    UploadHandler::PutResult result;
+    try
+    {
+        result = UploadHandler::handlePut(request_.getBody(), fullPath);
+    }
+    catch (const UploadHandler::PutException& e)
+    {
+        if (e.getCode() == UploadHandler::PUT_CONFLICT)
+            setError(HTTP_CONFLICT);
+        else if (e.getCode() == UploadHandler::PUT_INTERNAL)
+            setError(HTTP_INTERNAL_SERVER_ERROR);
+        else
+            setError(HTTP_FORBIDDEN);
+        return ;
+    }
+
+    if (result == UploadHandler::PUT_REPLACED)
+    {
+        beginResponse(HTTP_NO_CONTENT);
+        response_.setHeader("Content-Length", "0");
+    }
+    else
+    {
+        beginResponse(HTTP_CREATED);
+        response_.setHeader("Content-Length", "0");
+    }
+    finalizeResponse();
 }
 
 /**
@@ -247,8 +298,7 @@ bool Connection::shouldRedirectDirectory(const std::string& requestPath) const
  */
 void Connection::buildDirectoryRedirectResponse(const std::string& requestPath)
 {
-    response_.reset();
-    response_.setStatus(HTTP_MOVED_PERMANENTLY);
+    beginResponse(HTTP_MOVED_PERMANENTLY);
     response_.setHeader("Location", requestPath + "/");
     response_.setHeader("Content-Length", "0");
     finalizeResponse();
@@ -302,8 +352,7 @@ void Connection::buildFileResponse(const std::string& fullPath, bool isHead)
         return ;
     }
 
-    response_.reset();
-    response_.setStatus(HTTP_OK);
+    beginResponse(HTTP_OK);
     response_.setHeader("Content-Type", guessContentType(fullPath));
 
     if (isHead)

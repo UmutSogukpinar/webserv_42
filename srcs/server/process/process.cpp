@@ -91,8 +91,7 @@ void Connection::processCgi()
         return ;
     }
 
-    response_.reset();
-    response_.setStatus(HTTP_OK);
+    beginResponse(HTTP_OK);
 
     std::string body;
     std::string headerBlock;
@@ -199,6 +198,7 @@ Connection::createStaticMethodHandlers()
     handlers[METHOD_HEAD] = &Connection::handleHead;
     handlers[METHOD_POST] = &Connection::handlePost;
     handlers[METHOD_DELETE] = &Connection::handleDelete;
+    handlers[METHOD_PUT] = &Connection::handlePut;
     handlers[METHOD_OPTIONS] = &Connection::handleOptions;
 
     return (handlers);
@@ -235,8 +235,7 @@ bool Connection::isMethodAllowed(const std::string& method) const
 
 void Connection::buildMethodNotAllowedResponse()
 {
-    response_.reset();
-    response_.setStatus(HTTP_METHOD_NOT_ALLOWED);
+    beginResponse(HTTP_METHOD_NOT_ALLOWED);
 
     static const std::string DELIMITER = ", ";
     std::string strAllowList;
@@ -275,8 +274,7 @@ void Connection::handleRedirect()
         return ;
     }
 
-    response_.reset();
-    response_.setStatus(status);
+    beginResponse(static_cast<http_status>(status));
     response_.setHeader("Location", target);
     response_.setHeader("Content-Length", "0");
 
@@ -335,8 +333,7 @@ std::string Connection::guessContentType(const std::string& path) const
 
 void Connection::buildErrorResponse(http_status status)
 {
-    response_.reset();
-    response_.setStatus(status);
+    beginResponse(status);
 
     const std::map<uint16_t, ConfigValue<std::string> >* pages = NULL;
     if (location_) pages = &location_->getErrorPages();
@@ -361,6 +358,12 @@ void Connection::buildErrorResponse(http_status status)
     }
 
     finalizeResponse();
+}
+
+void Connection::beginResponse(http_status status)
+{
+    response_.reset();
+    response_.setStatus(status);
 }
 
 std::string Connection::buildFilesystemPath(const std::string& requestPath) const
@@ -394,4 +397,3 @@ void Connection::finalizeResponse()
     outputBuffer_ = response_.build();
     state_ = WRITING;
 }
-

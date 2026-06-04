@@ -238,7 +238,12 @@ void cfg::Location::validateCgiConfiguration() const
 bool cfg::Location::isValidHttpMethod(const std::string& method)
 {
     static const char* valid[] = {
-        "GET", "POST", "DELETE", "PUT", "PATCH"
+        METHOD_GET,
+        METHOD_POST,
+        METHOD_DELETE,
+        METHOD_PUT,
+        METHOD_HEAD,
+        METHOD_OPTIONS
     };
 
     for (size_t i = 0; i < sizeof(valid) / sizeof(valid[0]); ++i)

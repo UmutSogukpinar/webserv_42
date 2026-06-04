@@ -8,11 +8,42 @@
 #include "../../../includes/utils/utils.hpp"
 #include "../../../includes/server/process/UploadHandler.hpp"
 
+static std::string getParentDirectory(const std::string& path)
+{
+    const std::string::size_type slash = path.find_last_of('/');
+
+    if (slash == std::string::npos) return (".");
+    if (slash == 0) return ("/");
+    return (path.substr(0, slash));
+}
+
 // ========== Constructors & Destructor ==========
 
 UploadHandler::UploadHandler() {}
 
 UploadHandler::~UploadHandler() {}
+
+// ========== Exceptions ==========
+
+UploadHandler::UploadException::UploadException(
+    UploadHandler::UploadErrorCode code,
+    const std::string& message
+) : std::runtime_error(message), code_(code) {}
+
+UploadHandler::UploadErrorCode UploadHandler::UploadException::getCode() const
+{
+    return (code_);
+}
+
+UploadHandler::PutException::PutException(
+    UploadHandler::PutErrorCode code,
+    const std::string& message
+) : std::runtime_error(message), code_(code) {}
+
+UploadHandler::PutErrorCode UploadHandler::PutException::getCode() const
+{
+    return (code_);
+}
 
 /**
  * @brief Handles the complete upload process.
@@ -28,7 +59,7 @@ UploadHandler::~UploadHandler() {}
  *
  * @return The generated uploaded file name.
  *
- * @throws std::runtime_error If validation or file writing fails.
+ * @throws UploadException If validation or file writing fails.
  */
 std::string UploadHandler::handleUpload(
     const std::string& content,
@@ -45,9 +76,63 @@ std::string UploadHandler::handleUpload(
     validateFileName(fileName);
 
     fullPath = buildFullPath(uploadDirectory, fileName);
-    saveUploadedFile(fullPath, content);
+    try
+    {
+        saveUploadedFile(fullPath, content);
+    }
+    catch (const std::exception& e)
+    {
+        throw UploadException(UPLOAD_FORBIDDEN, e.what());
+    }
 
     return (fileName);
+}
+
+/**
+ * @brief Handles a PUT body write to a resolved static file path.
+ *
+ * @param content The request body content that will be saved.
+ * @param fullPath The resolved filesystem path to create or replace.
+ *
+ * @return PUT_CREATED if a new file was written, PUT_REPLACED otherwise.
+ *
+ * @throws PutException If validation or file writing fails.
+ */
+UploadHandler::PutResult UploadHandler::handlePut(
+    const std::string& content,
+    const std::string& fullPath
+)
+{
+    struct stat st;
+
+    if (fullPath.empty())
+        throw PutException(PUT_INTERNAL, "PUT target path is empty");
+
+    if (isDirectory(fullPath))
+        throw PutException(PUT_FORBIDDEN, "PUT target is a directory");
+
+    const bool existed = isRegularFile(fullPath);
+    if (!existed && getPathStat(fullPath, st))
+        throw PutException(PUT_FORBIDDEN, "PUT target is not a regular file");
+
+    const std::string parent = getParentDirectory(fullPath);
+    if (!isDirectory(parent))
+        throw PutException(PUT_CONFLICT, "PUT parent directory does not exist");
+
+    if (!isWritablePath(parent) || (existed && !isWritablePath(fullPath)))
+        throw PutException(PUT_FORBIDDEN, "PUT target is not writable");
+
+    try
+    {
+        saveUploadedFile(fullPath, content);
+    }
+    catch (const std::exception& e)
+    {
+        throw PutException(PUT_FORBIDDEN, e.what());
+    }
+
+    if (existed) return (PUT_REPLACED);
+    return (PUT_CREATED);
 }
 
 // ========= Utils of the upload process =========
@@ -103,7 +188,7 @@ std::string UploadHandler::buildFullPath(
  *
  * @param uploadDirectory The directory that should receive uploaded files.
  *
- * @throws std::runtime_error If the directory is empty, does not exist,
+ * @throws UploadException If the directory is empty, does not exist,
  *         is not a directory, or is not writable.
  */
 void UploadHandler::validateUploadDirectory(const std::string& uploadDirectory)
@@ -112,26 +197,29 @@ void UploadHandler::validateUploadDirectory(const std::string& uploadDirectory)
 
     if (uploadDirectory.empty())
     {
-        throw std::runtime_error("Upload directory is empty");
+        throw UploadException(UPLOAD_INTERNAL, "Upload directory is empty");
     }
 
     if (stat(uploadDirectory.c_str(), &st) == -1)
     {
-        throw std::runtime_error(
+        throw UploadException(
+            UPLOAD_CONFLICT,
             "Upload directory does not exist: " + uploadDirectory
         );
     }
 
     if (!isDirectoryMode(st.st_mode))
     {
-        throw std::runtime_error(
+        throw UploadException(
+            UPLOAD_CONFLICT,
             "Upload path is not a directory: " + uploadDirectory
         );
     }
 
     if (!isWritablePath(uploadDirectory))
     {
-        throw std::runtime_error(
+        throw UploadException(
+            UPLOAD_FORBIDDEN,
             "Upload directory is not writable: " + uploadDirectory
         );
     }
@@ -142,15 +230,18 @@ void UploadHandler::validateUploadDirectory(const std::string& uploadDirectory)
  *
  * @param fileName The generated file name.
  *
- * @throws std::runtime_error If the file name is empty or unsafe.
+ * @throws UploadException If the file name is empty or unsafe.
  */
 void UploadHandler::validateFileName(const std::string& fileName)
 {
     if (fileName.empty())
-        throw std::runtime_error("Upload file name is empty");
+        throw UploadException(UPLOAD_INTERNAL, "Upload file name is empty");
 
     if (hasPathTraversal(fileName))
-        throw std::runtime_error("Invalid upload file name: " + fileName);
+        throw UploadException(
+            UPLOAD_INTERNAL,
+            "Invalid upload file name: " + fileName
+        );
 }
 
 /**
@@ -169,7 +260,9 @@ void UploadHandler::saveUploadedFile(
     const std::string& content
 )
 {
-    std::ofstream outputFile(fullPath.c_str(), std::ios::out | std::ios::binary);
+    std::ofstream outputFile(fullPath.c_str(), std::ios::out |
+                                               std::ios::binary |
+                                               std::ios::trunc);
 
     if (!outputFile.is_open())
         throw std::runtime_error("Failed to open file for writing: " + fullPath);

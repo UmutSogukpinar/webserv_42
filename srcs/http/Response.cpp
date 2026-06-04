@@ -175,6 +175,7 @@ void http::Response::initStatusCode()
     statusMap_[HTTP_FORBIDDEN] = "Forbidden";
     statusMap_[HTTP_NOT_FOUND] = "Not Found";
     statusMap_[HTTP_METHOD_NOT_ALLOWED] = "Method Not Allowed";
+    statusMap_[HTTP_CONFLICT] = "Conflict";
     statusMap_[HTTP_LENGTH_REQUIRED] = "Length Required";
     statusMap_[HTTP_PAYLOAD_TOO_LARGE] = "Payload Too Large";
     statusMap_[HTTP_URI_TOO_LONG] = "URI Too Long";

@@ -118,6 +118,7 @@ class Connection
 
 		void reset();
 		void setError(http_status status);
+		void beginResponse(http_status status);
 		void buildErrorResponse(http_status status);
 		void finalizeResponse();
 		bool isMethodAllowed(const std::string& method) const;
@@ -146,6 +147,7 @@ class Connection
 		void handleOptions();
 		void handlePost();
 		void handleDelete();
+		void handlePut();
 
 		// ============== AutoIndex ==============
 
