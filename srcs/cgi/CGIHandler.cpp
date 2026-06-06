@@ -48,6 +48,7 @@ void CGIHandler::setupExtensionMap()
     cgiExecutables_.clear();
     cgiExecutables_[".py"] = "/usr/bin/python3";
     cgiExecutables_[".php"] = "/usr/bin/php-cgi";
+    cgiExecutables_[".js"] = "/usr/bin/node";
 }
 
 // ====================== Utils to execute cgi ======================
