@@ -4,6 +4,7 @@
 // ======= Built-in includes =======
 # include <string> 
 # include <map>
+# include <vector>
 
 namespace http
 {
@@ -17,6 +18,7 @@ namespace http
 			std::string							reasonPhrase_;
 			std::map <int, std::string>			statusMap_;
 			std::map <std::string, std::string>	headers_;
+			std::vector <std::string>			setCookies_;
 
 		public:
 			// ===== Constructors / Destructors =====
@@ -29,6 +31,8 @@ namespace http
 			void 		setStatus(int statusCode);
 			void 		setBody(const std::string &body);
 			void 		setHeader(const std::string &key, const std::string &value);
+			void 		addSetCookie(const std::string &cookie);
+			void 		setCookie(const std::string &name, const std::string &value);
 			void		reset();
 
 		private:

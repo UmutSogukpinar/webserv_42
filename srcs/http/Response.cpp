@@ -106,7 +106,32 @@ std::string http::Response::buildDefaultErrorPage(int statusCode) const
  */
 void http::Response::setHeader(const std::string &key, const std::string &value)
 {
+	if (toLower(key) == "set-cookie")
+	{
+		addSetCookie(value);
+		return ;
+	}
 	headers_[key] = value;
+}
+
+/**
+ * @brief Adds one Set-Cookie header value.
+ *
+ * @param cookie Complete Set-Cookie header value.
+ */
+void http::Response::addSetCookie(const std::string &cookie)
+{
+	if (!cookie.empty())
+		setCookies_.push_back(cookie);
+}
+
+void http::Response::setCookie(
+	const std::string &name,
+	const std::string &value
+)
+{
+	if (name.empty()) return ;
+	addSetCookie(name + "=" + value);
 }
 
 /**
@@ -141,6 +166,8 @@ std::string http::Response::build() const
 	// Add headers
 	for (std::map<std::string, std::string>::const_iterator it = headers_.begin(); it != headers_.end(); ++it)
 		res << it->first << ": " << it->second << "\r\n";
+	for (std::vector<std::string>::const_iterator it = setCookies_.begin(); it != setCookies_.end(); ++it)
+		res << "Set-Cookie: " << *it << "\r\n";
 
 	res << "\r\n" << body_; // ? Blank line to separate headers from body
 
@@ -203,5 +230,6 @@ void http::Response::reset()
 	reasonPhrase_ = getReasonPhrase(HTTP_OK);
 	body_.clear();
 	headers_.clear();
+	setCookies_.clear();
 	
 }

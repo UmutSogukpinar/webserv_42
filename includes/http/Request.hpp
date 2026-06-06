@@ -82,6 +82,9 @@ namespace http
 			const std::string & getQueryString() const;
 			bool getKeepAlive() const;
 			const std::string & getRawCookies() const;
+			std::string getCookie(const std::string& name) const;
+			bool hasCookie(const std::string& name) const;
+			const std::map<std::string, std::string> & getCookies() const;
 			const std::map<std::string, std::string> & getHeaders() const;
 
 			void setBody(const std::string & body);

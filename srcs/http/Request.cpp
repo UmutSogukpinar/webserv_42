@@ -527,61 +527,162 @@ void http::Request::determineKeepAliveStatus()
 
 // ===================== Getters && Setters =====================
 
+/**
+ * @brief Returns the parsed Content-Length value.
+ *
+ * @return Content length in bytes.
+ */
 int http::Request::getContentLength() const
 {
     return (contentLength_);
 }
 
+/**
+ * @brief Checks whether the request uses chunked transfer encoding.
+ *
+ * @return true if Transfer-Encoding is chunked.
+ */
 bool http::Request::getIsChunked() const
 {
     return (isChunked_);
 }
 
+/**
+ * @brief Returns the request body.
+ *
+ * @return Const reference to the body buffer.
+ */
 const std::string & http::Request::getBody() const
 {
     return (body_);
 }
 
+/**
+ * @brief Returns the current body size.
+ *
+ * @return Body size in bytes.
+ */
 size_t http::Request::getBodySize() const
 {
     return (body_.size());
 }
 
+/**
+ * @brief Returns the normalized request path.
+ *
+ * @return Request path without query string.
+ */
 const std::string & http::Request::getPath() const
 {
     return (path_);
 }
 
+/**
+ * @brief Returns the HTTP protocol version.
+ *
+ * @return Version string from the request line.
+ */
 const std::string & http::Request::getVersion() const
 {
     return (version_);
 }
 
+/**
+ * @brief Returns the HTTP method.
+ *
+ * @return Method string from the request line.
+ */
 const std::string & http::Request::getMethod() const
 {
     return (method_);
 }
 
+/**
+ * @brief Returns the URI query string.
+ *
+ * @return Query string without the leading question mark.
+ */
 const std::string & http::Request::getQueryString() const
 {
     return (queryString_);
 }
 
+/**
+ * @brief Checks whether the connection should stay alive.
+ *
+ * @return true if keep-alive is enabled for this request.
+ */
 bool http::Request::getKeepAlive() const
 {
     return (keepAlive_);
 }
 
+/**
+ * @brief Returns the raw Cookie header value.
+ *
+ * @return Raw cookie header string.
+ */
 const std::string & http::Request::getRawCookies() const
 {
     return (rawCookies_);
 }
 
+/**
+ * @brief Returns one parsed cookie value.
+ *
+ * @param name Cookie name to look up.
+ *
+ * @return Cookie value, or an empty string if missing.
+ */
+std::string http::Request::getCookie(const std::string& name) const
+{
+    std::map<std::string, std::string>::const_iterator it = cookies_.find(name);
+
+    if (it == cookies_.end())
+        return ("");
+
+    return (it->second);
+}
+
+/**
+ * @brief Checks whether a parsed cookie exists.
+ *
+ * @param name Cookie name to look up.
+ *
+ * @return true if the cookie is present.
+ */
+bool http::Request::hasCookie(const std::string& name) const
+{
+    return (cookies_.find(name) != cookies_.end());
+}
+
+/**
+ * @brief Returns all parsed cookies.
+ *
+ * @return Const reference to the cookie map.
+ */
+const std::map<std::string, std::string> & http::Request::getCookies() const
+{
+    return (cookies_);
+}
+
+/**
+ * @brief Returns all parsed request headers.
+ *
+ * @return Const reference to the header map.
+ */
 const std::map<std::string, std::string> & http::Request::getHeaders() const
 {
     return (headers_);
 }
 
+/**
+ * @brief Returns one parsed header value.
+ *
+ * @param key Lowercase header name to look up.
+ *
+ * @return Header value, or an empty string if missing.
+ */
 std::string http::Request::getHeader(const std::string& key) const
 {
     std::map<std::string, std::string>::
@@ -593,11 +694,21 @@ std::string http::Request::getHeader(const std::string& key) const
     return (it->second);
 }
 
+/**
+ * @brief Replaces the request body.
+ *
+ * @param body New body contents.
+ */
 void http::Request::setBody(const std::string & body)
 {
     body_ = body;
 }
 
+/**
+ * @brief Appends bytes to the request body.
+ *
+ * @param chunk Body chunk to append.
+ */
 void http::Request::appendBody(const std::string& chunk)
 {
     body_.append(chunk);

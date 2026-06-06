@@ -1,10 +1,6 @@
 # Program name
 webserv
 
-# Test files
-tests/
-*test*
-
 # Log files
 access.log
 *.log
