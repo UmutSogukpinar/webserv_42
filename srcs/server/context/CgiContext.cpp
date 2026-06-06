@@ -5,18 +5,32 @@
 #include "server/context/ASocketContext.hpp"
 #include "utils.hpp"
 
+/**
+ * @brief Constructs an epoll context for one CGI pipe endpoint.
+ *
+ * @param fd Pipe file descriptor monitored by this context.
+ * @param client Client context that owns the CGI request.
+ * @param type Whether this context handles CGI input or output.
+ */
 CgiContext::CgiContext(
     int fd,
-    ClientContext* client,
-    CgiContextType type
-) : ASocketContext(fd, NULL), client_(client), type_(type) {}
+    ClientContext *client,
+    CgiContextType type) : ASocketContext(fd, NULL), client_(client), type_(type) {}
 
+/**
+ * @brief Unregisters this CGI context from its client on destruction.
+ */
 CgiContext::~CgiContext()
 {
     if (client_)
         client_->unregisterCgiContext(this, type_);
 }
 
+/**
+ * @brief Handles an epoll event for the CGI pipe endpoint.
+ *
+ * @param events epoll event mask delivered for this pipe.
+ */
 void CgiContext::handleEvent(uint32_t events)
 {
     bool finished = false;
@@ -25,7 +39,7 @@ void CgiContext::handleEvent(uint32_t events)
     if (!client_)
     {
         markForDeletion();
-        return ;
+        return;
     }
 
     switch (type_)
@@ -46,6 +60,11 @@ void CgiContext::handleEvent(uint32_t events)
         markForDeletion();
 }
 
+/**
+ * @brief Handles timeout checks for a CGI pipe context.
+ *
+ * @param now Current timestamp used for timeout comparison.
+ */
 void CgiContext::handleTimeout(std::time_t now)
 {
     static const std::time_t CGI_CONTEXT_TIMEOUT_SECONDS = 10;
@@ -53,15 +72,19 @@ void CgiContext::handleTimeout(std::time_t now)
     if (!client_)
     {
         markForDeletion();
-        return ;
+        return;
     }
 
-    if (now - getLastActivity() < CGI_CONTEXT_TIMEOUT_SECONDS) return ;
+    if (now - getLastActivity() < CGI_CONTEXT_TIMEOUT_SECONDS)
+        return;
 
     if (client_->handleCgiTimeout(type_))
         markForDeletion();
 }
 
+/**
+ * @brief Detaches the owning client without notifying it.
+ */
 void CgiContext::detachClient()
 {
     client_ = NULL;

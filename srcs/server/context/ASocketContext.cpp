@@ -79,6 +79,9 @@ void ASocketContext::updateEvents(uint32_t newEvents)
     }
 }
 
+/**
+ * @brief Removes this context's file descriptor from epoll temporarily.
+ */
 void ASocketContext::suspendFromEpoll()
 {
     if (fd_ < 0 || !isInEpoll_) return ;
@@ -87,6 +90,9 @@ void ASocketContext::suspendFromEpoll()
     isInEpoll_ = false;
 }
 
+/**
+ * @brief Re-registers this context in epoll using the last event mask.
+ */
 void ASocketContext::rearmEpoll()
 {
     if (fd_ < 0 || isClosed_ || eventMask_ == 0)
@@ -99,13 +105,24 @@ void ASocketContext::rearmEpoll()
     updateEvents(eventMask_);
 }
 
+/**
+ * @brief Default timeout hook for socket contexts.
+ */
 void ASocketContext::handleTimeout(std::time_t) {}
 
+/**
+ * @brief Updates the last activity timestamp.
+ */
 void ASocketContext::touch()
 {
     lastActivity_ = std::time(NULL);
 }
 
+/**
+ * @brief Marks whether this context is already queued for event handling.
+ *
+ * @param queued New queued state.
+ */
 void ASocketContext::setQueued(bool queued)
 {
     isQueued_ = queued;
@@ -113,41 +130,85 @@ void ASocketContext::setQueued(bool queued)
 
 //  ========== Setters & Getters ==========
 
+/**
+ * @brief Returns the underlying file descriptor.
+ *
+ * @return Socket or pipe file descriptor.
+ */
 int ASocketContext::getFd() const
 {
 	return (fd_);
 }
 
+/**
+ * @brief Replaces the underlying file descriptor.
+ *
+ * @param fd New descriptor value.
+ */
 void ASocketContext::setFd(int fd)
 {
 	fd_ = fd;
 }
 
+/**
+ * @brief Returns the last activity timestamp.
+ *
+ * @return Last activity time.
+ */
 std::time_t ASocketContext::getLastActivity() const
 {
     return (lastActivity_);
 }
 
+/**
+ * @brief Checks whether this context is queued for processing.
+ *
+ * @return true if queued.
+ */
 bool ASocketContext::isQueued() const
 {
     return (isQueued_);
 }
 
+/**
+ * @brief Sets the shared epoll file descriptor.
+ *
+ * @param epfd epoll instance descriptor.
+ */
 void ASocketContext::setEpollFd(int epfd)
 {
     epfd_ = epfd;
 }
 
+/**
+ * @brief Returns the shared epoll file descriptor.
+ *
+ * @return epoll instance descriptor.
+ */
 int ASocketContext::getEpollFd()
 {
     return (epfd_);
 }
 
+/**
+ * @brief Checks whether a context is still registered globally.
+ *
+ * @param ctx Context pointer to look up.
+ *
+ * @return true if the context is tracked.
+ */
 bool ASocketContext::isRegistered(ASocketContext* ctx)
 {
     return (contexts_.find(ctx) != contexts_.end());
 }
 
+/**
+ * @brief Collects contexts that become timed out at the given time.
+ *
+ * @param now Current timestamp for timeout evaluation.
+ *
+ * @return Timed-out contexts marked for deletion.
+ */
 std::vector<ASocketContext*> ASocketContext::collectTimedOut(std::time_t now)
 {
     std::vector<ASocketContext*> timedOut;
@@ -167,11 +228,21 @@ std::vector<ASocketContext*> ASocketContext::collectTimedOut(std::time_t now)
     return (timedOut);
 }
 
+/**
+ * @brief Returns the listener runtime associated with this context.
+ *
+ * @return Listener runtime pointer, or NULL for CGI pipe contexts.
+ */
 core::ListenerRuntime* ASocketContext::getListener() const
 {
 	return (listener_);
 }
 
+/**
+ * @brief Checks whether this context should be deleted.
+ *
+ * @return true if marked for deletion.
+ */
 bool ASocketContext::isMarkedForDeletion() const
 {
     return (isClosed_);
@@ -179,6 +250,9 @@ bool ASocketContext::isMarkedForDeletion() const
 
 // ============= Utility Methods =============
 
+/**
+ * @brief Marks this context for deletion after event processing.
+ */
 void ASocketContext::markForDeletion()
 {
     isClosed_ = true;

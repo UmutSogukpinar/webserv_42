@@ -292,6 +292,11 @@ static char **buildEnvpFromMap(
     return (envp);
 }
 
+/**
+ * @brief Builds the CGI environment variables and envp array.
+ *
+ * @throws CGIError if memory allocation for envp entries fails.
+ */
 void CGIHandler::buildEnvVariables()
 {
 
@@ -523,6 +528,11 @@ bool CGIHandler::findScriptEnd(
 
 // ================== utils of destructor ==================
 
+/**
+ * @brief Closes a file descriptor and resets it to INVALID_FD.
+ *
+ * @param fd File descriptor reference to close and reset.
+ */
 void CGIHandler::closeFd(int& fd)
 {
     if (fd != fd::INVALID_FD)
@@ -569,21 +579,41 @@ void CGIHandler::freeResources()
 
 // ================== Setters & Getters ==================
 
+/**
+ * @brief Sets the request used by this CGI handler.
+ *
+ * @param request Request pointer to store.
+ */
 void CGIHandler::setRequest(const http::Request* request)
 {
     request_ = request;
 }
 
+/**
+ * @brief Sets the location configuration used by this CGI handler.
+ *
+ * @param location Location pointer to store.
+ */
 void CGIHandler::setLocation(const cfg::Location* location)
 {
     location_ = location;
 }
 
+/**
+ * @brief Returns accumulated CGI standard output.
+ *
+ * @return CGI output buffer.
+ */
 const std::string &CGIHandler::getOutput() const
 {
     return (output_);
 }
 
+/**
+ * @brief Returns accumulated CGI standard error.
+ *
+ * @return CGI error output buffer.
+ */
 const std::string &CGIHandler::getErrorOutput() const
 {
     return (errorOutput_);

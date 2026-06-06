@@ -11,6 +11,13 @@ struct CgiOutputParts
     std::string body;
 };
 
+/**
+ * @brief Checks whether CGI output is already a complete HTTP response.
+ *
+ * @param output Raw output produced by the CGI process.
+ *
+ * @return true if the output starts with an HTTP status line prefix.
+ */
 static bool isFullHttpResponse(const std::string& output)
 {
     static const char FULL_HTTP_RESPONSE_PREFIX[] = "HTTP/";
@@ -19,6 +26,16 @@ static bool isFullHttpResponse(const std::string& output)
     return (output.find(FULL_HTTP_RESPONSE_PREFIX) == STRING_BEGIN);
 }
 
+/**
+ * @brief Splits CGI output into optional header block and body.
+ *
+ * Supports both CRLF and LF-only CGI header separators. If no separator is
+ * present, the full output is treated as body content.
+ *
+ * @param output Raw output produced by the CGI process.
+ *
+ * @return CgiOutputParts containing parsed headers and body.
+ */
 static CgiOutputParts splitCgiOutput(const std::string& output)
 {
     static const std::string CGI_LF_HEADER_END = "\n\n";
@@ -49,6 +66,13 @@ static CgiOutputParts splitCgiOutput(const std::string& output)
     return (parts);
 }
 
+/**
+ * @brief Removes a trailing carriage return from a header line.
+ *
+ * @param line Header line read from the CGI output stream.
+ *
+ * @return The line without a final carriage return character.
+ */
 static std::string stripTrailingCarriageReturn(const std::string& line)
 {
     static const char CARRIAGE_RETURN = '\r';
@@ -62,6 +86,15 @@ static std::string stripTrailingCarriageReturn(const std::string& line)
     return (line);
 }
 
+/**
+ * @brief Parses a single CGI header line into key and value fields.
+ *
+ * @param rawLine Header line before normalization.
+ * @param key Destination for the trimmed header key.
+ * @param value Destination for the trimmed header value.
+ *
+ * @return true if the line contains a valid header separator.
+ */
 static bool splitCgiHeaderLine(
     const std::string& rawLine,
     std::string& key,
@@ -83,6 +116,15 @@ static bool splitCgiHeaderLine(
     return (true);
 }
 
+/**
+ * @brief Applies one CGI header line to the HTTP response.
+ *
+ * Handles CGI Status and Set-Cookie headers specially; all other valid headers
+ * are forwarded as ordinary response headers.
+ *
+ * @param response Response object being built.
+ * @param line Raw CGI header line.
+ */
 static void applyCgiHeaderLine(
     http::Response& response,
     const std::string& line
@@ -114,6 +156,12 @@ static void applyCgiHeaderLine(
         response.setHeader(key, value);
 }
 
+/**
+ * @brief Applies all parsed CGI header lines to the response.
+ *
+ * @param response Response object being built.
+ * @param headerBlock Raw CGI header block without the body separator.
+ */
 static void applyCgiHeaders(
     http::Response& response,
     const std::string& headerBlock
@@ -126,6 +174,16 @@ static void applyCgiHeaders(
         applyCgiHeaderLine(response, line);
 }
 
+/**
+ * @brief Applies CGI body content to the response.
+ *
+ * HEAD requests preserve the body length in the Content-Length header without
+ * writing the body itself.
+ *
+ * @param response Response object being built.
+ * @param request Request associated with the CGI response.
+ * @param body Parsed CGI body content.
+ */
 static void applyCgiBody(
     http::Response& response,
     const http::Request& request,
@@ -140,6 +198,15 @@ static void applyCgiBody(
         response.setBody(body);
 }
 
+/**
+ * @brief Builds the outbound HTTP response from CGI process output.
+ *
+ * Accepts complete HTTP responses as-is. Otherwise, parses CGI-style headers,
+ * applies them to the current response, appends the body, and finalizes the
+ * connection output buffer.
+ *
+ * @param output Raw output produced by the CGI process.
+ */
 void Connection::buildCgiResponseFromOutput(const std::string& output)
 {
     static const int DEFAULT_CGI_STATUS = HTTP_OK;

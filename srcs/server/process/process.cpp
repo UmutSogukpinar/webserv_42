@@ -85,6 +85,12 @@ void Connection::processCgi()
     state_ = CGI_RUNNING;
 }
 
+/**
+ * @brief Finalizes CGI output when the CGI handler has completed.
+ *
+ * @return true if CGI completed or produced an error response, false if it is
+ * still running.
+ */
 bool Connection::finalizeCgiIfReady()
 {
     try
@@ -104,6 +110,11 @@ bool Connection::finalizeCgiIfReady()
     return (true);
 }
 
+/**
+ * @brief Checks whether the running CGI process exceeded its timeout.
+ *
+ * @return true if timeout handling produced an error response.
+ */
 bool Connection::checkCgiTimeout()
 {
     try
@@ -158,6 +169,13 @@ void Connection::processStaticRequest()
 
 // =============  Method Functions =============
 
+/**
+ * @brief Dispatches a static request method to its handler.
+ *
+ * @param method HTTP method name from the parsed request.
+ *
+ * @return true if a handler was found and called.
+ */
 bool Connection::dispatchStaticMethod(const std::string& method)
 {
     MethodHandlerMap::const_iterator
@@ -171,6 +189,11 @@ bool Connection::dispatchStaticMethod(const std::string& method)
     return (true);
 }
 
+/**
+ * @brief Builds the static method dispatch table.
+ *
+ * @return Map from HTTP method names to member handler functions.
+ */
 std::map<std::string, Connection::MethodHandler>
 Connection::createStaticMethodHandlers()
 {
@@ -188,6 +211,15 @@ Connection::createStaticMethodHandlers()
 
 // ====================== Static processing helpers ======================
 
+/**
+ * @brief Checks whether a method is allowed by the resolved location.
+ *
+ * HEAD is accepted when GET is allowed.
+ *
+ * @param method HTTP method name to check.
+ *
+ * @return true if the method may be processed.
+ */
 bool Connection::isMethodAllowed(const std::string& method) const
 {
     if (!location_) return (false);
@@ -215,6 +247,11 @@ bool Connection::isMethodAllowed(const std::string& method) const
 }
 
 
+/**
+ * @brief Builds a 405 Method Not Allowed response.
+ *
+ * The Allow header is populated from the resolved location's method set.
+ */
 void Connection::buildMethodNotAllowedResponse()
 {
     beginResponse(HTTP_METHOD_NOT_ALLOWED);
@@ -239,6 +276,9 @@ void Connection::buildMethodNotAllowedResponse()
     finalizeResponse();
 }
 
+/**
+ * @brief Builds a configured redirect response for the resolved location.
+ */
 void Connection::handleRedirect()
 {
     const int status = location_->getRedirectCode().getValue();
@@ -263,12 +303,27 @@ void Connection::handleRedirect()
     finalizeResponse();
 }
 
+/**
+ * @brief Checks whether a request path contains path traversal.
+ *
+ * @param path Request path to inspect.
+ *
+ * @return true if the path contains traversal markers.
+ */
 bool Connection::isPathTraversal(const std::string& path) const
 {
     return (path.find("..") != std::string::npos);
 }
 
 
+/**
+ * @brief Resolves an index file inside a directory.
+ *
+ * @param dirPath Directory path to search.
+ * @param outPath Destination for the first matching index file.
+ *
+ * @return true if an index file was found.
+ */
 bool Connection::resolveIndexFile(const std::string& dirPath, std::string& outPath) const
 {
     if (!location_) return (false);
@@ -289,6 +344,13 @@ bool Connection::resolveIndexFile(const std::string& dirPath, std::string& outPa
     return (false);
 }
 
+/**
+ * @brief Guesses a MIME type from a filesystem path extension.
+ *
+ * @param path Filesystem path to inspect.
+ *
+ * @return MIME type string, defaulting to application/octet-stream.
+ */
 std::string Connection::guessContentType(const std::string& path) const
 {
     const std::string::size_type dot = path.find_last_of('.');
@@ -313,6 +375,11 @@ std::string Connection::guessContentType(const std::string& path) const
 
 // ====================== Error response ======================
 
+/**
+ * @brief Builds an error response, using a configured custom page if present.
+ *
+ * @param status HTTP error status code to emit.
+ */
 void Connection::buildErrorResponse(http_status status)
 {
     beginResponse(status);
@@ -342,12 +409,27 @@ void Connection::buildErrorResponse(http_status status)
     finalizeResponse();
 }
 
+/**
+ * @brief Resets and initializes the response object with a status code.
+ *
+ * @param status HTTP status code for the response.
+ */
 void Connection::beginResponse(http_status status)
 {
     response_.reset();
     response_.setStatus(status);
 }
 
+/**
+ * @brief Builds a filesystem path for a request path.
+ *
+ * Uses the matched location root when available, falling back to the server
+ * root and then the request path itself.
+ *
+ * @param requestPath Path from the parsed request.
+ *
+ * @return Resolved filesystem path.
+ */
 std::string Connection::buildFilesystemPath(const std::string& requestPath) const
 {
     std::string root;
@@ -369,6 +451,9 @@ std::string Connection::buildFilesystemPath(const std::string& requestPath) cons
     return (joinPath(root, relative));
 }
 
+/**
+ * @brief Serializes the response and moves the connection to writing state.
+ */
 void Connection::finalizeResponse()
 {
     if (keepAlive_)

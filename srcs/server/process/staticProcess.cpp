@@ -11,6 +11,13 @@
 #include "../../includes/server/process/UploadHandler.hpp"
 #include "../../includes/utils/utils.hpp"
 
+/**
+ * @brief Maps unlink() errno values to HTTP statuses.
+ *
+ * @param err errno captured after unlink() fails.
+ *
+ * @return HTTP status code representing the filesystem failure.
+ */
 static int statusFromUnlinkErrno(int err)
 {
     if (err == ENOENT || err == ENOTDIR)
@@ -333,6 +340,12 @@ bool Connection::tryServeIndexFile(const std::string& fullPath, bool isHead)
     return (true);
 }
 
+/**
+ * @brief Serves a regular file for GET or HEAD.
+ *
+ * @param fullPath Resolved filesystem path of the file.
+ * @param isHead True when handling HEAD, false when handling GET.
+ */
 void Connection::handleFileGetHead(const std::string& fullPath, bool isHead)
 {
     if (!isReadablePath(fullPath))
@@ -377,6 +390,14 @@ void Connection::buildFileResponse(const std::string& fullPath, bool isHead)
     finalizeResponse();
 }
 
+/**
+ * @brief Reads a file's complete binary content.
+ *
+ * @param path Filesystem path to read.
+ * @param out Destination for file contents.
+ *
+ * @return true if the file was opened and read.
+ */
 static bool readFileContent(const std::string& path, std::string& out)
 {
     std::ifstream file(path.c_str(), std::ios::in | std::ios::binary);
@@ -391,6 +412,17 @@ static bool readFileContent(const std::string& path, std::string& out)
     return (true);
 }
 
+/**
+ * @brief Loads a regular file while reporting its size.
+ *
+ * Rejects non-regular files and files above the configured static size limit.
+ *
+ * @param path Filesystem path to load.
+ * @param out Destination for file contents.
+ * @param size Destination for the file size in bytes.
+ *
+ * @return true if the file was loaded.
+ */
 bool Connection::loadFile(
     const std::string& path,
     std::string& out,

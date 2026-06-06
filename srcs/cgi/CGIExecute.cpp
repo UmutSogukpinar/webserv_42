@@ -14,6 +14,13 @@
 
 static const int CGI_TIMEOUT_SECONDS = 10;
 
+/**
+ * @brief Sets a file descriptor to nonblocking mode.
+ *
+ * @param fd File descriptor to update.
+ *
+ * @throws CGIError if fcntl fails.
+ */
 static void setNonBlockingFd(int fd)
 {
     int flags = fcntl(fd, F_GETFL, 0);
@@ -37,6 +44,12 @@ static void setNonBlockingFd(int fd)
     }
 }
 
+/**
+ * @brief Starts CGI execution in asynchronous pipe mode.
+ *
+ * Prepares script metadata, creates pipes, forks the process, and configures
+ * parent-side descriptors for epoll-driven input and output.
+ */
 void CGIHandler::startAsync()
 {
     setupScriptPath();
@@ -123,6 +136,12 @@ void CGIHandler::forkProcess()
     }
 }
 
+/**
+ * @brief Executes the CGI program in the child process.
+ *
+ * Redirects stdin/stdout to CGI pipes, silences stderr, and replaces the child
+ * process image with the configured interpreter.
+ */
 void CGIHandler::executeChildProcess()
 {
     int devNullFd = open("/dev/null", O_WRONLY);
@@ -143,6 +162,9 @@ void CGIHandler::executeChildProcess()
     std::exit(EXIT_FAILURE);
 }
 
+/**
+ * @brief Closes child-side pipe ends and prepares parent descriptors.
+ */
 void CGIHandler::setupAsyncParentPipes()
 {
     closeFd(inputPipe_[pipe_io::READ_END]);
@@ -159,6 +181,11 @@ void CGIHandler::setupAsyncParentPipes()
     startedAt_ = std::time(NULL);
 }
 
+/**
+ * @brief Writes request body data to the CGI stdin pipe.
+ *
+ * @return true when the CGI input pipe is closed.
+ */
 bool CGIHandler::writeInput()
 {
     if (inputClosed_) return (true);
@@ -200,6 +227,11 @@ bool CGIHandler::writeInput()
     return (inputClosed_);
 }
 
+/**
+ * @brief Reads available CGI stdout data.
+ *
+ * @return true when CGI output has reached EOF.
+ */
 bool CGIHandler::readOutput()
 {
     if (outputClosed_) return (true);
@@ -245,6 +277,13 @@ bool CGIHandler::readOutput()
     return (outputClosed_);
 }
 
+/**
+ * @brief Polls the CGI child process exit status.
+ *
+ * @return true once the child has exited.
+ *
+ * @throws CGIError if waitpid fails.
+ */
 bool CGIHandler::checkProcessExit()
 {
     if (childExited_) return (true);
@@ -267,6 +306,11 @@ bool CGIHandler::checkProcessExit()
     );
 }
 
+/**
+ * @brief Checks whether CGI I/O and child execution are complete.
+ *
+ * @return true when output is closed and the child has exited successfully.
+ */
 bool CGIHandler::isComplete()
 {
     checkTimeout();
@@ -277,11 +321,19 @@ bool CGIHandler::isComplete()
     return (true);
 }
 
+/**
+ * @brief Raises a CGI timeout error if the process exceeded its limit.
+ */
 void CGIHandler::enforceTimeout()
 {
     checkTimeout();
 }
 
+/**
+ * @brief Validates the CGI child exit status.
+ *
+ * @throws CGIError when the script exits unsuccessfully or by signal.
+ */
 void CGIHandler::validateExitStatus() const
 {
     if (WIFEXITED(childStatus_))
@@ -305,6 +357,11 @@ void CGIHandler::validateExitStatus() const
     }
 }
 
+/**
+ * @brief Kills and fails a CGI process that exceeded the timeout.
+ *
+ * @throws CGIError when the timeout is reached.
+ */
 void CGIHandler::checkTimeout()
 {
     if (childExited_ || startedAt_ == 0) return ;
@@ -324,32 +381,58 @@ void CGIHandler::checkTimeout()
     );
 }
 
+/**
+ * @brief Checks whether the CGI stdin pipe is closed.
+ *
+ * @return true if input is closed.
+ */
 bool CGIHandler::isInputClosed() const
 {
     return (inputClosed_);
 }
 
+/**
+ * @brief Checks whether the CGI stdout pipe is closed.
+ *
+ * @return true if output is closed.
+ */
 bool CGIHandler::isOutputClosed() const
 {
     return (outputClosed_);
 }
 
+/**
+ * @brief Returns the parent-side CGI input descriptor.
+ *
+ * @return Descriptor used to write to CGI stdin.
+ */
 int CGIHandler::getInputFd() const
 {
     return (inputPipe_[pipe_io::WRITE_END]);
 }
 
+/**
+ * @brief Returns the parent-side CGI output descriptor.
+ *
+ * @return Descriptor used to read CGI stdout.
+ */
 int CGIHandler::getOutputFd() const
 {
     return (outputPipe_[pipe_io::READ_END]);
 }
 
+/**
+ * @brief Marks the CGI input pipe as closed.
+ */
 void CGIHandler::closeInput()
 {
     inputClosed_ = true;
     inputPipe_[pipe_io::WRITE_END] = fd::INVALID_FD;
 }
 
+/**
+ * @brief Marks the CGI output pipe as closed.
+ */
 void CGIHandler::closeOutput()
 {
     outputClosed_ = true;
