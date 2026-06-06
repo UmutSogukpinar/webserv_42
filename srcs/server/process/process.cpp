@@ -1,5 +1,4 @@
 #include <fstream>
-#include <sstream>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -123,78 +122,6 @@ bool Connection::checkCgiTimeout()
     }
 
     return (false);
-}
-
-void Connection::buildCgiResponseFromOutput(const std::string& output)
-{
-    if (output.empty())
-    {
-        setError(HTTP_BAD_GATEWAY);
-        return ;
-    }
-
-    if (output.find("HTTP/") == 0)
-    {
-        outputBuffer_ = output;
-        state_ = WRITING;
-        return ;
-    }
-
-    beginResponse(HTTP_OK);
-
-    std::string body;
-    std::string headerBlock;
-    static const std::string CGI_HEADER_END = "\n\n";
-
-    const size_t headerEndPos = output.find(http::HEADER_END);
-    if (headerEndPos != std::string::npos)
-    {
-        headerBlock = output.substr(0, headerEndPos);
-        body = output.substr(headerEndPos + sizeof(http::HEADER_END) - 1);
-    }
-    else if (output.find(CGI_HEADER_END) != std::string::npos)
-    {
-        const size_t cgiHeaderEndPos = output.find(CGI_HEADER_END);
-        headerBlock = output.substr(0, cgiHeaderEndPos);
-        body = output.substr(cgiHeaderEndPos + CGI_HEADER_END.length());
-    }
-    else
-    {
-        body = output;
-    }
-
-    std::istringstream headerStream(headerBlock);
-    std::string line;
-    while (std::getline(headerStream, line))
-    {
-        if (!line.empty() && line[line.length() - 1] == '\r')
-            line.erase(line.length() - 1);
-        if (line.empty()) continue;
-
-        const std::string::size_type colonPos = line.find(':');
-        if (colonPos == std::string::npos) continue;
-
-        std::string key = trim(line.substr(0, colonPos));
-        std::string value = trim(line.substr(colonPos + 1));
-
-        if (toLower(key) == "status")
-        {
-            std::istringstream statusStream(value);
-            int code = HTTP_OK;
-            statusStream >> code;
-            response_.setStatus(code);
-            continue;
-        }
-
-        response_.setHeader(key, value);
-    }
-
-    if (request_.getMethod() == METHOD_HEAD)
-        response_.setHeader("Content-Length", toStr(body.size()));
-    else
-        response_.setBody(body);
-
-    finalizeResponse();
 }
 
 /**
