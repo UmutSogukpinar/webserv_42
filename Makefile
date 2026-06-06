@@ -58,6 +58,7 @@ SRC_FILES	:=	main.cpp										\
 				$(SRV_DIR)/context/ClientContext.cpp			\
 				$(SRV_DIR)/context/CgiContext.cpp				\
 				$(SRV_DIR)/context/connectionCgi.cpp			\
+				$(SRV_DIR)/context/connectionRead.cpp			\
 				$(SRV_DIR)/init/setupSockets.cpp				\
 				$(SRV_DIR)/init/createSockets.cpp				\
 				$(SRV_DIR)/init/registerSockets.cpp				\
