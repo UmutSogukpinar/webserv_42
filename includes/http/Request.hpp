@@ -10,6 +10,7 @@
 namespace http
 {
     static const char CONTENT_LENGTH_HEADER[] = "content-length";
+    static const char CONTENT_TYPE_HEADER[] = "content-type";
     static const char HOST_HEADER[] = "host";
     static const char TRANSFER_ENCODING_HEADER[] = "transfer-encoding";
     static const char CONNECTION_HEADER[] = "connection";

@@ -1,4 +1,5 @@
 #include <set>
+#include <cerrno>
 #include <fstream>
 #include <sstream>
 #include <unistd.h>
@@ -9,6 +10,15 @@
 #include "../../includes/config/directives/Location.hpp"
 #include "../../includes/server/process/UploadHandler.hpp"
 #include "../../includes/utils/utils.hpp"
+
+static int statusFromUnlinkErrno(int err)
+{
+    if (err == ENOENT || err == ENOTDIR)
+        return (HTTP_NOT_FOUND);
+    if (err == EACCES || err == EPERM || err == EISDIR)
+        return (HTTP_FORBIDDEN);
+    return (HTTP_INTERNAL_SERVER_ERROR);
+}
 
 /**
  * @brief Handles an HTTP OPTIONS request for the current location.
@@ -77,10 +87,9 @@ void Connection::handleDelete()
         return ;
     }
 
-    // TODO: Check errno codes
     if (unlink(fullPath.c_str()) != 0)
     {
-        setError(HTTP_FORBIDDEN);
+        setError(statusFromUnlinkErrno(errno));
         return ;
     }
 

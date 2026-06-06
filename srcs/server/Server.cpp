@@ -90,6 +90,5 @@ void core::Server::run()
 				<< "Server is running..." << std::endl;
 
 	signal(SIGINT, handle_sigint);
-	signal(SIGPIPE, SIG_IGN);
 	serveLoop();
 }

@@ -361,9 +361,8 @@ void CGIHandler::addContentEnvVariables()
     std::string contentType;
     std::string contentLength;
 
-    // TODO: Handle magic values
-    contentType = request_->getHeader("content-type");
-    contentLength = request_->getHeader("content-length");
+    contentType = request_->getHeader(http::CONTENT_TYPE_HEADER);
+    contentLength = request_->getHeader(http::CONTENT_LENGTH_HEADER);
 
     if (!contentType.empty())
         envVariables_[cgi::CONTENT_TYPE_ENV] = contentType;
@@ -420,9 +419,9 @@ void CGIHandler::addHeaderEnvVariables()
         const std::string &value = it->second;
 
         if (value.empty()) continue;
-        if (name == "content-type"
-            || name == "content-length"
-            || name == "cookie"
+        if (name == http::CONTENT_TYPE_HEADER
+            || name == http::CONTENT_LENGTH_HEADER
+            || name == http::COOKIES_HEADER
         )
             continue;
 

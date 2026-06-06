@@ -1,5 +1,6 @@
 // ===== Built-in includes =====
 #include <cerrno>
+#include <set>
 
 // ===== Custom includes =====
 #include "../../../includes/config/parser/Parser.hpp"
@@ -164,7 +165,6 @@ void cfg::Parser::parseCgi(
 // forward declaration
 static bool isValidCgiExtension(const std::string& extension);
 
-// TODO: Add duplicate extension check
 /**
  * Parses and validates the values of the 'cgi_ext' directive for a location.
  *
@@ -186,6 +186,15 @@ void cfg::Parser::parseCgiExtensions(
     const Token& token
 )
 {
+    std::set<std::string> seenExtensions;
+    const std::vector<ConfigValue<std::string> >& existingExtensions =
+        loc.getCgiExtensions();
+    std::vector<ConfigValue<std::string> >::const_iterator existing =
+        existingExtensions.begin();
+
+    for (; existing != existingExtensions.end(); ++existing)
+        seenExtensions.insert(existing->getValue());
+
     std::vector<std::string>::const_iterator value = values.begin();
     for (; value != values.end(); ++value)
     {
@@ -196,6 +205,14 @@ void cfg::Parser::parseCgiExtensions(
             errorAt(
                 token,
                 "invalid CGI extension in 'cgi_ext' directive: " + extension
+            );
+        }
+
+        if (!seenExtensions.insert(extension).second)
+        {
+            errorAt(
+                token,
+                "duplicate CGI extension in 'cgi_ext' directive: " + extension
             );
         }
 

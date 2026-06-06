@@ -142,9 +142,11 @@ static long nowMs()
     return (tv.tv_sec * 1000L + tv.tv_usec / 1000L);
 }
 
-// TODO: Check out the context are removed from vector after deleting
 /**
  * @brief Safely removes and destroys a socket context.
+ *
+ * ASocketContext removes itself from the global context registry in its
+ * destructor, so deleting here also drops it from timeout tracking.
  *
  * @param ctx Pointer to the ASocketContext to be deleted.
  *

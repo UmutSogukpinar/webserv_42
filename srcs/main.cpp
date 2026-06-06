@@ -3,6 +3,7 @@
 #include <fstream>
 #include <sstream>
 #include <cstdlib>
+#include <csignal>
 
 // ===== Custom includes =====
 #include "../includes/utils/utils.hpp"
@@ -33,6 +34,8 @@ int main(int argc, char **argv)
 {
     cfg::Config * config = NULL;
     char* program = argv[0];
+
+    signal(SIGPIPE, SIG_IGN);
 
     if (!open_log_file()) return (EXIT_FAILURE);
 

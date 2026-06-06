@@ -57,7 +57,6 @@ Tokenizer& Tokenizer::operator=(const Tokenizer& other)
     return (*this);
 }
 
-// TODO: change to debubPrint function
 // toString method for debug
 std::string Tokenizer::toString() const
 {
