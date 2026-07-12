@@ -4,29 +4,15 @@
 #include <iostream>
 #include <ctime>
 #include <vector>
-#include <deque>
-#include <utility>
-#include <sys/time.h>
 
 // ======== Custom includes ========
 #include "../../includes/server/Server.hpp"
 #include "../../includes/server/context/ASocketContext.hpp"
 #include "../../includes/server/exceptions/ServerError.hpp"
 
-// global variables
-extern std::ofstream g_accessLog;
-
 // forward declaration
 static void deleteContext(ASocketContext* ctx);
 static void deleteTimedOutContexts();
-static void enqueueContext(
-    std::deque<std::pair<ASocketContext*, uint32_t> >& readyQueue,
-    ASocketContext* ctx,
-    uint32_t events
-);
-static void processReadyQueue(
-    std::deque<std::pair<ASocketContext*, uint32_t> >& readyQueue
-);
 static long nowMs();
 
 /**
@@ -35,10 +21,6 @@ static long nowMs();
  * The loop continues while the global server running flag is enabled. If
  * epoll_wait is interrupted by a signal, the loop continues normally. Other
  * epoll_wait errors are treated as fatal server errors.
- *
- * For each ready event, the corresponding socket context handles the event
- * itself. Non-fatal ServerError exceptions cause the context to be marked for
- * deletion, while fatal server errors are rethrown.
  *
  * Contexts marked for deletion are removed and cleaned up after their event
  * has been handled.
@@ -50,12 +32,11 @@ static long nowMs();
 void core::Server::serveLoop()
 {
     struct epoll_event events[MAX_EVENTS];
-    std::deque<std::pair<ASocketContext*, uint32_t> > readyQueue;
     static const int EPOLL_WAIT_TIMEOUT_MS = 500;
 
     while (g_running)
     {
-        int waitTimeout = readyQueue.empty() ? EPOLL_WAIT_TIMEOUT_MS : 0;
+        int waitTimeout = readyQueue_.empty() ? EPOLL_WAIT_TIMEOUT_MS : 0;
         int nfds = epoll_wait(
             epfd_,
             events,
@@ -73,16 +54,67 @@ void core::Server::serveLoop()
         {
             ASocketContext* ctx = static_cast<ASocketContext*>(events[i].data.ptr);
             if (!ASocketContext::isRegistered(ctx)) continue;
-            enqueueContext(readyQueue, ctx, events[i].events);
+            handleReadyContext(ctx, events[i].events);
         }
 
-        processReadyQueue(readyQueue);
+        processReadyQueue();
         deleteTimedOutContexts();
     }
 }
 
-static void enqueueContext(
-    std::deque<std::pair<ASocketContext*, uint32_t> >& readyQueue,
+/**
+ * @brief Dispatches a ready epoll context to the right processing path.
+ *
+ * @param ctx Socket context reported as ready by epoll.
+ * @param events epoll event mask associated with the context.
+ *
+ * @throws core::ServerError If a listener context raises a fatal server error.
+ */
+void core::Server::handleReadyContext(
+    ASocketContext* ctx,
+    uint32_t events
+)
+{
+    if (isListenerContext(ctx))
+    {
+        try
+        {
+            ctx->handleEvent(events);
+        }
+        catch(const core::ServerError & e)
+        {
+            if (e.exitCode() == core::FATAL_HTTP_SERVER_ERROR) throw ;
+            ctx->markForDeletion();
+        }
+
+        if (ctx->isMarkedForDeletion())
+            deleteContext(ctx);
+
+        return ;
+    }
+
+    enqueueContext(ctx, events);
+}
+
+/**
+ * @brief Checks whether a socket context owns a listening socket.
+ *
+ * @param ctx Socket context to inspect.
+ *
+ * @return true when the context is a ListenerContext.
+ */
+bool core::Server::isListenerContext(ASocketContext* ctx) const
+{
+    return (dynamic_cast<ListenerContext*>(ctx) != NULL);
+}
+
+/**
+ * @brief Queues a ready context for deferred event processing.
+ *
+ * @param ctx Socket context reported as ready by epoll.
+ * @param events epoll event mask associated with the context.
+ */
+void core::Server::enqueueContext(
     ASocketContext* ctx,
     uint32_t events
 )
@@ -91,20 +123,26 @@ static void enqueueContext(
 
     ctx->suspendFromEpoll();
     ctx->setQueued(true);
-    readyQueue.push_back(std::make_pair(ctx, events));
+    readyQueue_.push_back(std::make_pair(ctx, events));
 }
 
-static void processReadyQueue(
-    std::deque<std::pair<ASocketContext*, uint32_t> >& readyQueue
-)
+/**
+ * @brief Processes queued socket events for a bounded amount of CPU time.
+ *
+ * Each context handles its event and is either deleted or rearmed in epoll.
+ * The time slice prevents a large ready queue from starving fresh epoll events.
+ *
+ * @throws core::ServerError If a context raises a fatal server error.
+ */
+void core::Server::processReadyQueue()
 {
     static const long QUEUE_TIMESLICE_MS = 500;
     const long startedAt = nowMs();
 
-    while (!readyQueue.empty() && g_running)
+    while (!readyQueue_.empty() && g_running)
     {
-        std::pair<ASocketContext*, uint32_t> item = readyQueue.front();
-        readyQueue.pop_front();
+        std::pair<ASocketContext*, uint32_t> item = readyQueue_.front();
+        readyQueue_.pop_front();
 
         ASocketContext* ctx = item.first;
         if (!ASocketContext::isRegistered(ctx)) continue;
@@ -134,19 +172,18 @@ static void processReadyQueue(
     }
 }
 
+/**
+ * @brief Returns elapsed CPU time for the current process in milliseconds.
+ *
+ * @return Process CPU time converted to milliseconds.
+ */
 static long nowMs()
 {
-    timeval tv;
-
-    gettimeofday(&tv, NULL);
-    return (tv.tv_sec * 1000L + tv.tv_usec / 1000L);
+    return (std::clock() * 1000L / CLOCKS_PER_SEC);
 }
 
 /**
  * @brief Safely removes and destroys a socket context.
- *
- * ASocketContext removes itself from the global context registry in its
- * destructor, so deleting here also drops it from timeout tracking.
  *
  * @param ctx Pointer to the ASocketContext to be deleted.
  *
@@ -166,6 +203,9 @@ static void deleteContext(ASocketContext* ctx)
     delete ctx;
 }
 
+/**
+ * @brief Deletes contexts whose inactivity timeout has expired.
+ */
 static void deleteTimedOutContexts()
 {
     std::vector<ASocketContext*> timedOut =

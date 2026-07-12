@@ -8,7 +8,7 @@
 #include "server/exceptions/ServerError.hpp"
 
 // forwrad function declaration
-static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx);
+static void add_listen_fd_to_epoll(ASocketContext* ctx);
 
 /**
  * @brief Registers all listening socket contexts to the epoll instance.
@@ -27,7 +27,7 @@ void core::Server::registerListenSockets()
         ListenerContext * ctx = new ListenerContext(listenFd, listenerRunTimeObj);
         try
         {
-            add_listen_fd_to_epoll(epfd_, ctx);
+            add_listen_fd_to_epoll(ctx);
             ownedCtx_.push_back(ctx);
         }
         catch (const core::ServerError&)
@@ -41,15 +41,12 @@ void core::Server::registerListenSockets()
 /**
  * @brief Registers a socket context to an epoll instance.
  *
- * @param ep_fd The epoll file descriptor.
- *
  * @param ctx A pointer to an ASocketContext representing a listening socket.
  *
  * @throws core::ServerError
  *         Thrown if epoll_ctl fails while adding the file descriptor.
  */
-static void add_listen_fd_to_epoll(int ep_fd, ASocketContext* ctx)
+static void add_listen_fd_to_epoll(ASocketContext* ctx)
 {
-    (void)ep_fd;
     ctx->updateEvents(EPOLLIN);
 }

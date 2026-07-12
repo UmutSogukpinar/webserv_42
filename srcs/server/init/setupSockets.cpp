@@ -8,9 +8,6 @@
 #include "server/exceptions/ServerError.hpp"
 #include "utils.hpp"
 
-// Log stream declaration
-extern std::ofstream g_accessLog;
-
 /**
  * @brief Builds listener groups from config:
  */
@@ -67,24 +64,20 @@ core::Server::buildListenerGroupsFromConfig()
  * @throws core::ServerError  if any socket syscall fails.
  */
 void core::Server::setupListeningSockets(
-	const std::map<cfg::ListenDirective, ListenerRuntime>& listenerGroups)
+	std::map<cfg::ListenDirective, ListenerRuntime>& listenerGroups)
 {
     if (listenerGroups.empty()) throw std::runtime_error("No listen groups built");
 
 	std::map<cfg::ListenDirective, ListenerRuntime>::
-	const_iterator listenerIt = listenerGroups.begin();
+	iterator listenerIt = listenerGroups.begin();
     for ( ; listenerIt != listenerGroups.end(); ++listenerIt)
     {
         const cfg::ListenDirective& ld = listenerIt->first;
-        ListenerRuntime lr = listenerIt->second;
+        ListenerRuntime& lr = listenerIt->second;
+        int listenFd = createListeningSocket(ld.getIp(), ld.getPort());
 
-		lr.setListenFd(createListeningSocket(ld.getIp(), ld.getPort()));
-        fdToListener_[lr.getListenFd()] = lr;
-
-        g_accessLog << BLUE << INFO << RESET << SPACE
-                    << "Listening on " << YELLOW
-                    << ld.getIp() << ":" << ld.getPort()
-                    << RESET << std::endl;
+		lr.setListenFd(listenFd);
+        fdToListener_.insert(std::make_pair(listenFd, lr));
     }
 }
 

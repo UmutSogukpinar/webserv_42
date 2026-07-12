@@ -3,6 +3,8 @@
 
 // ====== Standard Library Includes ======
 # include <csignal>
+# include <deque>
+# include <utility>
 
 // ====== Custom includes ======
 # include "../config/Config.hpp"
@@ -54,6 +56,7 @@ namespace core {
 			const cfg::Config& config_;
 			std::vector<ASocketContext*> ownedCtx_;
 			std::map<int, ListenerRuntime> fdToListener_;
+			std::deque<std::pair<ASocketContext*, uint32_t> > readyQueue_;
 
 		public:
 			// ===== Constructors / Destructors =====
@@ -69,16 +72,20 @@ namespace core {
 
 			// ========== Methods ==========
 
-            std::map<cfg::ListenDirective, ListenerRuntime>
-			buildListenerGroupsFromConfig();
-            void setupListeningSockets(
-				const std::map<cfg::ListenDirective, ListenerRuntime>&
-				listenerGroups
-			);
+	            std::map<cfg::ListenDirective, ListenerRuntime>
+				buildListenerGroupsFromConfig();
+	            void setupListeningSockets(
+					std::map<cfg::ListenDirective, ListenerRuntime>&
+					listenerGroups
+				);
             int  createListeningSocket(const std::string& ip, uint16_t port);
 
             void registerListenSockets();
             void serveLoop();
+			void handleReadyContext(ASocketContext* ctx, uint32_t events);
+			void enqueueContext(ASocketContext* ctx, uint32_t events);
+			void processReadyQueue();
+			bool isListenerContext(ASocketContext* ctx) const;
 
 	};
 }

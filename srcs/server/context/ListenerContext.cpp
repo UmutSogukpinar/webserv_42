@@ -15,8 +15,7 @@
 
 ListenerContext::ListenerContext(
     int fd,
-    core::ListenerRuntime* listener
-) : ASocketContext(fd, listener) {}
+    core::ListenerRuntime *listener) : ASocketContext(fd, listener) {}
 
 ListenerContext::~ListenerContext() {}
 
@@ -35,10 +34,12 @@ ListenerContext::~ListenerContext() {}
  */
 void ListenerContext::handleEvent(uint32_t events)
 {
-    if (!(events & EPOLLIN)) return ;
+    if (!(events & EPOLLIN))
+        return;
 
     const int epfd = ASocketContext::getEpollFd();
-    if (epfd < 0) throw std::runtime_error("epfd is not initialized");
+    if (epfd < 0)
+        throw std::runtime_error("epfd is not initialized");
 
     acceptDrain(epfd);
 }
@@ -69,9 +70,8 @@ void ListenerContext::acceptDrain(int epfd)
 
         int clientFd = accept(
             fd_,
-            reinterpret_cast<sockaddr*>(&addr),
-            &addrlen
-        );
+            reinterpret_cast<sockaddr *>(&addr),
+            &addrlen);
 
         if (clientFd < 0)
         {
@@ -79,29 +79,29 @@ void ListenerContext::acceptDrain(int epfd)
 
             switch (error)
             {
-                case EINTR:
-                    continue;
+            case EINTR:
+                continue;
 
-                case EAGAIN:
-                    return;
+            case EAGAIN:
+                return;
 
-                case ECONNABORTED:
-                    continue;
+            case ECONNABORTED:
+                continue;
 
-                case EMFILE:
-                case ENFILE:
-                case ENOMEM:
-                case ENOBUFS:
-                    std::cerr << "accept resource error: "
-                              << strerror(error)
-                              << std::endl;
-                    return;
+            case EMFILE:
+            case ENFILE:
+            case ENOMEM:
+            case ENOBUFS:
+                std::cerr << "accept resource error: "
+                          << strerror(error)
+                          << std::endl;
+                return;
 
-                default:
-                    std::cerr << "accept failed: "
-                              << strerror(error)
-                              << std::endl;
-                    return;
+            default:
+                std::cerr << "accept failed: "
+                          << strerror(error)
+                          << std::endl;
+                return;
             }
         }
 
@@ -131,7 +131,7 @@ void ListenerContext::acceptDrain(int epfd)
 void ListenerContext::setupClient(int epfd, int clientFd)
 {
     setNonBlocking(clientFd);
-    ASocketContext* clientCtx = new ClientContext(clientFd, listener_);
+    ASocketContext *clientCtx = new ClientContext(clientFd, listener_);
 
     try
     {
@@ -140,7 +140,7 @@ void ListenerContext::setupClient(int epfd, int clientFd)
     catch (...)
     {
         delete clientCtx;
-        throw ;
+        throw;
     }
 }
 
@@ -160,8 +160,7 @@ void ListenerContext::setupClient(int epfd, int clientFd)
 void ListenerContext::registerClientToEpoll(
     int epfd,
     int clientFd,
-    ASocketContext* clientCtx
-)
+    ASocketContext *clientCtx)
 {
     (void)epfd;
     (void)clientFd;
@@ -171,11 +170,11 @@ void ListenerContext::registerClientToEpoll(
         try
         {
             clientCtx->updateEvents(EPOLLIN | EPOLLRDHUP);
-            return ;
+            return;
         }
-        catch (const core::ServerError&)
+        catch (const core::ServerError &)
         {
-            throw ;
+            throw;
         }
     }
 }
