@@ -146,8 +146,8 @@ bool Connection::wantsClose() const
  */
 const char *Connection::getWriteBufferData() const
 {
-    if (outputBuffer_.empty())
-        return (NULL);
+    if (outputBuffer_.empty()) return (NULL);
+
     return (outputBuffer_.c_str());
 }
 
@@ -168,8 +168,7 @@ size_t Connection::getWriteBufferSize() const
  */
 void Connection::consumeWrittenBytes(size_t bytes)
 {
-    if (bytes == 0 || outputBuffer_.empty())
-        return;
+    if (bytes == 0 || outputBuffer_.empty()) return ;
 
     if (bytes >= outputBuffer_.size())
     {
@@ -197,8 +196,7 @@ std::string &Connection::getInputBuffer()
  */
 size_t Connection::getMaxBodyClient() const
 {
-    if (!server_)
-        return (0);
+    if (!server_) return (0);
 
     return (server_->getClientMaxBodySize().getValue());
 }
