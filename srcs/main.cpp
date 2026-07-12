@@ -12,9 +12,6 @@
 #include "../includes/config/parser/Parser.hpp"
 #include "../includes/server/Server.hpp"
 
-// Log file paths
-const char * const ACCESS_LOG_PATH = "access.log";
-
 // Log stream declaration
 std::ofstream g_accessLog;
 

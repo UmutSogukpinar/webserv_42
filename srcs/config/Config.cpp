@@ -7,9 +7,6 @@
 #include "../../includes/config/Config.hpp"
 #include "../../includes/utils/utils.hpp"
 
-// ======= Extern global log(s) =======
-extern std::ofstream g_accessLog;
-
 // ================== Constructors & Destructor ==================
 
 cfg::Config::Config() {}

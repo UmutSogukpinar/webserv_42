@@ -8,9 +8,6 @@
 #include "../../../includes/config/directives/Server.hpp"
 #include "../../../includes/config/exceptions/ConfigLocationError.hpp"
 
-// Global Variable
-extern std::ofstream g_accessLog;
-
 // ========== Constructors / Destructor ==========
 
 cfg::Location::Location()

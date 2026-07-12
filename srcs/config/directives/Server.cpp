@@ -7,9 +7,6 @@
 #include "../../../includes/config/exceptions/ConfigServerError.hpp"
 #include "../../../includes/utils/utils.hpp"
 
-// Global Variables
-extern std::ofstream g_accessLog;
-
 // ========== Constructors / Destructor ==========
 
 cfg::Server::Server(SourceLocation sourceLocation) 

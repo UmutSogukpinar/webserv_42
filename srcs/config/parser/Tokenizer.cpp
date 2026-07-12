@@ -6,9 +6,6 @@
 #include "../../../includes/config/parser/Tokenizer.hpp"
 #include "../../../includes/utils/utils.hpp"
 
-// External log stream declarations
-extern std::ofstream g_accessLog;
-
 // ========= Constructors & Destructor =========
 
 // Default constructor

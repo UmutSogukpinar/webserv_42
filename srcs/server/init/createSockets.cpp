@@ -12,9 +12,6 @@
 #include "server/exceptions/ServerError.hpp"
 #include "utils.hpp"
 
-// Log stream declaration
-extern std::ofstream g_accessLog;
-
 /**
  * @brief Creates an IPv4 TCP socket.
  *

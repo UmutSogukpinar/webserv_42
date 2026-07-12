@@ -4,6 +4,7 @@
 // ======= Built-in includes =======
 #include <sstream>
 #include <string>
+#include <fstream>
 #include <stdint.h>
 #include <sys/types.h>
 #include <sys/epoll.h>
@@ -11,6 +12,11 @@
 // ======= Typedefs =======
 
 typedef uint16_t http_status;
+
+// ======= Global log stream =======
+
+extern std::ofstream g_accessLog;
+static const char ACCESS_LOG_PATH[] = "access.log";
 
 namespace SizeUnit
 {
