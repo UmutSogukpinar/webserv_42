@@ -12,8 +12,6 @@
 #include "../../includes/http/Request.hpp"
 #include "../../includes/config/directives/Location.hpp"
 
-static const int CGI_TIMEOUT_SECONDS = 10;
-
 /**
  * @brief Sets a file descriptor to nonblocking mode.
  *
@@ -366,7 +364,7 @@ void CGIHandler::checkTimeout()
 {
     if (childExited_ || startedAt_ == 0) return ;
 
-    if (std::time(NULL) - startedAt_ <= CGI_TIMEOUT_SECONDS) return ;
+    if (std::time(NULL) - startedAt_ <= cgi::CGI_TIMEOUT_SECONDS) return ;
 
     kill(cgiPid_, SIGKILL);
     waitpid(cgiPid_, &childStatus_, 0);

@@ -2,6 +2,7 @@
 #include <sys/epoll.h>
 
 // ===== Custom includes =====
+#include "cgi/CGIHandler.hpp"
 #include "server/context/ASocketContext.hpp"
 #include "utils.hpp"
 
@@ -67,15 +68,13 @@ void CgiContext::handleEvent(uint32_t events)
  */
 void CgiContext::handleTimeout(std::time_t now)
 {
-    static const std::time_t CGI_CONTEXT_TIMEOUT_SECONDS = 10;
-
     if (!client_)
     {
         markForDeletion();
         return;
     }
 
-    if (now - getLastActivity() < CGI_CONTEXT_TIMEOUT_SECONDS)
+    if (now - getLastActivity() < cgi::CGI_TIMEOUT_SECONDS)
         return;
 
     if (client_->handleCgiTimeout(type_))
