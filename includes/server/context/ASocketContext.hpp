@@ -12,6 +12,12 @@
 
 namespace core { class ListenerRuntime;}
 
+enum EpollMode
+{
+	EPOLL_MODE_LEVEL_TRIGGERED,
+	EPOLL_MODE_ONE_SHOT
+};
+
 class ASocketContext
 {
 	protected:
@@ -25,19 +31,22 @@ class ASocketContext
 		std::time_t lastActivity_;
 		uint32_t eventMask_;
 		bool isInEpoll_;
+		EpollMode epollMode_;
 		bool isQueued_;
 		bool queueRetryRequested_;
 
 	public:
 		// ======== Ctor & Dtor ========
-		ASocketContext(int fd, core::ListenerRuntime *listener);
+		ASocketContext(
+			int fd,
+			core::ListenerRuntime* listener,
+			EpollMode epollMode);
 		virtual ~ASocketContext();
 
 		// ======== Member functions ========
 		virtual void handleEvent(uint32_t events) = 0;
 		virtual void handleTimeout(std::time_t now);
 		void updateEvents(uint32_t newEvents);
-		void suspendFromEpoll();
 		void rearmEpoll();
 		void markForDeletion();
 		void touch();
@@ -54,7 +63,7 @@ class ASocketContext
 
 		static void setEpollFd(int epfd);
 		static int getEpollFd();
-		static bool isRegistered(ASocketContext* ctx);
+		static bool isTracked(ASocketContext* ctx);
 		static std::vector<ASocketContext*> collectTimedOut(std::time_t now);
 
 		core::ListenerRuntime *getListener() const;

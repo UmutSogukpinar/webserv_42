@@ -18,7 +18,11 @@
 CgiContext::CgiContext(
     int fd,
     ClientContext *client,
-    CgiContextType type) : ASocketContext(fd, NULL), client_(client), type_(type) {}
+    CgiContextType type)
+    : ASocketContext(fd, NULL, EPOLL_MODE_ONE_SHOT),
+      client_(client),
+      type_(type)
+{}
 
 /**
  * @brief Unregisters this CGI context from its client on destruction.

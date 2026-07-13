@@ -17,7 +17,8 @@
 
 ListenerContext::ListenerContext(
     int fd,
-    core::ListenerRuntime *listener) : ASocketContext(fd, listener) {}
+    core::ListenerRuntime *listener)
+    : ASocketContext(fd, listener, EPOLL_MODE_LEVEL_TRIGGERED) {}
 
 ListenerContext::~ListenerContext() {}
 

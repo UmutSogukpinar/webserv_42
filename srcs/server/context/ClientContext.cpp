@@ -44,7 +44,7 @@ ClientContext::ClientContext(
     int fd,
     core::ListenerRuntime * listener
 )
-    : ASocketContext(fd, listener),
+    : ASocketContext(fd, listener, EPOLL_MODE_ONE_SHOT),
     conn_(fd, listener),
     cgiRegistered_(false),
     requestStartedAt_(0),

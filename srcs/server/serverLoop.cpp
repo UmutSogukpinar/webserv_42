@@ -53,7 +53,7 @@ void core::Server::serveLoop()
         for (int i = 0; i < nfds; ++i)
         {
             ASocketContext* ctx = static_cast<ASocketContext*>(events[i].data.ptr);
-            if (!ASocketContext::isRegistered(ctx)) continue;
+            if (!ASocketContext::isTracked(ctx)) continue;
             handleReadyContext(ctx, events[i].events);
         }
 
@@ -111,6 +111,9 @@ bool core::Server::isListenerContext(ASocketContext* ctx) const
 /**
  * @brief Queues a ready context for deferred event processing.
  *
+ * Client and CGI descriptors use EPOLLONESHOT, so the descriptor remains
+ * registered but disabled until rearmEpoll() is called.
+ *
  * @param ctx Socket context reported as ready by epoll.
  * @param events epoll event mask associated with the context.
  */
@@ -121,7 +124,6 @@ void core::Server::enqueueContext(
 {
     if (!ctx || ctx->isQueued() || ctx->isMarkedForDeletion()) return ;
 
-    ctx->suspendFromEpoll();
     ctx->setQueued(true);
     readyQueue_.push_back(std::make_pair(ctx, events));
 }
@@ -144,7 +146,7 @@ void core::Server::processReadyQueue()
         readyQueue_.pop_front();
 
         ASocketContext* ctx = item.first;
-        if (!ASocketContext::isRegistered(ctx)) continue;
+        if (!ASocketContext::isTracked(ctx)) continue;
         if (ctx->isMarkedForDeletion())
         {
             deleteContext(ctx);

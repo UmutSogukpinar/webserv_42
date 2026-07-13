@@ -19,7 +19,8 @@ std::set<ASocketContext*> ASocketContext::contexts_;
 // Ctor
 ASocketContext::ASocketContext(
     int fd,
-    core::ListenerRuntime* listener
+    core::ListenerRuntime* listener,
+    EpollMode epollMode
 )
     : listener_(listener),
       fd_(fd),
@@ -27,6 +28,7 @@ ASocketContext::ASocketContext(
       lastActivity_(std::time(NULL)),
       eventMask_(0),
       isInEpoll_(false),
+      epollMode_(epollMode),
       isQueued_(false),
       queueRetryRequested_(false)
 {
@@ -45,6 +47,7 @@ ASocketContext::~ASocketContext()
  *
  * @param newEvents New epoll event mask to monitor
  *        (e.g. EPOLLIN | EPOLLRDHUP or EPOLLIN | EPOLLOUT | EPOLLRDHUP).
+ *        One-shot contexts add EPOLLONESHOT internally.
  *
  * @throws core::ServerError If epoll_ctl() fails while updating the socket.
  */
@@ -53,7 +56,11 @@ void ASocketContext::updateEvents(uint32_t newEvents)
     eventMask_ = newEvents;
     if (fd_ < 0 || isQueued_) return ;
 
-    struct epoll_event ev = makeEpollEvent(newEvents, this);
+    uint32_t monitoredEvents = newEvents;
+    if (epollMode_ == EPOLL_MODE_ONE_SHOT)
+        monitoredEvents |= EPOLLONESHOT;
+
+    struct epoll_event ev = makeEpollEvent(monitoredEvents, this);
 
     if (!isInEpoll_)
     {
@@ -81,18 +88,7 @@ void ASocketContext::updateEvents(uint32_t newEvents)
 }
 
 /**
- * @brief Removes this context's file descriptor from epoll temporarily.
- */
-void ASocketContext::suspendFromEpoll()
-{
-    if (fd_ < 0 || !isInEpoll_) return ;
-
-    epoll_ctl(getEpollFd(), EPOLL_CTL_DEL, fd_, NULL);
-    isInEpoll_ = false;
-}
-
-/**
- * @brief Re-registers this context in epoll using the last event mask.
+ * @brief Rearms this one-shot context using EPOLL_CTL_MOD and its last mask.
  */
 void ASocketContext::rearmEpoll()
 {
@@ -218,7 +214,7 @@ int ASocketContext::getEpollFd()
  *
  * @return true if the context is tracked.
  */
-bool ASocketContext::isRegistered(ASocketContext* ctx)
+bool ASocketContext::isTracked(ASocketContext* ctx)
 {
     return (contexts_.find(ctx) != contexts_.end());
 }

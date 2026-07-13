@@ -55,7 +55,7 @@ void core::Server::cleanup()
 {
 	std::vector<ASocketContext*>::iterator ctxIt = ownedCtx_.begin();
 	for (; ctxIt != ownedCtx_.end(); ++ctxIt)
-		if (ASocketContext::isRegistered(*ctxIt)) delete *ctxIt;
+		if (ASocketContext::isTracked(*ctxIt)) delete *ctxIt;
 	ownedCtx_.clear();
 
 	ListenerRuntimeMap::iterator listener = listenerRuntimes_.begin();
