@@ -12,12 +12,9 @@ class ListenerContext : public ASocketContext
 		void handleEvent(uint32_t events);
 
 	private:
-		void acceptDrain(int epfd);
-		void setupClient(int epfd, int clientFd);
-		void registerClientToEpoll(
-			int epfd,
-			int clientFd,
-			ASocketContext* clientCtx);
+		void acceptDrain();
+		void setupClient(int clientFd);
+		void registerClientToEpoll(ASocketContext* clientCtx);
 };
 
 #endif
