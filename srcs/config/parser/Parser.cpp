@@ -13,10 +13,40 @@ cfg::Parser::Parser(cfg::Config &config, const Tokenizer &tokenizer)
     tokenizer_(tokenizer),
     toks_(0), pos_(0)
 {
+    initServerDirectiveHandlers();
+    initLocationDirectiveHandlers();
     parse();
 }
 
 cfg::Parser::~Parser() {}
+
+// =============== Directive handler initialization ===============
+
+void cfg::Parser::initServerDirectiveHandlers()
+{
+    handlerMap_[directive::LISTEN] = &Parser::parseListen;
+    handlerMap_[directive::SERVER_NAME] = &Parser::parseServerName;
+    handlerMap_[directive::ROOT] = &Parser::parseServerRoot;
+    handlerMap_[directive::INDEX] = &Parser::parseServerIndexes;
+    handlerMap_[directive::ERROR_PAGE] = &Parser::parseServerErrorPage;
+    handlerMap_[directive::AUTOINDEX] = &Parser::parseServerAutoIndex;
+    handlerMap_[directive::LOCATION] = &Parser::parseServerLocation;
+    handlerMap_[directive::CLIENT_MAX_BODY_SIZE] = &Parser::parseCMBS;
+}
+
+void cfg::Parser::initLocationDirectiveHandlers()
+{
+    locationHandlerMap_[directive::ROOT] = &Parser::parseLocationRoot;
+    locationHandlerMap_[directive::INDEX] = &Parser::parseLocationIndexes;
+    locationHandlerMap_[directive::ERROR_PAGE] = &Parser::parseLocationErrorPage;
+    locationHandlerMap_[directive::ALLOWED_METHODS] = &Parser::parseAcceptedMethods;
+    locationHandlerMap_[directive::AUTOINDEX] = &Parser::parseLocationAutoIndex;
+    locationHandlerMap_[directive::UPLOAD_PATH] = &Parser::parseUploadPath;
+    locationHandlerMap_[directive::UPLOAD_ENABLE] = &Parser::parseUploadEnable;
+    locationHandlerMap_[directive::CGI_PASS] = &Parser::parseLocationCgiPass;
+    locationHandlerMap_[directive::CGI_EXT] = &Parser::parseLocationCgiExt;
+    locationHandlerMap_[directive::RETURN] = &Parser::parseRedirect;
+}
 
 // =============== Core parsing logic ===============
 
@@ -163,30 +193,57 @@ void cfg::Parser::dispatchServerDirective(
     const std::vector<std::string> &values,
     const Token &token)
 {
-    if (key == directive::LISTEN)
-        parseListen(server, values, token);
-    else if (key == directive::SERVER_NAME)
-        parseServerName(server, values, token);
-    else if (key == directive::ROOT)
-        parseRoot(server, values, token);
-    else if (key == directive::INDEX)
-        parseIndexes(server, values, token);
-    else if (key == directive::ERROR_PAGE)
-        parseErrorPage(server, values, token);
-    else if (key == directive::AUTOINDEX)
-        parseAutoIndex(server, values, token);
-    else if (key == directive::LOCATION)
-        parseLocationBlock(server, values, token);
-    else if (key == directive::CLIENT_MAX_BODY_SIZE)
-        parseCMBS(server, values, token);
-    else
-    {
+    const ServerDirectiveHandlerMap::const_iterator handler
+        = handlerMap_.find(key);
+
+    if (handler == handlerMap_.end())
         errorAt(
             current(),
-            std::string("unknown directive '") + key +
-                "' in 'server' block"
+            std::string("unknown directive '") + key
+                + "' in 'server' block"
         );
-    }
+
+    (this->*(handler->second))(server, values, token);
+}
+
+void cfg::Parser::parseServerRoot(
+    Server &server,
+    const std::vector<std::string> &values,
+    const Token &token)
+{
+    parseRoot(server, values, token);
+}
+
+void cfg::Parser::parseServerIndexes(
+    Server &server,
+    const std::vector<std::string> &values,
+    const Token &token)
+{
+    parseIndexes(server, values, token);
+}
+
+void cfg::Parser::parseServerErrorPage(
+    Server &server,
+    const std::vector<std::string> &values,
+    const Token &token)
+{
+    parseErrorPage(server, values, token);
+}
+
+void cfg::Parser::parseServerAutoIndex(
+    Server &server,
+    const std::vector<std::string> &values,
+    const Token &token)
+{
+    parseAutoIndex(server, values, token);
+}
+
+void cfg::Parser::parseServerLocation(
+    Server &server,
+    const std::vector<std::string> &values,
+    const Token &token)
+{
+    parseLocationBlock(server, values, token);
 }
 
 // =============== Getters ===============
