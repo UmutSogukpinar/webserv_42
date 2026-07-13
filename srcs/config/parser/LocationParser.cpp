@@ -93,7 +93,6 @@ void cfg::Parser::parseLocationDirective(cfg::Location& loc)
         if (current().getType() == TOKEN_RBRACE)
             errorAt(current(), "missing ';' before '}'");
 
-        // prevent line-breaking between arguments
         if (current().getLine() != directiveLine)
             errorAt(current(), "directive values cannot span multiple lines");
 

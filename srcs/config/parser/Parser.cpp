@@ -135,7 +135,7 @@ void cfg::Parser::parseServerDirective(cfg::Server &srv)
     const Token &token = current();
     const std::string key = token.getValue();
     const size_t directiveLineStart = token.getLine();
-    ++pos_; // consume directive name
+    ++pos_;
 
     std::vector<std::string> values;
 
@@ -158,7 +158,6 @@ void cfg::Parser::parseServerDirective(cfg::Server &srv)
 
         if (isType(TOKEN_RBRACE)) errorAt(current(), "missing ';' before '}'");
 
-        // Newline / line mismatch check
         if (!isLine(directiveLineStart))
             errorAt(current(), "directive values cannot span multiple lines");
 
