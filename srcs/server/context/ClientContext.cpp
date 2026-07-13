@@ -224,6 +224,9 @@ bool ClientContext::handleRead()
 		throw core::ServerError("recv", "", core::FATAL_HTTP_SERVER_ERROR, errno);
 	}
 
+    if (!conn_.doesRequestFinish())
+        requestQueueRetry();
+
     return (false);
 }
 
@@ -310,6 +313,9 @@ bool ClientContext::handleWrite()
 
         throw core::ServerError("send", "", core::FATAL_HTTP_SERVER_ERROR, errno);
     }
+
+    if (conn_.hasPendingWriteData())
+        requestQueueRetry();
 
     return (false);
 }

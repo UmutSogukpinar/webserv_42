@@ -38,12 +38,9 @@ void core::Server::serveLoop()
     {
         int waitTimeout = readyQueue_.empty()
             ? server_limits::EPOLL_WAIT_TIMEOUT_MS : 0;
-        int nfds = epoll_wait(
-            epfd_,
-            events,
-            server_limits::MAX_EPOLL_EVENTS,
-            waitTimeout
-        );
+
+        int nfds = epoll_wait(epfd_, events,
+            server_limits::MAX_EPOLL_EVENTS, waitTimeout);
 
         if (nfds == fd::INVALID_EPFD)
         {
@@ -82,7 +79,7 @@ void core::Server::handleReadyContext(
         {
             ctx->handleEvent(events);
         }
-        catch(const core::ServerError & e)
+        catch(const core::ServerError& e)
         {
             if (e.exitCode() == core::FATAL_HTTP_SERVER_ERROR) throw ;
             ctx->markForDeletion();
@@ -164,6 +161,8 @@ void core::Server::processReadyQueue()
 
         if (ctx->isMarkedForDeletion())
             deleteContext(ctx);
+        else if (ctx->consumeQueueRetry())
+            readyQueue_.push_back(item);
         else
             ctx->rearmEpoll();
 

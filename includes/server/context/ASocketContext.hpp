@@ -31,6 +31,7 @@ class ASocketContext
 		uint32_t eventMask_;
 		bool isInEpoll_;
 		bool isQueued_;
+		bool queueRetryRequested_;
 
 	public:
 		// ======== Ctor & Dtor ========
@@ -46,6 +47,8 @@ class ASocketContext
 		void markForDeletion();
 		void touch();
 		void setQueued(bool queued);
+		void requestQueueRetry();
+		bool consumeQueueRetry();
 
 		//  ========== Setters & Getters ==========
 
@@ -110,6 +113,7 @@ class ClientContext : public ASocketContext
 		bool handleWrite();
 		bool handleCgiInputEvent(uint32_t events);
 		bool handleCgiOutputEvent(uint32_t events);
+		bool hasImmediateCgiWork() const;
 		bool handleCgiTimeout(CgiContextType type);
 		void unregisterCgiContext(CgiContext* ctx, CgiContextType type);
 

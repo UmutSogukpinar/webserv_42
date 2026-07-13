@@ -187,6 +187,7 @@ void CGIHandler::setupAsyncParentPipes()
  */
 bool CGIHandler::writeInput()
 {
+    immediateIoWork_ = false;
     if (inputClosed_) return (true);
 
     checkTimeout();
@@ -203,7 +204,10 @@ bool CGIHandler::writeInput()
     );
 
     if (written > 0)
+    {
         bodyWritten_ += static_cast<std::size_t>(written);
+        immediateIoWork_ = (bodyWritten_ < body.size());
+    }
     else if (written == status::FAILURE)
     {
         if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
@@ -233,6 +237,7 @@ bool CGIHandler::writeInput()
  */
 bool CGIHandler::readOutput()
 {
+    immediateIoWork_ = false;
     if (outputClosed_) return (true);
 
     checkTimeout();
@@ -271,6 +276,9 @@ bool CGIHandler::readOutput()
             "Failed to read CGI output from pipe"
         );
     }
+
+    if (reads == cgi::MAX_READS_PER_EVENT && !outputClosed_)
+        immediateIoWork_ = true;
 
     return (outputClosed_);
 }
@@ -397,6 +405,16 @@ bool CGIHandler::isInputClosed() const
 bool CGIHandler::isOutputClosed() const
 {
     return (outputClosed_);
+}
+
+/**
+ * @brief Checks whether CGI I/O can continue without another epoll event.
+ *
+ * @return true when an I/O quota stopped otherwise-progressing work.
+ */
+bool CGIHandler::hasImmediateIoWork() const
+{
+    return (immediateIoWork_);
 }
 
 /**

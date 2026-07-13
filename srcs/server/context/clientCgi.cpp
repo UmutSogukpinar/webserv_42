@@ -186,6 +186,16 @@ bool ClientContext::handleCgiOutputEvent(uint32_t events)
 }
 
 /**
+ * @brief Checks whether the active CGI pipe can continue immediately.
+ *
+ * @return true when CGI I/O stopped only because its work quota ended.
+ */
+bool ClientContext::hasImmediateCgiWork() const
+{
+    return (conn_.hasImmediateCgiWork());
+}
+
+/**
  * @brief Handles timeout notification from a CGI pipe context.
  *
  * @return true when the notifying CGI context can be deleted.

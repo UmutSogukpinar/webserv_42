@@ -21,6 +21,7 @@ CGIHandler::CGIHandler()
     inputClosed_(true),
     outputClosed_(true),
     childExited_(true),
+    immediateIoWork_(false),
     childStatus_(0),
     startedAt_(0)
 {

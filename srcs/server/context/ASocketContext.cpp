@@ -18,7 +18,7 @@ std::set<ASocketContext*> ASocketContext::contexts_;
 
 // Ctor
 ASocketContext::ASocketContext(
-    int fd, 
+    int fd,
     core::ListenerRuntime* listener
 )
     : listener_(listener),
@@ -27,7 +27,8 @@ ASocketContext::ASocketContext(
       lastActivity_(std::time(NULL)),
       eventMask_(0),
       isInEpoll_(false),
-      isQueued_(false)
+      isQueued_(false),
+      queueRetryRequested_(false)
 {
     contexts_.insert(this);
 }
@@ -126,6 +127,26 @@ void ASocketContext::touch()
 void ASocketContext::setQueued(bool queued)
 {
     isQueued_ = queued;
+}
+
+/**
+ * @brief Requests another ready-queue turn without waiting for epoll.
+ */
+void ASocketContext::requestQueueRetry()
+{
+    queueRetryRequested_ = true;
+}
+
+/**
+ * @brief Returns and clears the pending ready-queue retry request.
+ *
+ * @return true when the context can continue processing immediately.
+ */
+bool ASocketContext::consumeQueueRetry()
+{
+    const bool requested = queueRetryRequested_;
+    queueRetryRequested_ = false;
+    return (requested);
 }
 
 //  ========== Setters & Getters ==========

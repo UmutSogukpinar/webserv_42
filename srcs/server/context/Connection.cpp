@@ -262,6 +262,16 @@ bool Connection::handleCgiOutput()
 }
 
 /**
+ * @brief Checks whether CGI pipe I/O can continue immediately.
+ *
+ * @return true when CGI processing stopped only because its work quota ended.
+ */
+bool Connection::hasImmediateCgiWork() const
+{
+    return (cgi_.hasImmediateIoWork());
+}
+
+/**
  * @brief Closes the CGI input pipe.
  */
 void Connection::closeCgiInput()

@@ -60,6 +60,8 @@ void CgiContext::handleEvent(uint32_t events)
 
     if (finished)
         markForDeletion();
+    else if (client_->hasImmediateCgiWork())
+        requestQueueRetry();
 }
 
 /**

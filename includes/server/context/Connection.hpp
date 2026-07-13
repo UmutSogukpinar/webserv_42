@@ -75,6 +75,7 @@ class Connection
 		int getCgiOutputFd() const;
 		bool handleCgiInput();
 		bool handleCgiOutput();
+		bool hasImmediateCgiWork() const;
 		bool finalizeCgiIfReady();
 		bool checkCgiTimeout();
 		void closeCgiInput();

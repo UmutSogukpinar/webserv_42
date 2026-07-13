@@ -61,6 +61,7 @@ class CGIHandler
         bool    inputClosed_;
         bool    outputClosed_;
         bool    childExited_;
+        bool    immediateIoWork_;
         int     childStatus_;
         std::time_t startedAt_;
 
@@ -76,6 +77,7 @@ class CGIHandler
         bool readOutput();
         bool isInputClosed() const;
         bool isOutputClosed() const;
+        bool hasImmediateIoWork() const;
         bool isComplete();
         void enforceTimeout();
         int getInputFd() const;
