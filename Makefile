@@ -62,7 +62,6 @@ SRC_FILES	:=	main.cpp										\
 				$(SRV_DIR)/context/connectionRead.cpp			\
 				$(SRV_DIR)/init/setupSockets.cpp				\
 				$(SRV_DIR)/init/createSockets.cpp				\
-				$(SRV_DIR)/init/registerSockets.cpp				\
 				$(SRV_DIR)/serverLoop.cpp						\
 				$(SRV_DIR)/ListenRunTime.cpp					\
 				$(SRV_DIR)/Server.cpp							\

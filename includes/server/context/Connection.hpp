@@ -112,9 +112,9 @@ class Connection
 
 		// ==== utils of resolveServer() ====
 
-		cfg::Server* resolveMatchedServer() const;
-		bool setResolvedServer(cfg::Server* matchedServer);
-		cfg::Server* findServerByHost(const std::string& host) const;
+		const cfg::Server* resolveMatchedServer() const;
+		bool setResolvedServer(const cfg::Server* matchedServer);
+		const cfg::Server* findServerByHost(const std::string& host) const;
 		void resolveLocation();
 		bool isLocationPrefixMatch(
 			const std::string& requestPath,

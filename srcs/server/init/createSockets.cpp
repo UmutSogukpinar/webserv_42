@@ -1,6 +1,7 @@
 // ===== System includes =====
 #include <arpa/inet.h>
 #include <cstring>
+#include <fcntl.h>
 #include <netinet/in.h> 
 #include <sys/socket.h>
 #include <stdexcept>
@@ -12,6 +13,20 @@
 #include "server/exceptions/ServerError.hpp"
 #include "constants/ConfigConstants.hpp"
 #include "utils.hpp"
+
+/**
+ * @brief Sets the given file descriptor to non-blocking mode.
+ *
+ * @throws core::ServerError If fcntl(F_GETFL) or fcntl(F_SETFL) fails.
+ */
+void setNonBlocking(int fd)
+{
+	int flags = fcntl(fd, F_GETFL, 0);
+	if (flags < 0) throw core::ServerError("fcntl(F_GETFL)");
+
+	if (fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0)
+		throw core::ServerError("fcntl(F_SETFL | O_NONBLOCK)");
+}
 
 /**
  * @brief Creates an IPv4 TCP socket.

@@ -16,7 +16,7 @@ static std::string stripPortFromHost(const std::string& host);
 void Connection::resolveServer()
 {
 
-    cfg::Server* matchedServer = resolveMatchedServer();
+    const cfg::Server* matchedServer = resolveMatchedServer();
 
     if (!setResolvedServer(matchedServer)) return ;
 
@@ -34,12 +34,12 @@ void Connection::resolveServer()
  * @return Pointer to the matched server, or the listener default server if
  * no host match is found.
  */
-cfg::Server* Connection::resolveMatchedServer() const
+const cfg::Server* Connection::resolveMatchedServer() const
 {
     const std::string hostHeader = request_.getHeader(http::HOST_HEADER);
     const std::string hostName = toLower(stripPortFromHost(hostHeader));
 
-    cfg::Server* matchedServer = findServerByHost(hostName);
+    const cfg::Server* matchedServer = findServerByHost(hostName);
 
     if (matchedServer == NULL) 
         matchedServer = listener_->getDefaultServer();
@@ -58,7 +58,7 @@ cfg::Server* Connection::resolveMatchedServer() const
  *
  * @return true if the server was successfully assigned, false otherwise.
  */
-bool Connection::setResolvedServer(cfg::Server* matchedServer)
+bool Connection::setResolvedServer(const cfg::Server* matchedServer)
 {
     if (matchedServer == NULL)
     {
@@ -101,11 +101,11 @@ static std::string stripPortFromHost(const std::string& host)
  *
  * @return Pointer to the matching server, or NULL if no server matches.
  */
-cfg::Server* Connection::findServerByHost(const std::string& host) const
+const cfg::Server* Connection::findServerByHost(const std::string& host) const
 {
-    const std::vector<cfg::Server *> servers =  listener_->getServers();
+    const std::vector<const cfg::Server *>& servers = listener_->getServers();
 
-    std::vector<cfg::Server *>::const_iterator serverIt = servers.begin();
+    std::vector<const cfg::Server *>::const_iterator serverIt = servers.begin();
     for (; serverIt != servers.end(); ++serverIt)
     {
         const cfg::Server& server = **serverIt;
@@ -117,7 +117,7 @@ cfg::Server* Connection::findServerByHost(const std::string& host) const
             const std::string& serverName = *nameIt;
 
             if (toLower(serverName) == host)
-                return (const_cast<cfg::Server*>(&server));
+                return (&server);
         }
     }
 
