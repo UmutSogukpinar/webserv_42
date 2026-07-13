@@ -3,15 +3,10 @@
 
 // ======= Built-in includes =======
 # include <sys/types.h>
+# include <stdint.h>
 # include <ctime>
 # include <set>
 # include <vector>
-
-// ======= Custom includes =======
-# include "../../constants/HttpConstants.hpp"
-# include "../../http/Response.hpp"
-# include "../../http/Request.hpp"
-# include "Connection.hpp"
 
 // ===== forward declaration =====
 
@@ -66,91 +61,4 @@ class ASocketContext
 
 		bool isMarkedForDeletion() const;
 };
-
-class ListenerContext : public ASocketContext
-{
-	public:
-		ListenerContext(int fd, core::ListenerRuntime *listener);
-		~ListenerContext();
-
-		void handleEvent(uint32_t events);
-
-	private:
-		void acceptDrain(int epfd);
-		void setupClient(int epfd, int clientFd);
-		void registerClientToEpoll(
-			int epfd,
-			int clientFd,
-			ASocketContext *clientCtx);
-};
-
-enum CgiContextType
-{
-	CGI_INPUT_CONTEXT,
-	CGI_OUTPUT_CONTEXT
-};
-
-class CgiContext;
-
-class ClientContext : public ASocketContext
-{
-	private:
-		Connection conn_;
-		bool cgiRegistered_;
-		std::time_t requestStartedAt_;
-		std::time_t bodyStartedAt_;
-		std::time_t writeStartedAt_;
-		CgiContext* cgiInputCtx_;
-		CgiContext* cgiOutputCtx_;
-
-	public:
-		ClientContext(int fd, core::ListenerRuntime *listener);
-		~ClientContext();
-
-		void handleEvent(uint32_t events);
-		void handleTimeout(std::time_t now);
-		bool handleRead();
-		bool handleWrite();
-		bool handleCgiInputEvent(uint32_t events);
-		bool handleCgiOutputEvent(uint32_t events);
-		bool hasImmediateCgiWork() const;
-		bool handleCgiTimeout(CgiContextType type);
-		void unregisterCgiContext(CgiContext* ctx, CgiContextType type);
-
-
-
-	private:
-		bool handleReadEvent(uint32_t events);
-		bool handleWriteEvent(uint32_t events);
-		bool shouldCloseFromEvents(uint32_t events) const;
-
-		void process();
-		void registerCgiContexts();
-		void cleanupCgiContext(CgiContext*& ctx);
-		void cleanupCgiContexts();
-		void resetRequestTimers();
-		void updateBodyTimer();
-		void updateWriteTimer();
-
-
-};
-
-class CgiContext : public ASocketContext
-{
-	private:
-		ClientContext* client_;
-		CgiContextType type_;
-
-	public:
-		CgiContext(
-			int fd,
-			ClientContext* client,
-			CgiContextType type);
-		~CgiContext();
-
-		void handleEvent(uint32_t events);
-		void handleTimeout(std::time_t now);
-		void detachClient();
-};
-
 #endif

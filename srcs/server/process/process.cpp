@@ -6,7 +6,6 @@
 #include "../../includes/cgi/CGIError.hpp"
 #include "../../includes/cgi/CGIHandler.hpp"
 #include "../../includes/server/context/Connection.hpp"
-#include "../../includes/server/context/ASocketContext.hpp"
 #include "../../includes/config/directives/Location.hpp"
 #include "../../includes/config/directives/Server.hpp"
 

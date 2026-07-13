@@ -3,6 +3,7 @@
 
 // ====== Standard Library Includes ======
 # include <csignal>
+# include <stdint.h>
 # include <deque>
 # include <map>
 # include <utility>
@@ -10,7 +11,8 @@
 
 // ====== Custom includes ======
 # include "../config/Config.hpp"
-# include "context/ASocketContext.hpp"
+
+class ASocketContext;
 
 extern volatile sig_atomic_t g_running;
 

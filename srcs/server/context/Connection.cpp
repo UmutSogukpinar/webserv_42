@@ -2,7 +2,7 @@
 #include <cstddef>
 #include <string>
 
-#include "server/context/ASocketContext.hpp"
+#include "server/context/Connection.hpp"
 #include "utils.hpp"
 #include "server/Server.hpp"
 

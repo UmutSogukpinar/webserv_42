@@ -1,5 +1,5 @@
 // ===== Custom includes =====
-#include "../../includes/server/context/ASocketContext.hpp"
+#include "../../includes/server/context/Connection.hpp"
 #include "../../includes/server/Server.hpp"
 #include "../../includes/config/directives/Server.hpp"
 

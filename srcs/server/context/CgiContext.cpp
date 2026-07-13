@@ -4,7 +4,8 @@
 // ===== Custom includes =====
 #include "cgi/CGIHandler.hpp"
 #include "constants/CgiConstants.hpp"
-#include "server/context/ASocketContext.hpp"
+#include "server/context/CgiContext.hpp"
+#include "server/context/ClientContext.hpp"
 #include "utils.hpp"
 
 /**

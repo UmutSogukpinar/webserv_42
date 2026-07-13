@@ -5,6 +5,7 @@
 
 // ===== Custom includes =====
 #include "../../includes/server/Server.hpp"
+#include "../../includes/server/context/ASocketContext.hpp"
 #include "../../includes/server/exceptions/ServerError.hpp"
 #include "../../includes/utils/utils.hpp"
 

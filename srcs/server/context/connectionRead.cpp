@@ -2,7 +2,7 @@
 #include <cstring>
 #include <string>
 
-#include "server/context/ASocketContext.hpp"
+#include "server/context/Connection.hpp"
 #include "utils.hpp"
 
 /**

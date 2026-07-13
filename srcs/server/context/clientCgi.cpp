@@ -8,7 +8,7 @@
 #include "cgi/CGIError.hpp"
 #include "server/Server.hpp"
 #include "server/exceptions/ServerError.hpp"
-#include "server/context/ASocketContext.hpp"
+#include "server/context/ClientContext.hpp"
 
 /**
  * @brief Registers CGI pipe contexts in epoll for the active request.

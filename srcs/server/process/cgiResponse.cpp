@@ -3,7 +3,6 @@
 
 #include "../../includes/utils/utils.hpp"
 #include "../../includes/server/context/Connection.hpp"
-#include "../../includes/server/context/ASocketContext.hpp"
 
 struct CgiOutputParts
 {
