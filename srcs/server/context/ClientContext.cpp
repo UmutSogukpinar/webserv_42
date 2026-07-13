@@ -14,6 +14,24 @@
 #include "server/context/ASocketContext.hpp"
 #include "constants/ServerConstants.hpp"
 
+/**
+ * @brief Checks whether an active operation exceeded its timeout.
+ *
+ * @param startedAt Timestamp at which the operation started.
+ * @param now Current timestamp.
+ * @param timeoutSeconds Maximum allowed duration in seconds.
+ *
+ * @return true when the active operation has a start time and timed out.
+ */
+static bool hasTimedOut(
+    std::time_t startedAt,
+    std::time_t now,
+    std::time_t timeoutSeconds)
+{
+    return (startedAt != 0
+        && now - startedAt >= timeoutSeconds);
+}
+
 // ============= Ctor & Dtor =============
 
 /**
@@ -96,26 +114,26 @@ void ClientContext::handleTimeout(std::time_t now)
     if (conn_.isCgiRunning()) return ;
 
     const ConnectionState state = conn_.getState();
+    std::time_t startedAt = 0;
+    std::time_t timeout = 0;
 
-    if ((state == READING_HEADERS || state == RESOLVING_SERVER)
-        && requestStartedAt_ != 0
-        && now - requestStartedAt_ >= server_limits::HEADER_TIMEOUT_SECONDS)
+    if (state == READING_HEADERS || state == RESOLVING_SERVER)
     {
-        markForDeletion();
-        return ;
+        startedAt = requestStartedAt_;
+        timeout = server_limits::HEADER_TIMEOUT_SECONDS;
+    }
+    else if (state == READING_BODY)
+    {
+        startedAt = bodyStartedAt_;
+        timeout = server_limits::BODY_TIMEOUT_SECONDS;
+    }
+    else if (state == WRITING)
+    {
+        startedAt = writeStartedAt_;
+        timeout = server_limits::WRITE_TIMEOUT_SECONDS;
     }
 
-    if (state == READING_BODY
-        && bodyStartedAt_ != 0
-        && now - bodyStartedAt_ >= server_limits::BODY_TIMEOUT_SECONDS)
-    {
-        markForDeletion();
-        return ;
-    }
-
-    if (state == WRITING
-        && writeStartedAt_ != 0
-        && now - writeStartedAt_ >= server_limits::WRITE_TIMEOUT_SECONDS)
+    if (hasTimedOut(startedAt, now, timeout))
     {
         markForDeletion();
         return ;
@@ -123,8 +141,7 @@ void ClientContext::handleTimeout(std::time_t now)
 
     if (requestStartedAt_ != 0) return ;
 
-    if (now - getLastActivity()
-        >= server_limits::CLIENT_IDLE_TIMEOUT_SECONDS)
+    if (now - getLastActivity() >= server_limits::CLIENT_IDLE_TIMEOUT_SECONDS)
         markForDeletion();
 }
 
