@@ -5,8 +5,6 @@
 # include <string>
 # include <stdint.h>
 
-#define IPV4_ANY_ADDRESS "0.0.0.0"
-
 namespace cfg
 {
     class ListenDirective

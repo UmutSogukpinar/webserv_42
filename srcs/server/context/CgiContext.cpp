@@ -3,6 +3,7 @@
 
 // ===== Custom includes =====
 #include "cgi/CGIHandler.hpp"
+#include "constants/CgiConstants.hpp"
 #include "server/context/ASocketContext.hpp"
 #include "utils.hpp"
 
@@ -74,7 +75,7 @@ void CgiContext::handleTimeout(std::time_t now)
         return;
     }
 
-    if (now - getLastActivity() < cgi::CGI_TIMEOUT_SECONDS)
+    if (now - getLastActivity() < cgi::TIMEOUT_SECONDS)
         return;
 
     if (client_->handleCgiTimeout(type_))

@@ -25,7 +25,6 @@ namespace cgi
     static const char HTTP_COOKIE[] = "HTTP_COOKIE";
 
     static const char CGI_VERSION_1_1[] = "CGI/1.1";
-    static const int CGI_TIMEOUT_SECONDS = 10;
 }
 
 class CGIHandler

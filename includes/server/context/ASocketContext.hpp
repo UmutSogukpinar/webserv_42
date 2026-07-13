@@ -8,19 +8,10 @@
 # include <vector>
 
 // ======= Custom includes =======
+# include "../../constants/HttpConstants.hpp"
 # include "../../http/Response.hpp"
 # include "../../http/Request.hpp"
 # include "Connection.hpp"
-
-// ========== used constants ==========
-
-namespace http
-{
-	static const std::size_t HEADER_BUFFER_SIZE = 8192; // 8 KB
-	static const std::size_t MAX_BODY_SIZE = 10485760;	// 10 MB
-
-	static const char HEADER_END[] = "\r\n\r\n";
-}
 
 // ===== forward declaration =====
 

@@ -12,6 +12,7 @@
 #include "server/Server.hpp"
 #include "server/exceptions/ServerError.hpp"
 #include "server/context/ASocketContext.hpp"
+#include "constants/ServerConstants.hpp"
 
 // ============= Ctor & Dtor =============
 
@@ -92,18 +93,13 @@ void ClientContext::handleEvent(uint32_t events)
  */
 void ClientContext::handleTimeout(std::time_t now)
 {
-    static const std::time_t CLIENT_IDLE_TIMEOUT_SECONDS = 30;
-    static const std::time_t HEADER_DEADLINE_SECONDS = 10;
-    static const std::time_t BODY_DEADLINE_SECONDS = 30;
-    static const std::time_t WRITE_DEADLINE_SECONDS = 30;
-
     if (conn_.isCgiRunning()) return ;
 
     const ConnectionState state = conn_.getState();
 
     if ((state == READING_HEADERS || state == RESOLVING_SERVER)
         && requestStartedAt_ != 0
-        && now - requestStartedAt_ >= HEADER_DEADLINE_SECONDS)
+        && now - requestStartedAt_ >= server_limits::HEADER_TIMEOUT_SECONDS)
     {
         markForDeletion();
         return ;
@@ -111,7 +107,7 @@ void ClientContext::handleTimeout(std::time_t now)
 
     if (state == READING_BODY
         && bodyStartedAt_ != 0
-        && now - bodyStartedAt_ >= BODY_DEADLINE_SECONDS)
+        && now - bodyStartedAt_ >= server_limits::BODY_TIMEOUT_SECONDS)
     {
         markForDeletion();
         return ;
@@ -119,7 +115,7 @@ void ClientContext::handleTimeout(std::time_t now)
 
     if (state == WRITING
         && writeStartedAt_ != 0
-        && now - writeStartedAt_ >= WRITE_DEADLINE_SECONDS)
+        && now - writeStartedAt_ >= server_limits::WRITE_TIMEOUT_SECONDS)
     {
         markForDeletion();
         return ;
@@ -127,7 +123,8 @@ void ClientContext::handleTimeout(std::time_t now)
 
     if (requestStartedAt_ != 0) return ;
 
-    if (now - getLastActivity() >= CLIENT_IDLE_TIMEOUT_SECONDS)
+    if (now - getLastActivity()
+        >= server_limits::CLIENT_IDLE_TIMEOUT_SECONDS)
         markForDeletion();
 }
 
@@ -182,10 +179,9 @@ bool ClientContext::handleReadEvent(uint32_t events)
  */
 bool ClientContext::handleRead()
 {
-    static const int MAX_READS_PER_EVENT = 16;
     int reads = 0;
 
-	while (reads < MAX_READS_PER_EVENT)
+	while (reads < server_limits::MAX_READS_PER_EVENT)
 	{
 		char buffer[BUFFER_SIZE];
 		const ssize_t bytes = recv(fd_, buffer, sizeof(buffer), 0);
@@ -248,10 +244,9 @@ bool ClientContext::handleWriteEvent(uint32_t events)
  */
 bool ClientContext::handleWrite()
 {
-    static const int MAX_WRITES_PER_EVENT = 16;
     int writes = 0;
 
-    while (writes < MAX_WRITES_PER_EVENT)
+    while (writes < server_limits::MAX_WRITES_PER_EVENT)
     {
         if (!conn_.hasPendingWriteData())
         {

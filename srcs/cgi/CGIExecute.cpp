@@ -9,6 +9,7 @@
 #include "../../includes/utils/utils.hpp"
 #include "../../includes/cgi/CGIError.hpp"
 #include "../../includes/cgi/CGIHandler.hpp"
+#include "../../includes/constants/CgiConstants.hpp"
 #include "../../includes/http/Request.hpp"
 #include "../../includes/config/directives/Location.hpp"
 
@@ -236,10 +237,9 @@ bool CGIHandler::readOutput()
 
     checkTimeout();
 
-    static const int MAX_READS_PER_EVENT = 16;
     int reads = 0;
 
-    while (reads < MAX_READS_PER_EVENT)
+    while (reads < cgi::MAX_READS_PER_EVENT)
     {
         char buffer[BUFFER_SIZE];
         ssize_t bytesRead = read(
@@ -364,7 +364,7 @@ void CGIHandler::checkTimeout()
 {
     if (childExited_ || startedAt_ == 0) return ;
 
-    if (std::time(NULL) - startedAt_ <= cgi::CGI_TIMEOUT_SECONDS) return ;
+    if (std::time(NULL) - startedAt_ <= cgi::TIMEOUT_SECONDS) return ;
 
     kill(cgiPid_, SIGKILL);
     waitpid(cgiPid_, &childStatus_, 0);
@@ -447,9 +447,7 @@ void CGIHandler::closeOutput()
 
 void CGIHandler::validateBodySize(const std::string& body)
 {
-    const size_t MAX_CGI_OUTPUT_SIZE = 10 * 1024 * 1024; // 10 MB
-
-    if (body.size() > MAX_CGI_OUTPUT_SIZE)
+    if (body.size() > cgi::MAX_OUTPUT_SIZE)
     {
         throw CGIError(
             CGIError::INTERNAL_ERROR,

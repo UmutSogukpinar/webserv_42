@@ -10,6 +10,7 @@
 // ===== Custom includes =====
 #include "server/Server.hpp"
 #include "server/exceptions/ServerError.hpp"
+#include "constants/ConfigConstants.hpp"
 #include "utils.hpp"
 
 /**
@@ -64,7 +65,7 @@ static sockaddr_in createAddress(const std::string &ip, uint16_t port)
 	addr.sin_family = AF_INET;
 	addr.sin_port = htons(port);
 
-	if (ip == IPV4_ANY_ADDRESS)
+	if (ip == config_defaults::IP)
 		addr.sin_addr.s_addr = htonl(INADDR_ANY);
 	else if (inet_pton(AF_INET, ip.c_str(), &addr.sin_addr) != 1)
 		throw std::runtime_error("inet_pton: invalid IPv4 address: " + ip);

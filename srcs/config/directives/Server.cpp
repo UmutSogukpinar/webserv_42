@@ -5,6 +5,7 @@
 // ===== Custom includes =====
 #include "../../../includes/config/directives/Server.hpp"
 #include "../../../includes/config/exceptions/ConfigServerError.hpp"
+#include "../../../includes/constants/ConfigConstants.hpp"
 #include "../../../includes/utils/utils.hpp"
 
 // ========== Constructors / Destructor ==========
@@ -253,20 +254,16 @@ void cfg::Server::setDefaultIndexes()
 {
     if (!indexes_.empty()) return ;
 
-    const std::string DEFAULT_INDEX = "index.html";
-
-    indexes_.push_back(ConfigValue<std::string>(DEFAULT_INDEX));
+    indexes_.push_back(ConfigValue<std::string>(config_defaults::INDEX));
 }
 
 void cfg::Server::setDefaultLocations()
 {
     if (!locations_.empty()) return ;
 
-    const std::string DEFAULT_ROOT = "/";
-
     locations_.push_back(
         Location(
-            ConfigValue<std::string>(DEFAULT_ROOT, SourceLocation()),
+            ConfigValue<std::string>(config_defaults::ROOT, SourceLocation()),
             SourceLocation()
         )
     );
@@ -276,12 +273,13 @@ void cfg::Server::setDefaultListens()
 {
     if (!listens_.empty()) return ;
 
-    const std::string DEFAULT_IP = "0.0.0.0";
-    const int DEFAULT_PORT = 8080;
-
     listens_.push_back(
         ConfigValue<ListenDirective>(
-            ListenDirective(DEFAULT_IP, DEFAULT_PORT, false)
+            ListenDirective(
+                config_defaults::IP,
+                config_defaults::PORT,
+                false
+            )
         )
     );
 }

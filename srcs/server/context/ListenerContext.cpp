@@ -10,6 +10,7 @@
 #include "server/Server.hpp"
 #include "server/exceptions/ServerError.hpp"
 #include "server/context/ASocketContext.hpp"
+#include "constants/ServerConstants.hpp"
 
 // ============= Ctor & Dtor =============
 
@@ -60,10 +61,9 @@ void ListenerContext::handleEvent(uint32_t events)
  */
 void ListenerContext::acceptDrain(int epfd)
 {
-    static const int MAX_ACCEPTS_PER_EVENT = 16;
     int accepted = 0;
 
-    while (g_running && accepted < MAX_ACCEPTS_PER_EVENT)
+    while (g_running && accepted < server_limits::MAX_ACCEPTS_PER_EVENT)
     {
         sockaddr_storage addr;
         socklen_t addrlen = sizeof(addr);

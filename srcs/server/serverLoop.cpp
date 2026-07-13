@@ -9,6 +9,7 @@
 #include "../../includes/server/Server.hpp"
 #include "../../includes/server/context/ASocketContext.hpp"
 #include "../../includes/server/exceptions/ServerError.hpp"
+#include "../../includes/constants/ServerConstants.hpp"
 
 // forward declaration
 static void deleteContext(ASocketContext* ctx);
@@ -31,16 +32,16 @@ static long nowMs();
  */
 void core::Server::serveLoop()
 {
-    struct epoll_event events[MAX_EVENTS];
-    static const int EPOLL_WAIT_TIMEOUT_MS = 500;
+    struct epoll_event events[server_limits::MAX_EPOLL_EVENTS];
 
     while (g_running)
     {
-        int waitTimeout = readyQueue_.empty() ? EPOLL_WAIT_TIMEOUT_MS : 0;
+        int waitTimeout = readyQueue_.empty()
+            ? server_limits::EPOLL_WAIT_TIMEOUT_MS : 0;
         int nfds = epoll_wait(
             epfd_,
             events,
-            MAX_EVENTS,
+            server_limits::MAX_EPOLL_EVENTS,
             waitTimeout
         );
 
@@ -136,7 +137,6 @@ void core::Server::enqueueContext(
  */
 void core::Server::processReadyQueue()
 {
-    static const long QUEUE_TIMESLICE_MS = 500;
     const long startedAt = nowMs();
 
     while (!readyQueue_.empty() && g_running)
@@ -167,7 +167,7 @@ void core::Server::processReadyQueue()
         else
             ctx->rearmEpoll();
 
-        if (nowMs() - startedAt >= QUEUE_TIMESLICE_MS)
+        if (nowMs() - startedAt >= server_limits::QUEUE_TIMESLICE_MS)
             return ;
     }
 }

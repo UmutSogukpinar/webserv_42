@@ -5,6 +5,7 @@
 
 // ======= Custom includes =======
 #include "../../../includes/config/directives/ListenDirective.hpp"
+#include "../../../includes/constants/ConfigConstants.hpp"
 
 namespace cfg
 {
@@ -14,7 +15,7 @@ namespace cfg
         uint16_t port,
         bool isDefault
     )
-        : ip_(ip.empty() ? IPV4_ANY_ADDRESS : ip),
+        : ip_(ip.empty() ? config_defaults::IP : ip),
           port_(port),
           isDefault_(isDefault)
     {}
