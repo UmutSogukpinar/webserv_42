@@ -210,7 +210,7 @@ bool CGIHandler::writeInput()
     }
     else if (written == status::FAILURE)
     {
-        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+        if (errno == EAGAIN || errno == EINTR)
             return (false);
         if (errno == EPIPE)
             pipeBroken = true;
@@ -267,7 +267,7 @@ bool CGIHandler::readOutput()
             break ;
         }
 
-        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+        if (errno == EAGAIN || errno == EINTR)
             break ;
 
         throw CGIError(

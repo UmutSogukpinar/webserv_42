@@ -47,8 +47,7 @@ void Connection::readingProcess()
             break;
         }
 
-        if (status_ > HTTP_SUCCESS_MAX)
-            break;
+        if (status_ > HTTP_SUCCESS_MAX) break;
 
         const bool stateChanged = (state_ != startingState);
         const bool bufferConsumed = (inputBuffer_.size() != startingBufferSize);

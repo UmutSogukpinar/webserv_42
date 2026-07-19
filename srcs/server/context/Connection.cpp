@@ -13,6 +13,7 @@ Connection::Connection(int clientFd, core::ListenerRuntime *listener)
       status_(HTTP_OK),
       listener_(listener),
       server_(NULL),
+      location_(NULL),
       state_(READING_HEADERS),
       contentLength_(0),
       headersComplete_(false),
@@ -96,6 +97,8 @@ void Connection::writingProcess()
 void Connection::reset()
 {
     status_ = HTTP_OK;
+    server_ = NULL;
+    location_ = NULL;
     state_ = READING_HEADERS;
     headersComplete_ = false;
     keepAlive_ = true;

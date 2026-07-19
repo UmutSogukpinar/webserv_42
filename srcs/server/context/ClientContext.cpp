@@ -219,7 +219,7 @@ bool ClientContext::handleRead()
         // ====== case: bytes < 0 ======
 
 		if (errno == EINTR) continue;
-		if (errno == EAGAIN || errno == EWOULDBLOCK) return (false);
+		if (errno == EAGAIN) return (false);
 
 		throw core::ServerError("recv", "", core::FATAL_HTTP_SERVER_ERROR, errno);
 	}
@@ -308,7 +308,7 @@ bool ClientContext::handleWrite()
 		// ======== bytes < 0 case ========
 
         if (errno == EINTR) continue;
-        if (errno == EAGAIN || errno == EWOULDBLOCK) return (false);
+        if (errno == EAGAIN) return (false);
         if (errno == EPIPE || errno == ECONNRESET) return (true);
 
         throw core::ServerError("send", "", core::FATAL_HTTP_SERVER_ERROR, errno);

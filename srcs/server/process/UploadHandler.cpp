@@ -5,6 +5,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "../../../includes/constants/HttpConstants.hpp"
 #include "../../../includes/utils/utils.hpp"
 #include "../../../includes/server/process/UploadHandler.hpp"
 
@@ -307,16 +308,19 @@ bool UploadHandler::hasPathTraversal(const std::string& fileName)
  */
 std::string UploadHandler::extensionFromContentType(const std::string& contentType)
 {
-    if (contentType == "image/png")
-        return (".png");
-    if (contentType == "image/jpeg")
-        return (".jpg");
-    if (contentType == "text/plain")
-        return (".txt");
-    if (contentType == "application/pdf")
-        return (".pdf");
-    if (contentType == "text/html")
-        return (".html");
+    static const char EXTENSION_PREFIX = '.';
+    static const char DEFAULT_EXTENSION[] = ".bin";
 
-    return (".bin");
+    for (std::size_t i = 0; i < http::mime::TYPE_COUNT; ++i)
+    {
+        if (contentType == http::mime::TYPES[i].contentType)
+        {
+            return (
+                std::string(1, EXTENSION_PREFIX)
+                + http::mime::TYPES[i].extension
+            );
+        }
+    }
+
+    return (DEFAULT_EXTENSION);
 }

@@ -5,6 +5,7 @@
 #include "../../includes/utils/utils.hpp"
 #include "../../includes/cgi/CGIError.hpp"
 #include "../../includes/cgi/CGIHandler.hpp"
+#include "../../includes/constants/HttpConstants.hpp"
 #include "../../includes/server/context/Connection.hpp"
 #include "../../includes/config/directives/Location.hpp"
 #include "../../includes/config/directives/Server.hpp"
@@ -30,7 +31,9 @@ void Connection::processRequest()
 
     if (status_ >= SUCCESS_STATUS_THRESHOLD)
     {
-        if (outputBuffer_.empty()) buildErrorResponse(status_);
+        if (outputBuffer_.empty())
+            buildErrorResponse(status_);
+
         return ;
     }
 
@@ -223,28 +226,14 @@ bool Connection::isMethodAllowed(const std::string& method) const
 {
     if (!location_) return (false);
 
-    const std::set<std::string>&
-    allowed = location_->getAcceptedMethods().getValue();
+    const std::set<std::string>& allowed =
+        location_->getAcceptedMethods().getValue();
 
-    if (method == METHOD_HEAD)
-    {
-        for (std::set<std::string>::const_iterator methodIt = allowed.begin();
-             methodIt != allowed.end(); ++methodIt)
-        {
-            if (*methodIt == METHOD_GET)
-                return (true);
-        }
-    }
+    if (method == METHOD_HEAD && allowed.find(METHOD_GET) != allowed.end())
+        return (true);
 
-    std::set<std::string>::const_iterator methodIt = allowed.begin();
-    for (; methodIt != allowed.end(); ++methodIt)
-    {
-        if (*methodIt == method) return (true);
-    }
-
-    return (false);
+    return (allowed.find(method) != allowed.end());
 }
-
 
 /**
  * @brief Builds a 405 Method Not Allowed response.
@@ -270,7 +259,7 @@ void Connection::buildMethodNotAllowedResponse()
     }
 
     if (!strAllowList.empty())
-        response_.setHeader("Allow", strAllowList);
+        response_.setHeader(http::response::ALLOW_HEADER, strAllowList);
 
     finalizeResponse();
 }
@@ -296,8 +285,11 @@ void Connection::handleRedirect()
     }
 
     beginResponse(static_cast<http_status>(status));
-    response_.setHeader("Location", target);
-    response_.setHeader("Content-Length", "0");
+    response_.setHeader(http::response::LOCATION_HEADER, target);
+    response_.setHeader(
+        http::response::CONTENT_LENGTH_HEADER,
+        http::response::EMPTY_CONTENT_LENGTH
+    );
 
     finalizeResponse();
 }
@@ -311,7 +303,9 @@ void Connection::handleRedirect()
  */
 bool Connection::isPathTraversal(const std::string& path) const
 {
-    return (path.find("..") != std::string::npos);
+    static const char TRAVERSAL_MARKER[] = "..";
+
+    return (path.find(TRAVERSAL_MARKER) != std::string::npos);
 }
 
 
@@ -352,24 +346,20 @@ bool Connection::resolveIndexFile(const std::string& dirPath, std::string& outPa
  */
 std::string Connection::guessContentType(const std::string& path) const
 {
-    const std::string::size_type dot = path.find_last_of('.');
-    if (dot == std::string::npos) return ("application/octet-stream");
+    static const char EXTENSION_SEPARATOR = '.';
+
+    const std::string::size_type dot = path.find_last_of(EXTENSION_SEPARATOR);
+    if (dot == std::string::npos) return (http::mime::DEFAULT_TYPE);
 
     const std::string ext = toLower(path.substr(dot + 1));
 
-    if (ext == "html" || ext == "htm") return ("text/html");
-    if (ext == "css") return ("text/css");
-    if (ext == "js") return ("application/javascript");
-    if (ext == "json") return ("application/json");
-    if (ext == "txt") return ("text/plain");
-    if (ext == "png") return ("image/png");
-    if (ext == "jpg" || ext == "jpeg") return ("image/jpeg");
-    if (ext == "gif") return ("image/gif");
-    if (ext == "svg") return ("image/svg+xml");
-    if (ext == "ico") return ("image/x-icon");
-    if (ext == "pdf") return ("application/pdf");
+    for (std::size_t i = 0; i < http::mime::TYPE_COUNT; ++i)
+    {
+        if (ext == http::mime::TYPES[i].extension)
+            return (http::mime::TYPES[i].contentType);
+    }
 
-    return ("application/octet-stream");
+    return (http::mime::DEFAULT_TYPE);
 }
 
 // ====================== Error response ======================
@@ -382,6 +372,9 @@ std::string Connection::guessContentType(const std::string& path) const
 void Connection::buildErrorResponse(http_status status)
 {
     beginResponse(status);
+
+    if (!server_ && listener_)
+        server_ = resolveMatchedServer();
 
     const std::map<uint16_t, ConfigValue<std::string> >* pages = NULL;
     if (location_) pages = &location_->getErrorPages();
@@ -400,7 +393,10 @@ void Connection::buildErrorResponse(http_status status)
             if (loadFile(pagePath, body, size))
             {
                 response_.setBody(body);
-                response_.setHeader("Content-Type", "text/html");
+                response_.setHeader(
+                    http::response::CONTENT_TYPE_HEADER,
+                    http::mime::HTML
+                );
             }
         }
     }
@@ -431,6 +427,9 @@ void Connection::beginResponse(http_status status)
  */
 std::string Connection::buildFilesystemPath(const std::string& requestPath) const
 {
+    static const std::string::size_type PATH_PREFIX_POSITION = 0;
+    static const char ROOT_PATH[] = "/";
+
     std::string root;
     if (location_) root = location_->getRoot().getValue();
     if (root.empty() && server_) root = server_->getRoot().getValue();
@@ -441,10 +440,11 @@ std::string Connection::buildFilesystemPath(const std::string& requestPath) cons
     if (location_)
     {
         const std::string locPath = location_->getPath().getValue();
-        if (!locPath.empty() && requestPath.find(locPath) == 0)
+        if (!locPath.empty() &&
+            requestPath.find(locPath) == PATH_PREFIX_POSITION)
             relative = requestPath.substr(locPath.length());
 
-        if (relative.empty()) relative = "/";
+        if (relative.empty()) relative = ROOT_PATH;
     }
 
     return (joinPath(root, relative));
@@ -456,9 +456,15 @@ std::string Connection::buildFilesystemPath(const std::string& requestPath) cons
 void Connection::finalizeResponse()
 {
     if (keepAlive_)
-        response_.setHeader("Connection", "keep-alive");
+        response_.setHeader(
+            http::response::CONNECTION_HEADER,
+            http::CONNECTION_OPEN
+        );
     else
-        response_.setHeader("Connection", "close");
+        response_.setHeader(
+            http::response::CONNECTION_HEADER,
+            http::CONNECTION_CLOSE
+        );
 
     outputBuffer_ = response_.build();
     state_ = WRITING;
