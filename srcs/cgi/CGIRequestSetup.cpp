@@ -199,8 +199,8 @@ bool CGIHandler::findScriptEnd(
     std::size_t &extensionStartPos
 )
 {
-    const std::vector<ConfigValue<std::string> > &
-        extensions =location_->getCgiExtensions();
+    const std::vector<ConfigValue<std::string> >& extensions =
+        location_->getCgiExtensions();
     const std::string &requestPath = request_->getPath();
     const char SLASH = '/';
 
@@ -230,11 +230,3 @@ bool CGIHandler::findScriptEnd(
     }
     return (false);
 }
-
-// ================== utils of destructor ==================
-
-/**
- * @brief Closes a file descriptor and resets it to INVALID_FD.
- *
- * @param fd File descriptor reference to close and reset.
- */
