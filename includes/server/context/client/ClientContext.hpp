@@ -47,8 +47,16 @@ class ClientContext : public ASocketContext
 
 		void process();
 		void registerCgiContexts();
+		CgiContext* createCgiContext(
+			int fd,
+			CgiContextType type,
+			uint32_t events,
+			const char* operation
+		);
 		void cleanupCgiContext(CgiContext*& ctx);
 		void cleanupCgiContexts();
+		void prepareResponseWrite();
+		void prepareNextRequest();
 		void resetRequestTimers();
 		void updateBodyTimer();
 		void updateWriteTimer();

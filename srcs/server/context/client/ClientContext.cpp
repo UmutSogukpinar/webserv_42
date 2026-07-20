@@ -96,7 +96,7 @@ void ClientContext::handleEvent(uint32_t events)
     }
 
     if (conn_.doesRequestFinish())
-        updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+        prepareResponseWrite();
 
     if (handleWriteEvent(events)) return ;
 }
@@ -170,6 +170,25 @@ void ClientContext::process()
 
     conn_.processRequest();
     updateWriteTimer();
+}
+
+/**
+ * @brief Arms the client socket to send a completed HTTP response.
+ */
+void ClientContext::prepareResponseWrite()
+{
+    cgiRegistered_ = false;
+    updateWriteTimer();
+    updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+}
+
+/**
+ * @brief Restores read-only interest for the next keep-alive request.
+ */
+void ClientContext::prepareNextRequest()
+{
+    resetRequestTimers();
+    updateEvents(EPOLLIN | EPOLLRDHUP);
 }
 
 /**

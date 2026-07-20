@@ -109,10 +109,7 @@ bool ClientContext::finishResponseWrite()
 
     const bool shouldClose = conn_.wantsClose();
     if (!shouldClose)
-    {
-        resetRequestTimers();
-        updateEvents(EPOLLIN | EPOLLRDHUP);
-    }
+        prepareNextRequest();
 
     return (shouldClose);
 }

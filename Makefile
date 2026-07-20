@@ -68,7 +68,12 @@ SRC_FILES	:=	main.cpp										\
 				$(SRV_DIR)/ListenRunTime.cpp					\
 				$(SRV_DIR)/Server.cpp							\
 				$(CGI_DIR)/CGIHandler.cpp						\
+				$(CGI_DIR)/CGIRequestSetup.cpp				\
+				$(CGI_DIR)/CGIEnvironment.cpp				\
 				$(CGI_DIR)/CGIExecute.cpp						\
+				$(CGI_DIR)/CGIInput.cpp						\
+				$(CGI_DIR)/CGIOutput.cpp					\
+				$(CGI_DIR)/CGIProcess.cpp					\
 				$(CGI_DIR)/CGIError.cpp							\
 				$(UTILS_DIR)/str.cpp							\
 				$(UTILS_DIR)/sto.cpp							\

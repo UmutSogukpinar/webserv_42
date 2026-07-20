@@ -30,6 +30,13 @@ namespace cgi
 class CGIHandler
 {
     private:
+        enum InputWriteResult
+        {
+            INPUT_WRITE_PROGRESS,
+            INPUT_WRITE_BLOCKED,
+            INPUT_WRITE_BROKEN
+        };
+
         std::map<std::string, std::string> envVariables_;
         std::map<std::string, std::string> cgiExecutables_;
 	
@@ -135,6 +142,7 @@ class CGIHandler
         // ============ utils of parent process ============
 
         void validateBodySize(const std::string& body);
+        InputWriteResult writeBodyChunk(const std::string& body);
         void setupAsyncParentPipes();
         bool checkProcessExit();
         void validateExitStatus() const;

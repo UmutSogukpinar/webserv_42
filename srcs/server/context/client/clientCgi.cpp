@@ -20,50 +20,54 @@ void ClientContext::registerCgiContexts()
 {
     if (cgiRegistered_) return ;
 
-    int inputFd = conn_.getCgiInputFd();
-    if (inputFd >= 0)
-    {
-        CgiContext* inputCtx = new CgiContext(inputFd, this, CGI_INPUT_CONTEXT);
-        try
-        {
-            inputCtx->updateEvents(EPOLLOUT | EPOLLRDHUP);
-        }
-        catch (const core::ServerError&)
-        {
-            delete inputCtx;
-            throw core::ServerError(
-                "epoll_ctl(CGI input)",
-                "",
-                core::FATAL_HTTP_SERVER_ERROR,
-                errno
-            );
-        }
-        cgiInputCtx_ = inputCtx;
-    }
-
-    int outputFd = conn_.getCgiOutputFd();
-    if (outputFd >= 0)
-    {
-        CgiContext* outputCtx =
-            new CgiContext(outputFd, this, CGI_OUTPUT_CONTEXT);
-        try
-        {
-            outputCtx->updateEvents(EPOLLIN | EPOLLRDHUP);
-        }
-        catch (const core::ServerError&)
-        {
-            delete outputCtx;
-            throw core::ServerError(
-                "epoll_ctl(CGI output)",
-                "",
-                core::FATAL_HTTP_SERVER_ERROR,
-                errno
-            );
-        }
-        cgiOutputCtx_ = outputCtx;
-    }
+    cgiInputCtx_ = createCgiContext(
+        conn_.getCgiInputFd(),
+        CGI_INPUT_CONTEXT,
+        EPOLLOUT | EPOLLRDHUP,
+        "epoll_ctl(CGI input)"
+    );
+    cgiOutputCtx_ = createCgiContext(
+        conn_.getCgiOutputFd(),
+        CGI_OUTPUT_CONTEXT,
+        EPOLLIN | EPOLLRDHUP,
+        "epoll_ctl(CGI output)"
+    );
 
     cgiRegistered_ = true;
+}
+
+/**
+ * @brief Creates and arms one epoll context for a CGI pipe descriptor.
+ *
+ * @return The registered context, or NULL when the descriptor is invalid.
+ */
+CgiContext* ClientContext::createCgiContext(
+    int fd,
+    CgiContextType type,
+    uint32_t events,
+    const char* operation
+)
+{
+    if (fd < 0) return (NULL);
+
+    CgiContext* context = new CgiContext(fd, this, type);
+    try
+    {
+        context->updateEvents(events);
+    }
+    catch (const core::ServerError&)
+    {
+        const int errorNumber = errno;
+        delete context;
+        throw core::ServerError(
+            operation,
+            "",
+            core::FATAL_HTTP_SERVER_ERROR,
+            errorNumber
+        );
+    }
+
+    return (context);
 }
 
 /**
@@ -129,7 +133,7 @@ bool ClientContext::handleCgiInputEvent(uint32_t events)
         conn_.failCgi(HTTP_INTERNAL_SERVER_ERROR);
     }
 
-    updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+    prepareResponseWrite();
     return (true);
 }
 
@@ -148,8 +152,7 @@ bool ClientContext::handleCgiOutputEvent(uint32_t events)
         {
             conn_.closeCgiOutput();
             conn_.failCgi(HTTP_BAD_GATEWAY);
-            cgiRegistered_ = false;
-            updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+            prepareResponseWrite();
             return (true);
         }
 
@@ -159,26 +162,20 @@ bool ClientContext::handleCgiOutputEvent(uint32_t events)
         if (conn_.finalizeCgiIfReady())
         {
             conn_.closeCgiOutput();
-            cgiRegistered_ = false;
-            updateWriteTimer();
-            updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+            prepareResponseWrite();
             return (true);
         }
     }
     catch (const CGIError& e)
     {
         conn_.failCgi(static_cast<http_status>(e.getStatusCode()));
-        cgiRegistered_ = false;
-        updateWriteTimer();
-        updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+        prepareResponseWrite();
         return (true);
     }
     catch (const std::exception&)
     {
         conn_.failCgi(HTTP_INTERNAL_SERVER_ERROR);
-        cgiRegistered_ = false;
-        updateWriteTimer();
-        updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+        prepareResponseWrite();
         return (true);
     }
 
@@ -206,9 +203,7 @@ bool ClientContext::handleCgiTimeout(CgiContextType)
 
     if (!conn_.checkCgiTimeout()) return (false);
 
-    cgiRegistered_ = false;
-    updateWriteTimer();
-    updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+    prepareResponseWrite();
     return (true);
 }
 
