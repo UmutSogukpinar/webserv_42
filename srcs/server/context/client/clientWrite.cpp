@@ -67,7 +67,7 @@ bool ClientContext::handleWrite()
  *
  * @throws core::ServerError If send fails with a fatal socket error.
  */
-SendResult ClientContext::sendResponseChunk()
+ClientContext::SendResult ClientContext::sendResponseChunk()
 {
     const ssize_t bytes = send(
         fd_,
