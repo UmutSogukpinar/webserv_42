@@ -1,7 +1,7 @@
 #ifndef CGI_CONTEXT_HPP
 # define CGI_CONTEXT_HPP
 
-# include "ASocketContext.hpp"
+# include "server/context/ASocketContext.hpp"
 
 class ClientContext;
 

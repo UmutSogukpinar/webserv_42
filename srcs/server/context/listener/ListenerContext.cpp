@@ -9,8 +9,8 @@
 #include "utils.hpp"
 #include "server/Server.hpp"
 #include "server/exceptions/ServerError.hpp"
-#include "server/context/ListenerContext.hpp"
-#include "server/context/ClientContext.hpp"
+#include "server/context/listener/ListenerContext.hpp"
+#include "server/context/client/ClientContext.hpp"
 #include "constants/ServerConstants.hpp"
 
 // ============= Ctor & Dtor =============

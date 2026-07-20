@@ -2,7 +2,7 @@
 #include <cstddef>
 #include <string>
 
-#include "server/context/Connection.hpp"
+#include "server/context/connection/Connection.hpp"
 #include "utils.hpp"
 #include "server/Server.hpp"
 

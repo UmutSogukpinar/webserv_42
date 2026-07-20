@@ -2,7 +2,7 @@
 #include <cstring>
 
 #include "../../includes/utils/utils.hpp"
-#include "../../includes/server/context/Connection.hpp"
+#include "server/context/connection/Connection.hpp"
 
 struct CgiOutputParts
 {

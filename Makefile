@@ -52,14 +52,16 @@ SRC_FILES	:=	main.cpp										\
 				$(SRV_DIR)/process/autoIndex.cpp				\
 				$(SRV_DIR)/process/UploadHandler.cpp			\
 				$(SRV_DIR)/process/staticProcess.cpp			\
-				$(SRV_DIR)/context/Connection.cpp				\
+				$(SRV_DIR)/context/connection/Connection.cpp	\
+				$(SRV_DIR)/context/connection/connectionCgi.cpp	\
+				$(SRV_DIR)/context/connection/connectionRead.cpp	\
 				$(SRV_DIR)/context/ASocketContext.cpp			\
-				$(SRV_DIR)/context/ListenerContext.cpp			\
-				$(SRV_DIR)/context/ClientContext.cpp			\
-				$(SRV_DIR)/context/clientCgi.cpp				\
-				$(SRV_DIR)/context/CgiContext.cpp				\
-				$(SRV_DIR)/context/connectionCgi.cpp			\
-				$(SRV_DIR)/context/connectionRead.cpp			\
+				$(SRV_DIR)/context/listener/ListenerContext.cpp	\
+				$(SRV_DIR)/context/client/ClientContext.cpp	\
+				$(SRV_DIR)/context/client/clientCgi.cpp		\
+				$(SRV_DIR)/context/client/clientRead.cpp		\
+				$(SRV_DIR)/context/client/clientWrite.cpp	\
+				$(SRV_DIR)/context/cgi/CgiContext.cpp			\
 				$(SRV_DIR)/init/setupSockets.cpp				\
 				$(SRV_DIR)/init/createSockets.cpp				\
 				$(SRV_DIR)/serverLoop.cpp						\

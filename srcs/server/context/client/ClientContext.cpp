@@ -1,17 +1,9 @@
 // ===== Built-in includes =====
-#include <sys/socket.h>
 #include <sys/epoll.h>
-#include <unistd.h>
-#include <cstring>
-#include <cerrno>
-#include <iostream>
 
 // ===== Custom includes =====
-#include "utils.hpp"
-#include "cgi/CGIError.hpp"
-#include "server/Server.hpp"
 #include "server/exceptions/ServerError.hpp"
-#include "server/context/ClientContext.hpp"
+#include "server/context/client/ClientContext.hpp"
 #include "constants/ServerConstants.hpp"
 
 /**
@@ -87,7 +79,15 @@ void ClientContext::handleEvent(uint32_t events)
         return ;
     }
 
-    if (handleReadEvent(events)) return ;
+    if (events & EPOLLIN)
+    {
+        const bool readEofReached = handleReadEvent(events);
+
+        if (conn_.doesRequestFinish())
+            process();
+        else if (readEofReached)
+            throw core::ServerError("", "", 0);
+    }
 
     if (conn_.isCgiRunning())
     {
@@ -155,169 +155,6 @@ void ClientContext::handleTimeout(std::time_t now)
 bool ClientContext::shouldCloseFromEvents(uint32_t events) const
 {
     return (events & (EPOLLHUP | EPOLLERR | EPOLLRDHUP));
-}
-
-/**
- * @brief Handles readable events for the client connection.
- *
- * @param events The epoll event flags received for this client socket.
- *
- * @return false because this function does not currently stop event handling
- *         by itself.
- *
- * @throws core::ServerError If EOF is reached before the request is complete.
- */
-bool ClientContext::handleReadEvent(uint32_t events)
-{
-    if (!(events & EPOLLIN)) return (false);
-
-    bool readEofReached = handleRead();
-
-    if (conn_.doesRequestFinish())
-    {
-        process();
-        return (false);
-    }
-
-    if (readEofReached) throw core::ServerError("", "", 0);
-
-    return (false);
-}
-
-/**
- * @brief Drains readable bytes from the client socket into the connection.
- *
- * Reads up to a bounded number of chunks so one busy client cannot monopolize
- * the event loop.
- *
- * @return true if the peer closed the socket, false otherwise.
- *
- * @throws core::ServerError If recv fails with a fatal socket error.
- */
-bool ClientContext::handleRead()
-{
-    int reads = 0;
-
-	while (reads < server_limits::MAX_READS_PER_EVENT)
-	{
-		char buffer[BUFFER_SIZE];
-		const ssize_t bytes = recv(fd_, buffer, sizeof(buffer), 0);
-
-		if (bytes > 0)
-		{
-            if (requestStartedAt_ == 0)
-                requestStartedAt_ = std::time(NULL);
-            ++reads;
-			conn_.feed(buffer, bytes);
-			conn_.readingProcess();
-            updateBodyTimer();
-			continue ;
-		}
-
-		if (bytes == 0) return (true);
-
-        // ====== case: bytes < 0 ======
-
-		if (errno == EINTR) continue;
-		if (errno == EAGAIN) return (false);
-
-		throw core::ServerError("recv", "", core::FATAL_HTTP_SERVER_ERROR, errno);
-	}
-
-    if (!conn_.doesRequestFinish())
-        requestQueueRetry();
-
-    return (false);
-}
-
-/**
- * @brief Handles writable epoll events for the client connection.
- *
- * @param events The epoll event flags received for this client socket.
- *
- * @return true if the context was marked for deletion, false otherwise.
- */
-bool ClientContext::handleWriteEvent(uint32_t events)
-{
-    if (!(events & EPOLLOUT)) return (false);
-
-    bool peerClosed = handleWrite();
-    if (peerClosed)
-    {
-        markForDeletion();
-        return (true);
-    }
-
-    return (false);
-}
-
-/**
- * @brief Flushes pending response bytes to the client socket.
- *
- * Writes up to a bounded number of chunks, finalizes the response state when
- * the output buffer is drained, and restores read interest for keep-alive
- * connections.
- *
- * @return true if the peer closed or the response requires closing the socket.
- *
- * @throws core::ServerError If send fails with a fatal socket error.
- */
-bool ClientContext::handleWrite()
-{
-    int writes = 0;
-
-    while (writes < server_limits::MAX_WRITES_PER_EVENT)
-    {
-        if (!conn_.hasPendingWriteData())
-        {
-            conn_.writingProcess();
-            if (!conn_.wantsClose())
-            {
-                resetRequestTimers();
-                updateEvents(EPOLLIN | EPOLLRDHUP);
-            }
-            return (conn_.wantsClose());
-        }
-
-        const ssize_t bytes = send(
-            fd_,
-            conn_.getWriteBufferData(),
-            conn_.getWriteBufferSize(),
-            0
-        );
-
-        if (bytes > 0)
-        {
-            ++writes;
-            conn_.consumeWrittenBytes(static_cast<size_t>(bytes));
-            if (!conn_.hasPendingWriteData())
-            {
-                conn_.writingProcess();
-                if (!conn_.wantsClose())
-                {
-                    resetRequestTimers();
-                    updateEvents(EPOLLIN | EPOLLRDHUP);
-                }
-                return (conn_.wantsClose());
-            }
-            continue ;
-        }
-
-        if (bytes == 0) return (true);
-
-		// ======== bytes < 0 case ========
-
-        if (errno == EINTR) continue;
-        if (errno == EAGAIN) return (false);
-        if (errno == EPIPE || errno == ECONNRESET) return (true);
-
-        throw core::ServerError("send", "", core::FATAL_HTTP_SERVER_ERROR, errno);
-    }
-
-    if (conn_.hasPendingWriteData())
-        requestQueueRetry();
-
-    return (false);
 }
 
 /**

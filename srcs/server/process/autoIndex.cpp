@@ -2,7 +2,7 @@
 #include <dirent.h>
 #include <algorithm>
 
-#include "../../includes/server/context/Connection.hpp"
+#include "server/context/connection/Connection.hpp"
 
 /**
  * @brief Builds an autoindex HTML response for a directory.

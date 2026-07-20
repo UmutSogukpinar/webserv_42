@@ -6,7 +6,7 @@
 #include "../../includes/cgi/CGIError.hpp"
 #include "../../includes/cgi/CGIHandler.hpp"
 #include "../../includes/constants/HttpConstants.hpp"
-#include "../../includes/server/context/Connection.hpp"
+#include "server/context/connection/Connection.hpp"
 #include "../../includes/config/directives/Location.hpp"
 #include "../../includes/config/directives/Server.hpp"
 

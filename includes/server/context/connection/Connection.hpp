@@ -2,10 +2,9 @@
 # define CONNECTION_HPP
 
 // ======= Custom includes =======
-# include "../../http/Response.hpp"
-# include "../../http/Request.hpp"
-
-#  include "../../cgi/CGIHandler.hpp"
+# include "http/Response.hpp"
+# include "http/Request.hpp"
+# include "cgi/CGIHandler.hpp"
 
 
 namespace cfg

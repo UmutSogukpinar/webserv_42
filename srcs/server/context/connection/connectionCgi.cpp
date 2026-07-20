@@ -1,4 +1,4 @@
-#include "../../includes/server/context/Connection.hpp"
+#include "server/context/connection/Connection.hpp"
 #include "../../includes/config/directives/Location.hpp"
 
 /**

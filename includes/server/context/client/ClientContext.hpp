@@ -1,13 +1,21 @@
 #ifndef CLIENT_CONTEXT_HPP
 # define CLIENT_CONTEXT_HPP
 
-# include "ASocketContext.hpp"
-# include "CgiContext.hpp"
-# include "Connection.hpp"
+# include "server/context/ASocketContext.hpp"
+# include "server/context/cgi/CgiContext.hpp"
+# include "server/context/connection/Connection.hpp"
 
 class ClientContext : public ASocketContext
 {
 	private:
+		enum SendResult
+		{
+			SEND_PROGRESS,
+			SEND_RETRY,
+			SEND_BLOCKED,
+			SEND_CLOSED
+		};
+
 		Connection conn_;
 		bool cgiRegistered_;
 		std::time_t requestStartedAt_;
@@ -34,6 +42,8 @@ class ClientContext : public ASocketContext
 		bool handleReadEvent(uint32_t events);
 		bool handleWriteEvent(uint32_t events);
 		bool shouldCloseFromEvents(uint32_t events) const;
+		SendResult sendResponseChunk();
+		bool finishResponseWrite();
 
 		void process();
 		void registerCgiContexts();
