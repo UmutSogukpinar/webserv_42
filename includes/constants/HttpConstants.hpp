@@ -24,11 +24,15 @@ namespace http
 
     namespace response
     {
+        static const char LINE_END[] = "\r\n";
+        static const char FIELD_SEPARATOR[] = ": ";
+        static const char STATUS_SEPARATOR[] = " ";
         static const char ALLOW_HEADER[] = "Allow";
         static const char LOCATION_HEADER[] = "Location";
         static const char CONTENT_LENGTH_HEADER[] = "Content-Length";
         static const char CONTENT_TYPE_HEADER[] = "Content-Type";
         static const char CONNECTION_HEADER[] = "Connection";
+        static const char SET_COOKIE_HEADER[] = "Set-Cookie";
         static const char EMPTY_CONTENT_LENGTH[] = "0";
     }
 

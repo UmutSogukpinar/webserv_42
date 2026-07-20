@@ -1,5 +1,6 @@
 // ===== Custom includes =====
 #include "../../includes/http/Response.hpp"
+#include "../../includes/constants/HttpConstants.hpp"
 #include "../../includes/utils/utils.hpp"
 
 // ================== Constructor & Destructor ==================
@@ -9,7 +10,11 @@
  * 
  * Initializes default status code, reason phrase, and status map.
  */
-http::Response::Response() : statusCode_(HTTP_OK), body_(""), reasonPhrase_("OK")
+http::Response::Response()
+	: statusCode_(HTTP_OK),
+	  version_(HTTP_VERSION_1_1),
+	  body_(""),
+	  reasonPhrase_("OK")
 {
 	initStatusCode();
 }
@@ -53,6 +58,21 @@ void http::Response::setStatus(int statusCode)
 }
 
 /**
+ * @brief Selects the protocol version used in the response status line.
+ *
+ * Unsupported or unavailable request versions fall back to HTTP/1.1.
+ *
+ * @param version HTTP version received in the request line.
+ */
+void http::Response::setVersion(const std::string& version)
+{
+	if (version == HTTP_VERSION_1_0)
+		version_ = HTTP_VERSION_1_0;
+	else
+		version_ = HTTP_VERSION_1_1;
+}
+
+/**
  * @brief Resolves the HTTP reason phrase for a status code.
  *
  * Falls back to "Unknown" when the status code is not part of the
@@ -65,8 +85,9 @@ void http::Response::setStatus(int statusCode)
 std::string http::Response::getReasonPhrase(int statusCode) const
 {
 	std::map<int, std::string>::const_iterator it = statusMap_.find(statusCode);
-	if (it == statusMap_.end())
-		return ("Unknown");
+
+	if (it == statusMap_.end()) return ("Unknown");
+
 	return (it->second);
 }
 
@@ -143,13 +164,11 @@ void http::Response::setCookie(
  */
 void http::Response::setBody(const std::string &body)
 {
-	// Set the body
 	body_ = body;
 
-	// Update Content-Length header
 	std::ostringstream len;
 	len << body.size();
-	headers_["Content-Length"] = len.str();
+	headers_[response::CONTENT_LENGTH_HEADER] = len.str();
 }
 
 /**
@@ -161,15 +180,19 @@ std::string http::Response::build() const
 {
 	// Build the response string
 	std::ostringstream res;
-	res << "HTTP/1.1 " << statusCode_ << " " << reasonPhrase_ << "\r\n";
+	res << version_ << response::STATUS_SEPARATOR
+		<< statusCode_ << response::STATUS_SEPARATOR
+		<< reasonPhrase_ << response::LINE_END;
 
 	// Add headers
 	for (std::map<std::string, std::string>::const_iterator it = headers_.begin(); it != headers_.end(); ++it)
-		res << it->first << ": " << it->second << "\r\n";
+		res << it->first << response::FIELD_SEPARATOR
+			<< it->second << response::LINE_END;
 	for (std::vector<std::string>::const_iterator it = setCookies_.begin(); it != setCookies_.end(); ++it)
-		res << "Set-Cookie: " << *it << "\r\n";
+		res << response::SET_COOKIE_HEADER << response::FIELD_SEPARATOR
+			<< *it << response::LINE_END;
 
-	res << "\r\n" << body_; // ? Blank line to separate headers from body
+	res << response::LINE_END << body_;
 
 	return (res.str());
 }
@@ -227,6 +250,7 @@ void http::Response::initStatusCode()
 void http::Response::reset()
 {
 	statusCode_ = HTTP_OK;
+	version_ = HTTP_VERSION_1_1;
 	reasonPhrase_ = getReasonPhrase(HTTP_OK);
 	body_.clear();
 	headers_.clear();

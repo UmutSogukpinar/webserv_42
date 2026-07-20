@@ -455,6 +455,8 @@ std::string Connection::buildFilesystemPath(const std::string& requestPath) cons
  */
 void Connection::finalizeResponse()
 {
+    response_.setVersion(request_.getVersion());
+
     if (keepAlive_)
         response_.setHeader(
             http::response::CONNECTION_HEADER,

@@ -14,6 +14,7 @@ namespace http
 		
 		private:
 			int									statusCode_;
+			std::string							version_;
 			std::string							body_;
 			std::string							reasonPhrase_;
 			std::map <int, std::string>			statusMap_;
@@ -29,6 +30,7 @@ namespace http
 
 			std::string	build() const;
 			void 		setStatus(int statusCode);
+			void		setVersion(const std::string& version);
 			void 		setBody(const std::string &body);
 			void 		setHeader(const std::string &key, const std::string &value);
 			void 		addSetCookie(const std::string &cookie);
