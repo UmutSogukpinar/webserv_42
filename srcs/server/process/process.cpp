@@ -389,7 +389,8 @@ void Connection::beginResponse(http_status status)
  * @brief Builds a filesystem path for a request path.
  *
  * Uses the matched location root when available, falling back to the server
- * root and then the request path itself.
+ * root. The complete request URI path is appended to the root; the location
+ * prefix selects configuration and is not an alias to be stripped.
  *
  * @param requestPath Path from the parsed request.
  *
@@ -397,27 +398,13 @@ void Connection::beginResponse(http_status status)
  */
 std::string Connection::buildFilesystemPath(const std::string& requestPath) const
 {
-    static const std::string::size_type PATH_PREFIX_POSITION = 0;
-    static const char ROOT_PATH[] = "/";
-
     std::string root;
     if (location_) root = location_->getRoot().getValue();
     if (root.empty() && server_) root = server_->getRoot().getValue();
 
     if (root.empty()) return (requestPath);
 
-    std::string relative = requestPath;
-    if (location_)
-    {
-        const std::string locPath = location_->getPath().getValue();
-        if (!locPath.empty() &&
-            requestPath.find(locPath) == PATH_PREFIX_POSITION)
-            relative = requestPath.substr(locPath.length());
-
-        if (relative.empty()) relative = ROOT_PATH;
-    }
-
-    return (joinPath(root, relative));
+    return (joinPath(root, requestPath));
 }
 
 /**
