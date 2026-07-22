@@ -23,6 +23,7 @@ namespace cfg
         ConfigValue<std::string> redirectUrl_;
 
         ConfigValue<std::string> cgiPass_;
+        ConfigValue<std::string> cgiPassExtension_;
         std::vector<ConfigValue<std::string> > cgiExtensions_;
 
         ConfigValue<int> returnCode_;
@@ -56,6 +57,7 @@ namespace cfg
         const ConfigValue<std::string>& getUploadPath() const;
         const ConfigValue<std::string>& getRedirectUrl() const;
         const ConfigValue<std::string>& getCgiPass() const;
+        const ConfigValue<std::string>& getCgiPassExtension() const;
         const ConfigValue<int>&         getRedirectCode() const;
         const ConfigValue<std::set<std::string> >& getAcceptedMethods() const;
         const std::vector<ConfigValue<std::string> >& getCgiExtensions() const;
@@ -70,6 +72,7 @@ namespace cfg
         void setPath(const ConfigValue<std::string>& path);
         void setUploadPath(const ConfigValue<std::string>& path);
         void setCgiPass(const ConfigValue<std::string>& pass);
+        void setCgiPassExtension(const ConfigValue<std::string>& extension);
         void setReturnCode(const ConfigValue<int>& code);
         void setRedirectUrl(const ConfigValue<std::string> & url);
         void setUploadEnabled(bool enabled);

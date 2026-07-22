@@ -59,6 +59,11 @@ const ConfigValue<std::string>& cfg::Location::getCgiPass() const
     return (cgiPass_);
 }
 
+const ConfigValue<std::string>& cfg::Location::getCgiPassExtension() const
+{
+    return (cgiPassExtension_);
+}
+
 const ConfigValue<int>& cfg::Location::getRedirectCode() const
 {
     return (returnCode_);
@@ -88,7 +93,7 @@ bool cfg::Location::doesHaveReturn() const
 
 bool cfg::Location::doesHaveCgi() const
 {
-	return (hasCgiPass_ && !cgiExtensions_.empty());
+	return (!cgiExtensions_.empty());
 }
 
 bool cfg::Location::doesNotHaveCgi() const
@@ -122,6 +127,13 @@ void cfg::Location::setRedirectUrl(const ConfigValue<std::string>& url)
 void cfg::Location::setCgiPass(const ConfigValue<std::string>& pass)
 {
     cgiPass_ = pass;
+}
+
+void cfg::Location::setCgiPassExtension(
+    const ConfigValue<std::string>& extension
+)
+{
+    cgiPassExtension_ = extension;
 }
 
 
@@ -288,6 +300,12 @@ void cfg::Location::debugPrint() const
                 << (cgiPass_.getValue().empty()
                         ? "<empty>"
                         : cgiPass_.getValue())
+                << "\n";
+
+    g_accessLog << "    cgi_pass_extension: "
+                << (cgiPassExtension_.getValue().empty()
+                        ? "<empty>"
+                        : cgiPassExtension_.getValue())
                 << "\n";
 
     g_accessLog << "    redirect_url: "

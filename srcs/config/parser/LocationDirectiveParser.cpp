@@ -145,9 +145,7 @@ void cfg::Parser::parseCgi(
 {
     if (key == directive::CGI_PASS)
     {
-        const std::string& value = values[0];
-        validateSingleDirectiveValue(values, key, token);
-        parseCgiPass(loc, value, token);
+        parseCgiPass(loc, values, token);
         return ;
     }
 
@@ -229,12 +227,28 @@ void cfg::Parser::parseCgiExtensions(
  */
 void cfg::Parser::parseCgiPass(
     cfg::Location& loc,
-    const std::string& value,
+    const std::vector<std::string>& values,
     const Token& token
 )
 {
+    static const std::size_t EXPECTED_ARG_COUNT = 2;
+
+    if (values.size() != EXPECTED_ARG_COUNT)
+        errorAt(token, "'cgi_pass' requires an executable and an extension");
+
+    const std::string& executable = values[0];
+    const std::string& extension = values[1];
+
+    if (executable.empty())
+        errorAt(token, "empty executable in 'cgi_pass' directive");
+    if (!isValidCgiExtension(extension))
+        errorAt(token, "invalid CGI extension in 'cgi_pass' directive");
+
     loc.setHasCgiPass(true);
-    loc.setCgiPass(ConfigValue<std::string>(value, token, file_));
+    loc.setCgiPass(ConfigValue<std::string>(executable, token, file_));
+    loc.setCgiPassExtension(
+        ConfigValue<std::string>(extension, token, file_)
+    );
 }
 
 /**

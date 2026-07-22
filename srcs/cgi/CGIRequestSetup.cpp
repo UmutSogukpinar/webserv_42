@@ -1,4 +1,5 @@
 #include <cstring>
+#include <iostream>
 #include <unistd.h>
 #include <sys/stat.h>
 
@@ -13,30 +14,51 @@
 /**
  * @brief Builds argv for the configured CGI interpreter and script.
  *
- * @throws CGIError if the extension is not mapped to any executable.
+ * Falls back to direct script execution when the extension has no configured
+ * or built-in interpreter. In that case the executable script's shebang is
+ * responsible for selecting the interpreter.
  */
 void CGIHandler::buildArgv()
 {
-    std::map<std::string, std::string>::
-    const_iterator cgiExecutable = cgiExecutables_.find(scriptExtension_);
+    std::string interpreterPath = cgiPass_;
+    bool executeScriptDirectly = false;
 
-    if (cgiExecutable == cgiExecutables_.end())
+    if (interpreterPath.empty())
     {
-        throw CGIError(
-            CGIError::INTERNAL_ERROR,
-            HTTP_INTERNAL_SERVER_ERROR,
-            "No executable found for the requested CGI script extension"
-        );
+        std::map<std::string, std::string>::const_iterator cgiExecutable =
+            cgiExecutables_.find(scriptExtension_);
+
+        if (cgiExecutable == cgiExecutables_.end())
+        {
+            std::cerr << YELLOW << WARNING << RESET << SPACE
+                      << "No CGI interpreter configured for extension "
+                      << scriptExtension_
+                      << "; executing script directly" << std::endl;
+            g_accessLog << WARNING << SPACE
+                        << "No CGI interpreter configured for extension "
+                        << scriptExtension_
+                        << "; executing script directly" << std::endl;
+            executeScriptDirectly = true;
+        }
+        else
+            interpreterPath = cgiExecutable->second;
     }
 
-    const std::string& interpreterPath = cgiExecutable->second;
+    if (executeScriptDirectly)
+    {
+        argv_ = new char*[2];
+        argv_[0] = strdup(scriptPath_.c_str());
+        argv_[1] = NULL;
+    }
+    else
+    {
+        argv_ = new char*[3];
+        argv_[0] = strdup(interpreterPath.c_str());
+        argv_[1] = strdup(scriptPath_.c_str());
+        argv_[2] = NULL;
+    }
 
-    argv_ = new char*[3];
-    argv_[0] = strdup(interpreterPath.c_str());
-    argv_[1] = strdup(scriptPath_.c_str());
-    argv_[2] = NULL;
-
-    if (!argv_[0] || !argv_[1])
+    if (!argv_[0] || (!executeScriptDirectly && !argv_[1]))
     {
         throw CGIError(
             CGIError::INTERNAL_ERROR,
@@ -134,7 +156,6 @@ void CGIHandler::parseLocationAndRequest()
 
     root_ = location_->getRoot().getValue();
     cookies_ = request_->getRawCookies();
-    cgiPass_ = location_->getCgiPass().getValue();
     queryString_ = request_->getQueryString();
 
     if (!parsePathInfo())
@@ -150,6 +171,9 @@ void CGIHandler::parseLocationAndRequest()
             HTTP_NOT_FOUND,
             "CGI script could not be resolved from request path"
         );
+
+    if (location_->getCgiPassExtension().getValue() == scriptExtension_)
+        cgiPass_ = location_->getCgiPass().getValue();
 }
 
 /**

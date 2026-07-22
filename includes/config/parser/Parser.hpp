@@ -270,7 +270,7 @@ namespace cfg
 
             void parseCgiPass(
                 Location& loc,
-                const std::string& value,
+                const std::vector<std::string>& values,
                 const Token& token
             );
 

@@ -226,6 +226,26 @@ void cfg::Location::validateCgiConfiguration() const
             cgiPass_.getLocation()
         );
 
+    const std::string& extension = cgiPassExtension_.getValue();
+    bool extensionIsConfigured = false;
+    std::vector<ConfigValue<std::string> >::const_iterator it =
+        cgiExtensions_.begin();
+
+    for (; it != cgiExtensions_.end(); ++it)
+    {
+        if (it->getValue() == extension)
+        {
+            extensionIsConfigured = true;
+            break ;
+        }
+    }
+
+    if (!extensionIsConfigured)
+        throw ConfigLocationError(
+            "cgi_pass extension must also be listed in cgi_ext",
+            cgiPassExtension_.getLocation()
+        );
+
 }
 
 /**
