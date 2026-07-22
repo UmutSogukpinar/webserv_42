@@ -14,6 +14,7 @@ namespace cgi
 {
     static const char GATEWAY_INTERFACE_ENV[] = "GATEWAY_INTERFACE";
     static const char REQUEST_METHOD_ENV[] = "REQUEST_METHOD";
+    static const char REQUEST_URI_ENV[] = "REQUEST_URI";
     static const char QUERY_STRING_ENV[] = "QUERY_STRING";
     static const char PATH_INFO_ENV[] = "PATH_INFO";
     static const char SCRIPT_NAME_ENV[] = "SCRIPT_NAME";

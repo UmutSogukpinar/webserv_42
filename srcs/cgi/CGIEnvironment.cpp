@@ -52,6 +52,7 @@ void CGIHandler::buildEnvVariables()
 
     envVariables_[cgi::GATEWAY_INTERFACE_ENV] = cgi::CGI_VERSION_1_1;
     envVariables_[cgi::REQUEST_METHOD_ENV] = request_->getMethod();
+    envVariables_[cgi::REQUEST_URI_ENV] = pathInfo_;
     envVariables_[cgi::QUERY_STRING_ENV] = queryString_;
     envVariables_[cgi::PATH_INFO_ENV] = pathInfo_;
     envVariables_[cgi::SCRIPT_NAME_ENV] = scriptName_;

@@ -7,47 +7,61 @@ on:
 
 jobs:
   build-and-test:
-      runs-on: ubuntu-24.04
-      timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
 
-      steps:
-        - name: Checkout repository
-          uses: actions/checkout@v7
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
 
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            curl \
+            python3 \
+            nodejs \
+            npm \
+            netcat-openbsd \
+            siege
 
-        - name: Install dependencies
-          run: |
-            sudo apt-get update
-            sudo apt-get install -y \
-              curl \
-              python3 \
-              nodejs npm \
-              netcat-openbsd \
-              siege
+      - name: Build webserv
+        run: make
 
+      - name: Check executable
+        run: test -x ./webserv
 
-        - name: Build webserv
-          run: |
-            make
+      - name: Start webserv
+        run: |
+          ./webserv config/default.conf > server_output.txt 2>&1 &
+          echo $! > server.pid
 
+          for i in {1..10}; do
+            if nc -z localhost 18080 && nc -z localhost 18081; then
+              echo "Webserv is ready."
+              exit 0
+            fi
+            sleep 1
+          done
 
-        - name: Check executable
-          run: |
-            test -x ./webserv
+          echo "Webserv failed to start."
+          cat server_output.txt || true
+          exit 1
 
+      - name: Run siege tests
+        run: |
+          siege -c 500 -t 1M http://localhost:18080/ &
+          PID1=$!
 
-        - name: Run siege tests
-          run: |
-            siege -c 500 -t 1M http://localhost:18080/ &
-            PID1=$!
+          siege -c 500 -t 1M http://localhost:18081/ &
+          PID2=$!
 
-            siege -c 500 -t 1M http://localhost:18081/ &
-            PID2=$!
+          wait $PID1
+          wait $PID2
 
-            wait $PID1
-            wait $PID2
-
-
-        # - name: Run cgi tests
-        #   run: |
-        #     test/cgi_tester http://localhost:18080/
+      - name: Stop webserv
+        if: always()
+        run: |
+          if [ -f server.pid ]; then
+            kill "$(cat server.pid)" 2>/dev/null || true
+          fi
