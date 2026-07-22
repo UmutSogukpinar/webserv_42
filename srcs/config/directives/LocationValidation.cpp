@@ -40,8 +40,10 @@ static bool containsControlCharacters(const std::string& value)
  *
  * Throws ConfigLocationError if any validation rule is violated.
  */
-void cfg::Location::validate(const SourceLocation & srcLoc) const
+void cfg::Location::validate(const SourceLocation & srcLoc)
 {
+    setDefaultAllowedMethods();
+
     std::string path = path_.getValue();
 
     if (path.empty())

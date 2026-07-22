@@ -34,7 +34,7 @@ namespace cfg
 			void cascade();
 
             // ========== Validation ==========
-            void validate() const;
+            void validate();
             void validateDefaultServers() const;
 
             // ============= Debug =============

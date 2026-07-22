@@ -189,7 +189,7 @@ void cfg::Server::cascade()
  * @throws configServerError If the server block has no listen directive.
  * @throws configServerError If any listen directive or location block is invalid.
  */
-void cfg::Server::validate() const
+void cfg::Server::validate()
 {
     if (listens_.empty())
         throw configServerError("server block has no listen directive", srcLoc_);
@@ -198,7 +198,7 @@ void cfg::Server::validate() const
     for (; listen != listens_.end(); ++listen)
         listen->getValue().validate();
 
-    std::vector<cfg::Location>::const_iterator loc = locations_.begin();
+    std::vector<cfg::Location>::iterator loc = locations_.begin();
     for (; loc != locations_.end(); ++loc) loc->validate(loc->getSrcLoc());
 }
 

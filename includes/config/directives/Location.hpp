@@ -95,7 +95,7 @@ namespace cfg
 
         // =============== Validation ===============
 
-        void validate(const SourceLocation & srcLoc) const;
+        void validate(const SourceLocation & srcLoc);
 
         // =============== Debug ===============
 

@@ -74,13 +74,13 @@ void cfg::Config::cascade()
  *
  * @throws std::exception if any server validation fails
  */
-void cfg::Config::validate() const
+void cfg::Config::validate()
 {
     if (servers_.empty()) 
         throw std::runtime_error("config error: no server blocks defined");
     
     validateDefaultServers();
-    std::vector<cfg::Server>::const_iterator server = servers_.begin();
+    std::vector<cfg::Server>::iterator server = servers_.begin();
     try
     {
         for (; server != servers_.end(); ++server) server->validate();

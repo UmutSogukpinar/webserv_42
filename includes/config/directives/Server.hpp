@@ -65,7 +65,7 @@ namespace cfg
 
 		// ===== Validation =====
 
-		void validate() const;
+		void validate();
 
 
         // =========== Utils of setDefaults() ===========
