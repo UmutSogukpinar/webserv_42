@@ -288,39 +288,6 @@ void Connection::handleDirectoryGetHead(
 }
 
 /**
- * @brief Checks whether a directory request should be redirected.
- *
- * @param requestPath Original request path from the client.
- *
- * @return True if a redirect is required, false otherwise.
- */
-bool Connection::shouldRedirectDirectory(const std::string& requestPath) const
-{
-    char SLASH = '/';
-
-    return (
-        !requestPath.empty() &&
-        requestPath[requestPath.length() - 1] != SLASH
-    );
-}
-
-/**
- * @brief Builds a 301 redirect response for a directory path.
- *
- * Adds a trailing slash to the Location header and finalizes an empty
- * 301 Moved Permanently response.
- *
- * @param requestPath Original directory request path.
- */
-void Connection::buildDirectoryRedirectResponse(const std::string& requestPath)
-{
-    beginResponse(HTTP_MOVED_PERMANENTLY);
-    response_.setHeader("Location", requestPath + "/");
-    response_.setHeader("Content-Length", "0");
-    finalizeResponse();
-}
-
-/**
  * @brief Attempts to resolve and serve an index file from a directory.
  *
  * If an index file exists, builds the file response immediately.

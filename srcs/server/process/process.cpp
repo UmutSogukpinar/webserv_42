@@ -265,36 +265,6 @@ void Connection::buildMethodNotAllowedResponse()
 }
 
 /**
- * @brief Builds a configured redirect response for the resolved location.
- */
-void Connection::handleRedirect()
-{
-    const int status = location_->getRedirectCode().getValue();
-    const std::string& target = location_->getRedirectUrl().getValue();
-
-    if (target.empty() ||
-        (status != HTTP_MOVED_PERMANENTLY &&
-        status != HTTP_FOUND &&
-        status != HTTP_SEE_OTHER &&
-        status != HTTP_TEMPORARY_REDIRECT &&
-        status != HTTP_PERMANENT_REDIRECT)
-    )
-    {
-        setError(HTTP_INTERNAL_SERVER_ERROR);
-        return ;
-    }
-
-    beginResponse(static_cast<http_status>(status));
-    response_.setHeader(http::response::LOCATION_HEADER, target);
-    response_.setHeader(
-        http::response::CONTENT_LENGTH_HEADER,
-        http::response::EMPTY_CONTENT_LENGTH
-    );
-
-    finalizeResponse();
-}
-
-/**
  * @brief Checks whether a request path contains path traversal.
  *
  * @param path Request path to inspect.

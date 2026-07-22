@@ -48,6 +48,7 @@ SRC_FILES	:=	main.cpp										\
 				$(HTTP_DIR)/Response.cpp						\
 				$(SRV_DIR)/exceptions/ServerError.cpp			\
 				$(SRV_DIR)/process/process.cpp					\
+				$(SRV_DIR)/process/redirectProcess.cpp		\
 				$(SRV_DIR)/process/cgiResponse.cpp				\
 				$(SRV_DIR)/process/autoIndex.cpp				\
 				$(SRV_DIR)/process/UploadHandler.cpp			\
