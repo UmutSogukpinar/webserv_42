@@ -1,5 +1,6 @@
 #include <set>
 #include <cerrno>
+#include <fcntl.h>
 #include <fstream>
 #include <sstream>
 #include <unistd.h>
@@ -332,27 +333,32 @@ void Connection::handleFileGetHead(const std::string& fullPath, bool isHead)
  */
 void Connection::buildFileResponse(const std::string& fullPath, bool isHead)
 {
-    size_t size = 0;
-    std::string body;
+    struct stat st;
 
-    if (!loadFile(fullPath, body, size))
+    if (!getPathStat(fullPath, st) || !isRegularFileMode(st.st_mode))
     {
         setError(HTTP_FORBIDDEN);
         return ;
     }
 
+    closeResponseFile();
+
+    if (!isHead && st.st_size > 0)
+    {
+        responseFileFd_ = open(fullPath.c_str(), O_RDONLY);
+        if (responseFileFd_ < 0)
+        {
+            setError(HTTP_FORBIDDEN);
+            return ;
+        }
+        responseFileSize_ = st.st_size;
+        responseFileOffset_ = 0;
+    }
+
     beginResponse(HTTP_OK);
     response_.setHeader("Content-Type", guessContentType(fullPath));
-
-    if (isHead)
-    {
-        response_.setBody("");
-        response_.setHeader("Content-Length", toStr(size));
-    }
-    else
-    {
-        response_.setBody(body);
-    }
+    response_.setBody("");
+    response_.setHeader("Content-Length", toStr(st.st_size));
 
     finalizeResponse();
 }
@@ -382,7 +388,8 @@ static bool readFileContent(const std::string& path, std::string& out)
 /**
  * @brief Loads a regular file while reporting its size.
  *
- * Rejects non-regular files and files above the configured static size limit.
+ * Used for small buffered resources such as configured error pages. Static
+ * GET/HEAD responses use sendfile() instead of this buffered helper.
  *
  * @param path Filesystem path to load.
  * @param out Destination for file contents.
@@ -397,7 +404,7 @@ bool Connection::loadFile(
 ) const
 {
     struct stat st;
-    const int MAX_FILE_SIZE_BYTES = 10 * SizeUnit::MB;
+    const int MAX_BUFFERED_FILE_SIZE_BYTES = 10 * SizeUnit::MB;
 
     if (!getPathStat(path, st)) return (false);
 
@@ -405,7 +412,7 @@ bool Connection::loadFile(
 
     size = static_cast<size_t>(st.st_size);
 
-    if (size > MAX_FILE_SIZE_BYTES) return (false);
+    if (size > MAX_BUFFERED_FILE_SIZE_BYTES) return (false);
 
     return (readFileContent(path, out));
 }

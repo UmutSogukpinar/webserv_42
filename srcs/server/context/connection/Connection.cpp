@@ -1,4 +1,6 @@
 #include <sys/socket.h>
+#include <sys/sendfile.h>
+#include <unistd.h>
 #include <cstddef>
 #include <cstring>
 #include <string>
@@ -16,6 +18,9 @@ Connection::Connection(int clientFd, core::ListenerRuntime *listener)
       server_(NULL),
       location_(NULL),
       state_(READING_HEADERS),
+      responseFileFd_(-1),
+      responseFileOffset_(0),
+      responseFileSize_(0),
       contentLength_(0),
       headersComplete_(false),
       keepAlive_(true),
@@ -23,7 +28,10 @@ Connection::Connection(int clientFd, core::ListenerRuntime *listener)
 {
 }
 
-Connection::~Connection() {}
+Connection::~Connection()
+{
+    closeResponseFile();
+}
 
 // ======================= Methods =======================
 
@@ -72,6 +80,7 @@ bool Connection::doesRequestFinish() const
  */
 void Connection::setError(http_status status)
 {
+    closeResponseFile();
     keepAlive_ = false;
     shouldClose_ = true;
     status_ = status;
@@ -103,6 +112,7 @@ void Connection::writingProcess()
  */
 void Connection::reset()
 {
+    closeResponseFile();
     status_ = HTTP_OK;
     server_ = NULL;
     location_ = NULL;
@@ -143,7 +153,43 @@ bool Connection::hasBufferedInput() const
  */
 bool Connection::hasPendingWriteData() const
 {
-    return (!outputBuffer_.empty());
+    return (!outputBuffer_.empty() || hasPendingFileData());
+}
+
+/**
+ * @brief Checks whether a static response file still has bytes to send.
+ */
+bool Connection::hasPendingFileData() const
+{
+    return (
+        responseFileFd_ >= 0 &&
+        responseFileOffset_ < responseFileSize_
+    );
+}
+
+/**
+ * @brief Sends part of the active static file directly to the client socket.
+ */
+ssize_t Connection::sendFileData(size_t maxBytes)
+{
+    if (!hasPendingFileData()) return (0);
+
+    const off_t remaining = responseFileSize_ - responseFileOffset_;
+    const size_t count = remaining < static_cast<off_t>(maxBytes)
+        ? static_cast<size_t>(remaining)
+        : maxBytes;
+
+    const ssize_t sent = sendfile(
+        clientFd_,
+        responseFileFd_,
+        &responseFileOffset_,
+        count
+    );
+
+    if (sent == 0 || responseFileOffset_ >= responseFileSize_)
+        closeResponseFile();
+
+    return (sent);
 }
 
 /**
@@ -194,6 +240,19 @@ void Connection::consumeWrittenBytes(size_t bytes)
     }
 
     outputBuffer_.erase(0, bytes);
+}
+
+/**
+ * @brief Closes and clears the active static response file.
+ */
+void Connection::closeResponseFile()
+{
+    if (responseFileFd_ >= 0)
+        close(responseFileFd_);
+
+    responseFileFd_ = -1;
+    responseFileOffset_ = 0;
+    responseFileSize_ = 0;
 }
 
 /**

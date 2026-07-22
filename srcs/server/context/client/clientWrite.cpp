@@ -69,16 +69,20 @@ bool ClientContext::handleWrite()
  */
 ClientContext::SendResult ClientContext::sendResponseChunk()
 {
-    const ssize_t bytes = send(
-        fd_,
-        conn_.getWriteBufferData(),
-        conn_.getWriteBufferSize(),
-        0
-    );
+    const bool sendsBuffer = conn_.hasOutput();
+    const ssize_t bytes = sendsBuffer
+        ? send(
+            fd_,
+            conn_.getWriteBufferData(),
+            conn_.getWriteBufferSize(),
+            0
+        )
+        : conn_.sendFileData(server_limits::FILE_SEND_CHUNK_SIZE);
 
     if (bytes > 0)
     {
-        conn_.consumeWrittenBytes(static_cast<size_t>(bytes));
+        if (sendsBuffer)
+            conn_.consumeWrittenBytes(static_cast<size_t>(bytes));
         return (SEND_PROGRESS);
     }
 
@@ -88,7 +92,7 @@ ClientContext::SendResult ClientContext::sendResponseChunk()
     if (errno == EPIPE || errno == ECONNRESET) return (SEND_CLOSED);
 
     throw core::ServerError(
-        "send",
+        sendsBuffer ? "send" : "sendfile",
         "",
         core::FATAL_HTTP_SERVER_ERROR,
         errno

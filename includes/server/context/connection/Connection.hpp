@@ -1,6 +1,8 @@
 #ifndef CONNECTION_HPP
 # define CONNECTION_HPP
 
+# include <sys/types.h>
+
 // ======= Custom includes =======
 # include "http/Response.hpp"
 # include "http/Request.hpp"
@@ -52,6 +54,9 @@ class Connection
 
 		std::string inputBuffer_;
 		std::string outputBuffer_;
+		int responseFileFd_;
+		off_t responseFileOffset_;
+		off_t responseFileSize_;
 
 		size_t contentLength_;
 		bool headersComplete_;
@@ -96,6 +101,8 @@ class Connection
 		bool hasOutput() const;
 		bool hasBufferedInput() const;
 		bool hasPendingWriteData() const;
+		bool hasPendingFileData() const;
+		ssize_t sendFileData(size_t maxBytes);
 		bool wantsClose() const;
 		const char *getWriteBufferData() const;
 		size_t getWriteBufferSize() const;
@@ -145,6 +152,7 @@ class Connection
 		// ========= General Utils =========
 
 		void reset();
+		void closeResponseFile();
 		void setError(http_status status);
 		void beginResponse(http_status status);
 		void buildErrorResponse(http_status status);
