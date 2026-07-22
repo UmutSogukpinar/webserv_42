@@ -180,9 +180,3 @@ void CGIHandler::setupAsyncParentPipes()
     childStatus_ = 0;
     startedAt_ = std::time(NULL);
 }
-
-/**
- * @brief Writes request body data to the CGI stdin pipe.
- *
- * @return true when the CGI input pipe is closed.
- */

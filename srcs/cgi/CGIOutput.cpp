@@ -18,8 +18,8 @@ bool CGIHandler::readOutput()
 
     checkTimeout();
 
-    int reads = 0;
-    while (reads < cgi::MAX_READS_PER_EVENT)
+    int readCount = 0;
+    while (readCount < cgi::MAX_READS_PER_EVENT)
     {
         char buffer[BUFFER_SIZE];
         const ssize_t bytesRead = read(
@@ -30,7 +30,7 @@ bool CGIHandler::readOutput()
 
         if (bytesRead > 0)
         {
-            ++reads;
+            ++readCount;
             output_.append(buffer, bytesRead);
             validateBodySize(output_);
             continue ;
@@ -51,7 +51,7 @@ bool CGIHandler::readOutput()
         );
     }
 
-    if (reads == cgi::MAX_READS_PER_EVENT && !outputClosed_)
+    if (readCount == cgi::MAX_READS_PER_EVENT && !outputClosed_)
         immediateIoWork_ = true;
 
     return (outputClosed_);
