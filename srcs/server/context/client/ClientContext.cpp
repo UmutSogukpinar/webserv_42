@@ -83,7 +83,7 @@ void ClientContext::handleEvent(uint32_t events)
     {
         const bool readEofReached = handleReadEvent(events);
 
-        if (conn_.doesRequestFinish())
+        if (conn_.getState() == PROCESSING)
             process();
         else if (readEofReached)
             throw core::ServerError("", "", 0);
@@ -179,7 +179,7 @@ void ClientContext::prepareResponseWrite()
 {
     cgiRegistered_ = false;
     updateWriteTimer();
-    updateEvents(EPOLLIN | EPOLLOUT | EPOLLRDHUP);
+    updateEvents(EPOLLOUT | EPOLLRDHUP);
 }
 
 /**
@@ -188,6 +188,29 @@ void ClientContext::prepareResponseWrite()
 void ClientContext::prepareNextRequest()
 {
     resetRequestTimers();
+
+    if (conn_.hasBufferedInput())
+    {
+        requestStartedAt_ = std::time(NULL);
+        conn_.readingProcess();
+        updateBodyTimer();
+
+        if (conn_.getState() == PROCESSING)
+            process();
+
+        if (conn_.isCgiRunning())
+        {
+            registerCgiContexts();
+            return ;
+        }
+
+        if (conn_.doesRequestFinish())
+        {
+            prepareResponseWrite();
+            return ;
+        }
+    }
+
     updateEvents(EPOLLIN | EPOLLRDHUP);
 }
 

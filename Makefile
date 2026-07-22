@@ -54,6 +54,7 @@ SRC_FILES	:=	main.cpp										\
 				$(SRV_DIR)/process/staticProcess.cpp			\
 				$(SRV_DIR)/context/connection/Connection.cpp	\
 				$(SRV_DIR)/context/connection/connectionCgi.cpp	\
+				$(SRV_DIR)/context/connection/connectionChunkedRead.cpp \
 				$(SRV_DIR)/context/connection/connectionRead.cpp	\
 				$(SRV_DIR)/context/ASocketContext.cpp			\
 				$(SRV_DIR)/context/listener/ListenerContext.cpp	\

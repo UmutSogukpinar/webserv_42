@@ -53,6 +53,10 @@ bool ClientContext::handleRead()
             conn_.feed(buffer, bytes);
             conn_.readingProcess();
             updateBodyTimer();
+
+            if (conn_.doesRequestFinish())
+                return (false);
+
             continue ;
         }
 

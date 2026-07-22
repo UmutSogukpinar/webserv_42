@@ -38,6 +38,7 @@ void http::Request::reset()
     queryString_.clear();
 
     cookies_.clear();
+    rawCookies_.clear();
     headers_.clear();
 }
 
@@ -220,6 +221,16 @@ bool http::Request::parseHeaderDirective(const std::string& headerLine)
 
     std::string key = toLower(trim(headerName));
     std::string value = trim(headerValue);
+
+    if (key.empty()) return (false);
+
+    const bool isFramingHeader =
+        key == HOST_HEADER ||
+        key == CONTENT_LENGTH_HEADER ||
+        key == TRANSFER_ENCODING_HEADER;
+
+    if (isFramingHeader && headers_.find(key) != headers_.end())
+        return (false);
 
     if (key == COOKIES_HEADER) processCookies(value);
     else headers_[key] = value;

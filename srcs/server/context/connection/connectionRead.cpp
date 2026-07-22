@@ -1,4 +1,3 @@
-#include <cstdlib>
 #include <cstring>
 #include <string>
 
@@ -131,52 +130,5 @@ void Connection::parseBody()
     catch (const std::exception &e)
     {
         setError(HTTP_INTERNAL_SERVER_ERROR);
-    }
-}
-
-/**
- * @brief Parses a chunked HTTP request body.
- *
- * Each chunk consists of:
- *
- *     <hex chunk size>\r\n
- *     <chunk data>\r\n
- */
-void Connection::parseChunkedBody()
-{
-    const std::string CRLF = "\r\n";
-    const size_t CRLF_LEN = CRLF.length();
-    const int base = 16;
-
-    while (true)
-    {
-        size_t pos = inputBuffer_.find(CRLF);
-        if (pos == std::string::npos)
-            return;
-
-        std::string hexSize = inputBuffer_.substr(0, pos);
-        long chunkSize = strtol(hexSize.c_str(), NULL, base);
-
-        if (request_.getBodySize() + chunkSize > getMaxBodyClient())
-        {
-            setError(HTTP_PAYLOAD_TOO_LARGE);
-            return;
-        }
-
-        const size_t requiredSize = pos + chunkSize + CRLF_LEN + CRLF_LEN;
-        if (inputBuffer_.size() < requiredSize)
-            return;
-
-        if (chunkSize == 0)
-        {
-            inputBuffer_.erase(0, pos + CRLF_LEN + CRLF_LEN);
-            state_ = PROCESSING;
-            return;
-        }
-
-        std::string chunkData = inputBuffer_.substr(pos + CRLF_LEN, chunkSize);
-        request_.appendBody(chunkData);
-
-        inputBuffer_.erase(0, pos + chunkSize + CRLF_LEN + CRLF_LEN);
     }
 }

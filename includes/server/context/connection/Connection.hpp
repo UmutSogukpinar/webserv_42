@@ -33,6 +33,14 @@ class Connection
 		typedef void (Connection::*MethodHandler)();
     	typedef std::map<std::string, MethodHandler> MethodHandlerMap;
 
+		enum ChunkParseResult
+		{
+			CHUNK_INCOMPLETE,
+			CHUNK_CONSUMED,
+			CHUNK_FINISHED,
+			CHUNK_ERROR
+		};
+
 		int clientFd_;
 		http_status status_;
 
@@ -86,6 +94,7 @@ class Connection
 
 		std::string &getInputBuffer();
 		bool hasOutput() const;
+		bool hasBufferedInput() const;
 		bool hasPendingWriteData() const;
 		bool wantsClose() const;
 		const char *getWriteBufferData() const;
@@ -109,6 +118,14 @@ class Connection
 
 		// ==== utils of parseBody() ====
 		void parseChunkedBody();
+		ChunkParseResult parseNextChunk();
+		bool parseChunkSize(const std::string& chunkLine, size_t& chunkSize);
+		bool validateChunkBodyLimit(size_t chunkSize);
+		ChunkParseResult consumeFinalChunk(size_t chunkDataStart);
+		ChunkParseResult consumeChunkData(
+			size_t chunkDataStart,
+			size_t chunkSize
+		);
 
 		// ==== utils of resolveServer() ====
 

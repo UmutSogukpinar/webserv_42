@@ -20,6 +20,8 @@ void ClientContext::registerCgiContexts()
 {
     if (cgiRegistered_) return ;
 
+    updateEvents(EPOLLRDHUP);
+
     cgiInputCtx_ = createCgiContext(
         conn_.getCgiInputFd(),
         CGI_INPUT_CONTEXT,

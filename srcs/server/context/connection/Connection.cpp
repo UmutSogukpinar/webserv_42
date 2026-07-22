@@ -1,5 +1,6 @@
 #include <sys/socket.h>
 #include <cstddef>
+#include <cstring>
 #include <string>
 
 #include "server/context/connection/Connection.hpp"
@@ -34,12 +35,18 @@ Connection::~Connection() {}
  */
 void Connection::feed(const char *data, size_t len)
 {
-    if (!headersComplete_ && inputBuffer_.size() > http::HEADER_BUFFER_SIZE)
-    {
-        setError(HTTP_HEADERS_TOO_LARGE);
-        return;
-    }
     inputBuffer_.append(data, len);
+
+    if (!headersComplete_)
+    {
+        const size_t headerEnd = inputBuffer_.find(http::HEADER_END);
+        const size_t headerSize = headerEnd == std::string::npos
+            ? inputBuffer_.size()
+            : headerEnd + std::strlen(http::HEADER_END);
+
+        if (headerSize > http::HEADER_BUFFER_SIZE)
+            setError(HTTP_HEADERS_TOO_LARGE);
+    }
 }
 
 /**
@@ -104,7 +111,6 @@ void Connection::reset()
     keepAlive_ = true;
     shouldClose_ = false;
     contentLength_ = 0;
-    inputBuffer_.clear();
     outputBuffer_.clear();
     request_.reset();
     response_.reset();
@@ -120,6 +126,14 @@ void Connection::reset()
 bool Connection::hasOutput() const
 {
     return (!outputBuffer_.empty());
+}
+
+/**
+ * @brief Checks whether bytes for a subsequent pipelined request are buffered.
+ */
+bool Connection::hasBufferedInput() const
+{
+    return (!inputBuffer_.empty());
 }
 
 /**
