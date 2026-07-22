@@ -88,16 +88,7 @@ void CGIHandler::setupScriptPath()
             "CGI script name is empty"
         );
 
-    std::string relativeScriptName = scriptName_;
-    if (location_->getIsRootSet())
-    {
-        const std::string &locationPath = location_->getPath().getValue();
-
-        if (scriptName_.compare(0, locationPath.length(), locationPath) == 0)
-            relativeScriptName = scriptName_.substr(locationPath.length());
-    }
-
-    scriptPath_ = joinPath(root_, relativeScriptName);
+    scriptPath_ = joinPath(root_, scriptName_);
 
     if (scriptPath_.empty())
         throw CGIError(
