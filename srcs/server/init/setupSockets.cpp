@@ -153,7 +153,7 @@ void core::Server::registerListenerContext(
 
 	try
 	{
-		context->updateEvents(EPOLLIN);
+		context->updateEvents(EPOLLIN | EPOLLERR);
 		ownedCtx_.push_back(context);
 	}
 	catch (...)

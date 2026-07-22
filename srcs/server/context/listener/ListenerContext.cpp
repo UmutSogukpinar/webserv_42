@@ -37,6 +37,11 @@ ListenerContext::~ListenerContext() {}
  */
 void ListenerContext::handleEvent(uint32_t events)
 {
+    if (events & EPOLLERR)
+        std::cerr << YELLOW << WARNING << RESET
+                  << " listening socket reported EPOLLERR"
+                  << std::endl;
+
     if (!(events & EPOLLIN))
         return;
 
