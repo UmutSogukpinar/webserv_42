@@ -148,6 +148,7 @@ class Connection
 		// ==== utils of isCgiRequest() ====
 
 		bool findCgiScriptEnd(const std::string &path) const;
+		bool findExecutableCgi(const std::string &path) const;
 
 		// ========= General Utils =========
 

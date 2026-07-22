@@ -186,7 +186,11 @@ bool CGIHandler::parsePathInfo()
     std::size_t extensionStartPos;
 
     if (requestPath.empty()) return (false);
-    if (!findScriptEnd(endPos, extensionStartPos)) return (false);
+    if (!findScriptEnd(endPos, extensionStartPos))
+    {
+        if (!findExecutableScriptEnd(endPos)) return (false);
+        extensionStartPos = endPos;
+    }
 
     scriptName_ = requestPath.substr(0, endPos);
 
@@ -200,6 +204,35 @@ bool CGIHandler::parsePathInfo()
         pathInfo_ = requestPath.substr(endPos);
 
     return (true);
+}
+
+/**
+ * @brief Resolves an extensionless, directly executable CGI script.
+ *
+ * Checks URI components from longest to shortest. This preserves PATH_INFO
+ * support while ensuring only a regular executable file is selected.
+ */
+bool CGIHandler::findExecutableScriptEnd(std::size_t &endPos) const
+{
+    const std::string &requestPath = request_->getPath();
+
+    endPos = requestPath.length();
+    while (endPos > 0)
+    {
+        const std::string candidate = joinPath(
+            root_,
+            requestPath.substr(0, endPos)
+        );
+
+        if (isRegularFile(candidate) && isExecutablePath(candidate))
+            return (true);
+
+        const std::size_t slashPos = requestPath.rfind('/', endPos - 1);
+        if (slashPos == std::string::npos || slashPos == 0) break ;
+        endPos = slashPos;
+    }
+
+    return (false);
 }
 
 

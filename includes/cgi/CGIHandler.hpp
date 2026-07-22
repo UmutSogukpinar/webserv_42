@@ -118,6 +118,7 @@ class CGIHandler
 			std::size_t &endPos,
 			std::size_t &extensionStartPos
 		);
+		bool findExecutableScriptEnd(std::size_t &endPos) const;
 
         void buildEnvVariables();
         void buildArgv();
