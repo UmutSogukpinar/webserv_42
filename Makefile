@@ -20,6 +20,7 @@ CFG_DIR		:=	config
 HTTP_DIR	:=	http
 SRV_DIR		:=	server
 UTILS_DIR	:=	utils
+CGI_DIR		:=	cgi
 
 # ======== Source and object files ========
 SRC_FILES	:=	main.cpp										\
@@ -46,16 +47,41 @@ SRC_FILES	:=	main.cpp										\
 				$(HTTP_DIR)/resolveServer.cpp					\
 				$(HTTP_DIR)/Response.cpp						\
 				$(SRV_DIR)/exceptions/ServerError.cpp			\
-				$(SRV_DIR)/init/context/ASocketContext.cpp		\
-				$(SRV_DIR)/init/context/ClientContext.cpp		\
-				$(SRV_DIR)/init/context/Connection.cpp			\
-				$(SRV_DIR)/init/registerSockets.cpp				\
+				$(SRV_DIR)/process/process.cpp					\
+				$(SRV_DIR)/process/redirectProcess.cpp		\
+				$(SRV_DIR)/process/cgiResponse.cpp				\
+				$(SRV_DIR)/process/autoIndex.cpp				\
+				$(SRV_DIR)/process/UploadHandler.cpp			\
+				$(SRV_DIR)/process/staticProcess.cpp			\
+				$(SRV_DIR)/context/connection/Connection.cpp	\
+				$(SRV_DIR)/context/connection/connectionCgi.cpp	\
+				$(SRV_DIR)/context/connection/connectionChunkedRead.cpp \
+				$(SRV_DIR)/context/connection/connectionRead.cpp	\
+				$(SRV_DIR)/context/ASocketContext.cpp			\
+				$(SRV_DIR)/context/listener/ListenerContext.cpp	\
+				$(SRV_DIR)/context/client/ClientContext.cpp	\
+				$(SRV_DIR)/context/client/clientCgi.cpp		\
+				$(SRV_DIR)/context/client/clientRead.cpp		\
+				$(SRV_DIR)/context/client/clientWrite.cpp	\
+				$(SRV_DIR)/context/cgi/CgiContext.cpp			\
 				$(SRV_DIR)/init/setupSockets.cpp				\
+				$(SRV_DIR)/init/createSockets.cpp				\
 				$(SRV_DIR)/serverLoop.cpp						\
 				$(SRV_DIR)/ListenRunTime.cpp					\
 				$(SRV_DIR)/Server.cpp							\
-				$(UTILS_DIR)/quote.cpp							\
-				$(UTILS_DIR)/sto.cpp
+				$(CGI_DIR)/CGIHandler.cpp						\
+				$(CGI_DIR)/CGIRequestSetup.cpp				\
+				$(CGI_DIR)/CGIEnvironment.cpp				\
+				$(CGI_DIR)/CGIExecute.cpp						\
+				$(CGI_DIR)/CGIInput.cpp						\
+				$(CGI_DIR)/CGIOutput.cpp					\
+				$(CGI_DIR)/CGIProcess.cpp					\
+				$(CGI_DIR)/CGIError.cpp							\
+				$(UTILS_DIR)/str.cpp							\
+				$(UTILS_DIR)/sto.cpp							\
+				$(UTILS_DIR)/free.cpp							\
+				$(UTILS_DIR)/epoll.cpp							\
+				$(UTILS_DIR)/file.cpp
 
 
 OBJ_FILES	=	$(SRC_FILES:.cpp=.o)

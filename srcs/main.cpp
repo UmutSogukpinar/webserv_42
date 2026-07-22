@@ -1,8 +1,9 @@
-// ===== Standard includes =====
+// ===== Built-in includes =====
 #include <iostream>
 #include <fstream>
 #include <sstream>
 #include <cstdlib>
+#include <csignal>
 
 // ===== Custom includes =====
 #include "../includes/utils/utils.hpp"
@@ -10,9 +11,6 @@
 #include "../includes/config/parser/Tokenizer.hpp"
 #include "../includes/config/parser/Parser.hpp"
 #include "../includes/server/Server.hpp"
-
-// Log file paths
-const char * const ACCESS_LOG_PATH = "access.log";
 
 // Log stream declaration
 std::ofstream g_accessLog;
@@ -33,6 +31,8 @@ int main(int argc, char **argv)
 {
     cfg::Config * config = NULL;
     char* program = argv[0];
+
+    signal(SIGPIPE, SIG_IGN);
 
     if (!open_log_file()) return (EXIT_FAILURE);
 

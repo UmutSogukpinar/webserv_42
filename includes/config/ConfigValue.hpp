@@ -1,7 +1,7 @@
 #ifndef CONFIG_VALUE_HPP
 # define CONFIG_VALUE_HPP
 
-// ===== Standard includes =====
+// ===== Built-in includes =====
 # include "SourceLocation.hpp"
 # include "parser/Token.hpp"
 
@@ -42,6 +42,11 @@ class ConfigValue
 	// ========== Getters ==========
 
 	const T &getValue() const
+	{
+		return (value_);
+	}
+
+	T &getNonConstantValue()
 	{
 		return (value_);
 	}

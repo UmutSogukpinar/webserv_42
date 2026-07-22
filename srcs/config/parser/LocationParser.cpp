@@ -1,4 +1,4 @@
-// ===== Standard includes =====
+// ===== Built-in includes =====
 #include <stdexcept>
 
 // ===== Custom includes =====
@@ -93,7 +93,6 @@ void cfg::Parser::parseLocationDirective(cfg::Location& loc)
         if (current().getType() == TOKEN_RBRACE)
             errorAt(current(), "missing ';' before '}'");
 
-        // prevent line-breaking between arguments
         if (current().getLine() != directiveLine)
             errorAt(current(), "directive values cannot span multiple lines");
 
@@ -134,35 +133,68 @@ void cfg::Parser::parseLocationDirective(cfg::Location& loc)
  *         If the directive is unknown or invalid within a `location` block.
  */
 void cfg::Parser::dispatchLocationDirective(
-                const std::string & key,
-                cfg::Location & location,
-                const std::vector<std::string> & values,
-                const Token & token
+    const std::string &key,
+    cfg::Location &location,
+    const std::vector<std::string> &values,
+    const Token &token
 )
 {
-    if (key == directive::ROOT)
-        parseRoot(location, values, token);
-    else if (key == directive::INDEX)
-        parseIndexes(location, values, token);
-    else if (key == directive::ERROR_PAGE)
-        parseErrorPage(location, values, token);
-    else if (key == directive::ALLOWED_METHODS)
-        parseAcceptedMethods(location, values, token);
-    else if (key == directive::AUTOINDEX)
-        parseAutoIndex(location, values, token);
-    else if (key == directive::UPLOAD_PATH)
-        parseUploadPath(location, values, token);
-    else if (key == directive::UPLOAD_ENABLE)
-        parseUploadEnable(location, values, token);
-    else if (key == directive::CGI_PASS)
-        parseCgi(location, values, key, token);
-    else if (key == directive::CGI_SCRIPT)
-        parseCgi(location, values, key, token);
-    else if (key == directive::RETURN)
-        parseRedirect(location, values, token);
-    else
+    const LocationDirectiveHandlerMap::const_iterator handler
+        = locationHandlerMap_.find(key);
+
+    if (handler == locationHandlerMap_.end())
         errorAt(
-            current(), 
+            current(),
             std::string("unknown directive '") + key + "' in 'location' block"
         );
+
+    (this->*(handler->second))(location, values, token);
+}
+
+void cfg::Parser::parseLocationRoot(
+    Location &location,
+    const std::vector<std::string> &values,
+    const Token &token)
+{
+    parseRoot(location, values, token);
+}
+
+void cfg::Parser::parseLocationIndexes(
+    Location &location,
+    const std::vector<std::string> &values,
+    const Token &token)
+{
+    parseIndexes(location, values, token);
+}
+
+void cfg::Parser::parseLocationErrorPage(
+    Location &location,
+    const std::vector<std::string> &values,
+    const Token &token)
+{
+    parseErrorPage(location, values, token);
+}
+
+void cfg::Parser::parseLocationAutoIndex(
+    Location &location,
+    const std::vector<std::string> &values,
+    const Token &token)
+{
+    parseAutoIndex(location, values, token);
+}
+
+void cfg::Parser::parseLocationCgiPass(
+    Location &location,
+    const std::vector<std::string> &values,
+    const Token &token)
+{
+    parseCgi(location, values, directive::CGI_PASS, token);
+}
+
+void cfg::Parser::parseLocationCgiExt(
+    Location &location,
+    const std::vector<std::string> &values,
+    const Token &token)
+{
+    parseCgi(location, values, directive::CGI_EXT, token);
 }

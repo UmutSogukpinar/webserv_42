@@ -1,14 +1,12 @@
-// ===== Standard includes =====
+// ===== Built-in includes =====
 #include <sstream>
 #include <fstream>
 
 // ===== Custom includes =====
 #include "../../../includes/config/directives/Server.hpp"
 #include "../../../includes/config/exceptions/ConfigServerError.hpp"
+#include "../../../includes/constants/ConfigConstants.hpp"
 #include "../../../includes/utils/utils.hpp"
-
-// Global Variables
-extern std::ofstream g_accessLog;
 
 // ========== Constructors / Destructor ==========
 
@@ -165,6 +163,12 @@ void cfg::Server::setDefaults()
 
 // ========== Cascade ==========
 
+/**
+ * @brief Propagates server-level configuration values to all locations.
+ *
+ * Iterates over each location block owned by this server and applies
+ * inherited server configuration values through Location::cascade().
+ */
 void cfg::Server::cascade()
 {
     std::vector<cfg::Location>::iterator location = locations_.begin();
@@ -175,6 +179,16 @@ void cfg::Server::cascade()
 
 // ========== Validatiton ==========
 
+/**
+ * @brief Validates the server block configuration.
+ *
+ * Ensures that the server block has at least one listen directive, validates
+ * every listen directive, and then validates each location block belonging
+ * to the server.
+ *
+ * @throws configServerError If the server block has no listen directive.
+ * @throws configServerError If any listen directive or location block is invalid.
+ */
 void cfg::Server::validate() const
 {
     if (listens_.empty())
@@ -240,20 +254,16 @@ void cfg::Server::setDefaultIndexes()
 {
     if (!indexes_.empty()) return ;
 
-    const std::string DEFAULT_INDEX = "index.html";
-
-    indexes_.push_back(ConfigValue<std::string>(DEFAULT_INDEX));
+    indexes_.push_back(ConfigValue<std::string>(config_defaults::INDEX));
 }
 
 void cfg::Server::setDefaultLocations()
 {
     if (!locations_.empty()) return ;
 
-    const std::string DEFAULT_ROOT = "/";
-
     locations_.push_back(
         Location(
-            ConfigValue<std::string>(DEFAULT_ROOT, SourceLocation()),
+            ConfigValue<std::string>(config_defaults::ROOT, SourceLocation()),
             SourceLocation()
         )
     );
@@ -263,12 +273,13 @@ void cfg::Server::setDefaultListens()
 {
     if (!listens_.empty()) return ;
 
-    const std::string DEFAULT_IP = "0.0.0.0";
-    const int DEFAULT_PORT = 8080;
-
     listens_.push_back(
         ConfigValue<ListenDirective>(
-            ListenDirective(DEFAULT_IP, DEFAULT_PORT, false)
+            ListenDirective(
+                config_defaults::IP,
+                config_defaults::PORT,
+                false
+            )
         )
     );
 }

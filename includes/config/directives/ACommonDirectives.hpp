@@ -1,7 +1,7 @@
 #ifndef A_DIRECTIVE_BLOCK_HPP
 # define A_DIRECTIVE_BLOCK_HPP
 
-// ===== Standard includes =====
+// ===== Built-in includes =====
 # include <map>
 # include <string>
 # include <vector>

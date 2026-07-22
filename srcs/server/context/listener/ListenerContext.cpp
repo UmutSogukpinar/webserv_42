@@ -1,0 +1,170 @@
+// ===== Built-in includes =====
+#include <sys/socket.h>
+#include <sys/epoll.h>
+#include <cstring>
+#include <cerrno>
+#include <iostream>
+
+// ===== Custom includes =====
+#include "utils.hpp"
+#include "server/Server.hpp"
+#include "server/exceptions/ServerError.hpp"
+#include "server/context/listener/ListenerContext.hpp"
+#include "server/context/client/ClientContext.hpp"
+#include "constants/ServerConstants.hpp"
+
+// ============= Ctor & Dtor =============
+
+ListenerContext::ListenerContext(
+    int fd,
+    core::ListenerRuntime *listener)
+    : ASocketContext(fd, listener, EPOLL_MODE_LEVEL_TRIGGERED) {}
+
+ListenerContext::~ListenerContext() {}
+
+// ============= Event Handling =============
+
+/**
+ * @brief Handles epoll events for the listening socket.
+ *
+ * When EPOLLIN is triggered, the accept queue is drained
+ * and all pending client connections are accepted.
+ *
+ * @param events Bitmask of epoll events triggered for this socket.
+ *
+ * @throws std::runtime_error If the epoll file descriptor is not initialized.
+ * @throws core::ServerError  If a fatal accept() error occurs.
+ */
+void ListenerContext::handleEvent(uint32_t events)
+{
+    if (events & EPOLLERR)
+        std::cerr << YELLOW << WARNING << RESET
+                  << " listening socket reported EPOLLERR"
+                  << std::endl;
+
+    if (!(events & EPOLLIN))
+        return;
+
+    const int epfd = ASocketContext::getEpollFd();
+    if (epfd < 0)
+        throw std::runtime_error("epfd is not initialized");
+
+    acceptDrain();
+}
+
+/**
+ * @brief Accepts all pending client connections.
+ *
+ * Accepts a bounded number of connections per event. With level-triggered
+ * epoll, the listening fd will be reported again if more clients are queued.
+ *
+ * @throws core::ServerError If accept() fails due to a fatal
+ *                           resource error (EMFILE, ENFILE,
+ *                           ENOMEM, ENOBUFS).
+ * @throws std::exception    Propagates any unexpected error
+ *                           during client setup.
+ */
+void ListenerContext::acceptDrain()
+{
+    int accepted = 0;
+
+    while (g_running && accepted < server_limits::MAX_ACCEPTS_PER_EVENT)
+    {
+        int clientFd = accept(fd_, NULL, NULL);
+
+        if (clientFd < 0)
+        {
+            const int error = errno;
+
+            switch (error)
+            {
+            case EINTR:
+                continue;
+
+            case EAGAIN:
+                return;
+
+            case ECONNABORTED:
+                continue;
+
+            case EMFILE:
+            case ENFILE:
+            case ENOMEM:
+            case ENOBUFS:
+                std::cerr << "accept resource error: "
+                          << strerror(error)
+                          << std::endl;
+                return;
+
+            default:
+                std::cerr << "accept failed: "
+                          << strerror(error)
+                          << std::endl;
+                return;
+            }
+        }
+
+        try
+        {
+            setupClient(clientFd);
+            ++accepted;
+        }
+        catch (...)
+        {
+            close(clientFd);
+            throw;
+        }
+    }
+}
+
+/**
+ * @brief Initializes a newly accepted client connection.
+ *
+ * @param clientFd File descriptor of the accepted client socket.
+ *
+ * @throws core::ServerError If epoll registration fails.
+ * @throws std::exception    Propagates any unexpected error
+ *                           during client setup.
+ */
+void ListenerContext::setupClient(int clientFd)
+{
+    setNonBlocking(clientFd);
+    ASocketContext *clientCtx = new ClientContext(clientFd, listener_);
+
+    try
+    {
+        registerClientToEpoll(clientCtx);
+    }
+    catch (...)
+    {
+        delete clientCtx;
+        throw;
+    }
+}
+
+/**
+ * @brief Registers a client socket into the epoll instance.
+ *
+ * The socket is registered with EPOLLIN, EPOLLRDHUP, and EPOLLONESHOT.
+ * Remaining readable data triggers another event after the context is rearmed.
+ *
+ * @param clientCtx Pointer to the client socket context.
+ *
+ * @throws core::ServerError If epoll_ctl() fails due to a fatal
+ *                           error such as ENOMEM, EBADF, or EINVAL.
+ */
+void ListenerContext::registerClientToEpoll(ASocketContext* clientCtx)
+{
+    while (g_running)
+    {
+        try
+        {
+            clientCtx->updateEvents(EPOLLIN | EPOLLRDHUP);
+            return;
+        }
+        catch (const core::ServerError &)
+        {
+            throw;
+        }
+    }
+}

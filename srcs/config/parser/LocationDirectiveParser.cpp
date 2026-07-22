@@ -1,5 +1,6 @@
-// ===== Standard includes =====
+// ===== Built-in includes =====
 #include <cerrno>
+#include <set>
 
 // ===== Custom includes =====
 #include "../../../includes/config/parser/Parser.hpp"
@@ -33,17 +34,12 @@ void cfg::Parser::parseAcceptedMethods(
     if (values.empty())
         errorAt(token, "missing arguments in 'accepted_methods' directive");
 
-    for (
-        std::vector<std::string>::const_iterator it = values.begin();
-        it != values.end();
-        ++it
-    )
+    std::vector<std::string>::const_iterator methodIt = values.begin();
+    for (; methodIt != values.end(); ++methodIt)
     {
         try
         {
-            loc.addAcceptedMethod(
-                ConfigValue<std::string>(*it, token, file_)
-            );
+            loc.addAcceptedMethod(*methodIt);
         }
         catch (const std::exception& e)
         {
@@ -147,18 +143,15 @@ void cfg::Parser::parseCgi(
     const Token& token
 )
 {
-    validateSingleDirectiveValue(values, key, token);
-    const std::string& value = values[0];
-
     if (key == directive::CGI_PASS)
     {
-        parseCgiPass(loc, value, token);
+        parseCgiPass(loc, values, token);
         return ;
     }
 
-    if (key == directive::CGI_SCRIPT)
+    if (key == directive::CGI_EXT)
     {
-        parseCgiScript(loc, value, token);
+        parseCgiExtensions(loc, values, token);
         return ;
     }
 
@@ -166,6 +159,97 @@ void cfg::Parser::parseCgi(
 }
 
 // =============== Utils of parseCgi() ===============
+
+// forward declaration
+static bool isValidCgiExtension(const std::string& extension);
+
+/**
+ * Parses and validates the values of the 'cgi_ext' directive for a location.
+ *
+ * @param loc
+ *      The location being populated with CGI extensions.
+ * @param values
+ *      The list of extension strings provided by the 'cgi_ext' directive.
+ * @param token
+ *      The token associated with the directive, used for error reporting.
+ *
+ * @throws Calls errorAt() if:
+ * - The argument is empty.
+ * - Any extension is invalid 
+ * (e.g., does not start with a dot, contains spaces, etc.).
+ */
+void cfg::Parser::parseCgiExtensions(
+    cfg::Location& loc,
+    const std::vector<std::string>& values,
+    const Token& token
+)
+{
+    std::set<std::string> seenExtensions;
+    const std::vector<ConfigValue<std::string> >& existingExtensions =
+        loc.getCgiExtensions();
+    std::vector<ConfigValue<std::string> >::const_iterator existing =
+        existingExtensions.begin();
+
+    for (; existing != existingExtensions.end(); ++existing)
+        seenExtensions.insert(existing->getValue());
+
+    std::vector<std::string>::const_iterator value = values.begin();
+    for (; value != values.end(); ++value)
+    {
+        const std::string& extension = *value;
+
+        if (!isValidCgiExtension(extension))
+        {
+            errorAt(
+                token,
+                "invalid CGI extension in 'cgi_ext' directive: " + extension
+            );
+        }
+
+        if (!seenExtensions.insert(extension).second)
+        {
+            errorAt(
+                token,
+                "duplicate CGI extension in 'cgi_ext' directive: " + extension
+            );
+        }
+
+        loc.addCgiExtension(ConfigValue<std::string>(extension, token, file_));
+    }
+}
+
+/**
+ * @brief Parses the "cgi_pass" directive and assigns its value.
+ *
+ * @param loc   Target location configuration.
+ * @param value The CGI pass value (e.g., executable path).
+ * @param token Token used for error context.
+ */
+void cfg::Parser::parseCgiPass(
+    cfg::Location& loc,
+    const std::vector<std::string>& values,
+    const Token& token
+)
+{
+    static const std::size_t EXPECTED_ARG_COUNT = 2;
+
+    if (values.size() != EXPECTED_ARG_COUNT)
+        errorAt(token, "'cgi_pass' requires an executable and an extension");
+
+    const std::string& executable = values[0];
+    const std::string& extension = values[1];
+
+    if (executable.empty())
+        errorAt(token, "empty executable in 'cgi_pass' directive");
+    if (!isValidCgiExtension(extension))
+        errorAt(token, "invalid CGI extension in 'cgi_pass' directive");
+
+    loc.setHasCgiPass(true);
+    loc.setCgiPass(ConfigValue<std::string>(executable, token, file_));
+    loc.setCgiPassExtension(
+        ConfigValue<std::string>(extension, token, file_)
+    );
+}
 
 /**
  * @brief Validates that a directive has exactly one non-empty argument.
@@ -194,48 +278,29 @@ void cfg::Parser::validateSingleDirectiveValue(
 }
 
 /**
- * @brief Parses the "cgi_pass" directive and assigns its value.
+ * @brief Checks if a string is a valid CGI extension.
  *
- * @param loc   Target location configuration.
- * @param value The CGI pass value (e.g., executable path).
- * @param token Token used for error context.
- */
-void cfg::Parser::parseCgiPass(
-    cfg::Location& loc,
-    const std::string& value,
-    const Token& token
-)
-{
-    loc.setHasCgiPass(true);
-    loc.setCgiPass(ConfigValue<std::string>(value, token, file_));
-}
-
-/**
- * @brief Parses the "cgi_script" directive and assigns its value.
- *
- * @param loc   Target location configuration.
- * @param value The CGI script extension (e.g., ".py", ".php").
- * @param token Token used for error reporting.
- *
- * @throws Calls errorAt() if the extension does not start with '.'.
- */
-void cfg::Parser::parseCgiScript(
-    cfg::Location& loc,
-    const std::string& value,
-    const Token& token
-)
+ * @param extension The extension to validate.
+ * 
+ * @return true if the extension is valid, false otherwise.
+ **/
+static bool isValidCgiExtension(const std::string& extension)
 {
     static const char CGI_EXTENSION_PREFIX = '.';
-    const char firstChar = value.at(0);
+    static const char PATH_SEPARATOR = '/';
 
-    if (firstChar != CGI_EXTENSION_PREFIX)
+    if (extension.empty()) return (false);
+    if (extension[0] != CGI_EXTENSION_PREFIX) return (false);
+    if (extension.length() == 1) return (false);
+
+    std::size_t i = 0;
+    while (i < extension.length())
     {
-        errorAt(
-            token,
-            "invalid cgi_script extension (must start with '.')"
-        );
+        if (extension[i] == PATH_SEPARATOR || std::isspace(extension[i]))
+            return (false);
+
+        ++i;
     }
 
-    loc.setHasCgiScript(true);
-    loc.setCgiScript(ConfigValue<std::string>(value, token, file_));
+    return (true);
 }

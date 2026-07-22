@@ -1,13 +1,10 @@
-// ===== Standard includes =====
+// ===== Built-in includes =====
 #include <stdexcept>
 #include <fstream>
 
 // ===== Custom includes =====
 #include "../../../includes/config/parser/Tokenizer.hpp"
 #include "../../../includes/utils/utils.hpp"
-
-// External log stream declarations
-extern std::ofstream g_accessLog;
 
 // ========= Constructors & Destructor =========
 
@@ -57,7 +54,6 @@ Tokenizer& Tokenizer::operator=(const Tokenizer& other)
     return (*this);
 }
 
-// TODO: change to debubPrint function
 // toString method for debug
 std::string Tokenizer::toString() const
 {

@@ -1,6 +1,7 @@
 #include "../../../includes/config/directives/ListenDirective.hpp"
 #include "../../../includes/config/parser/Parser.hpp"
 #include "../../../includes/config/ConfigValue.hpp"
+#include "../../../includes/constants/ConfigConstants.hpp"
 #include "../../../includes/utils/utils.hpp"
 
 // * ================================================
@@ -87,11 +88,9 @@ void cfg::Parser::splitListenAddress(
 )
 {
     const char LISTEN_SEPARATOR = ':';
-    const char* const DEFAULT_IP = "0.0.0.0";
-
     size_t colon;
 
-    ip = DEFAULT_IP;
+    ip = config_defaults::IP;
     portStr = address;
 
     colon = address.find(LISTEN_SEPARATOR);
@@ -123,9 +122,6 @@ uint16_t cfg::Parser::parseListenPort(
 )
 {
     int port = 0;
-    static const int MAX_PORT = 65535;
-    static const int MIN_PORT = 1;
-
     try
     {
         port = ft_stoi(portStr);
@@ -135,7 +131,8 @@ uint16_t cfg::Parser::parseListenPort(
         errorAt(token, "invalid port in 'listen' directive");
     }
 
-    if (port < MIN_PORT || port > MAX_PORT)
+    if (port < config_defaults::MIN_PORT
+        || port > config_defaults::MAX_PORT)
         errorAt(token, "invalid port in 'listen' directive");
 
     return (static_cast<uint16_t>(port));

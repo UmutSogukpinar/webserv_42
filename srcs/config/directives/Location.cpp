@@ -1,4 +1,4 @@
-// ======= Standard includes =======
+// ======= Built-in includes =======
 #include <sstream>
 #include <fstream>
 
@@ -8,17 +8,13 @@
 #include "../../../includes/config/directives/Server.hpp"
 #include "../../../includes/config/exceptions/ConfigLocationError.hpp"
 
-// Global Variable
-extern std::ofstream g_accessLog;
-
 // ========== Constructors / Destructor ==========
 
 cfg::Location::Location()
     : uploadEnabled_(false),
     hasRedirectUrl_(false),
     hasReturn_(false),
-	hasCgiPass_(false),
-	hasCgiScript_(false)
+	hasCgiPass_(false)
 {}
 
 cfg::Location::Location(
@@ -30,8 +26,7 @@ cfg::Location::Location(
     uploadEnabled_(false),
     hasRedirectUrl_(false),
     hasReturn_(false),
-	hasCgiPass_(false),
-	hasCgiScript_(false)
+	hasCgiPass_(false)
 {}
 
 cfg::Location::~Location() {}
@@ -64,9 +59,9 @@ const ConfigValue<std::string>& cfg::Location::getCgiPass() const
     return (cgiPass_);
 }
 
-const ConfigValue<std::string>& cfg::Location::getCgiScript() const
+const ConfigValue<std::string>& cfg::Location::getCgiPassExtension() const
 {
-    return (cgiScript_);
+    return (cgiPassExtension_);
 }
 
 const ConfigValue<int>& cfg::Location::getRedirectCode() const
@@ -74,10 +69,16 @@ const ConfigValue<int>& cfg::Location::getRedirectCode() const
     return (returnCode_);
 }
 
-const std::vector<ConfigValue<std::string> >&
+const ConfigValue<std::set<std::string> >&
 cfg::Location::getAcceptedMethods() const
 {
     return (acceptedMethods_);
+}
+
+const std::vector<ConfigValue<std::string> >&
+cfg::Location::getCgiExtensions() const
+{
+    return (cgiExtensions_);
 }
 
 const SourceLocation & cfg::Location::getSrcLoc() const
@@ -92,12 +93,17 @@ bool cfg::Location::doesHaveReturn() const
 
 bool cfg::Location::doesHaveCgi() const
 {
-	return (hasCgiPass_ && hasCgiScript_);
+	return (!cgiExtensions_.empty());
 }
 
 bool cfg::Location::doesNotHaveCgi() const
 {
-	return (!hasCgiPass_ && !hasCgiScript_);
+	return (!hasCgiPass_ && cgiExtensions_.empty());
+}
+
+bool cfg::Location::isUploadEnabled() const
+{
+    return (uploadEnabled_);
 }
 
 // ==================== Setters ====================
@@ -123,10 +129,13 @@ void cfg::Location::setCgiPass(const ConfigValue<std::string>& pass)
     cgiPass_ = pass;
 }
 
-void cfg::Location::setCgiScript(const ConfigValue<std::string>& script)
+void cfg::Location::setCgiPassExtension(
+    const ConfigValue<std::string>& extension
+)
 {
-    cgiScript_ = script;
+    cgiPassExtension_ = extension;
 }
+
 
 void cfg::Location::setReturnCode(const ConfigValue<int>& code)
 {
@@ -148,11 +157,6 @@ void cfg::Location::setHasCgiPass(bool doesHaveCgiPass)
 	hasCgiPass_ = doesHaveCgiPass;
 }
 
-void cfg::Location::setHasCgiScript(bool doesHaveScript)
-{
-	hasCgiScript_ = doesHaveScript;
-}
-
 void cfg::Location::setHasRedirectUrl(bool doesHaveRedirectUrl)
 {
     hasRedirectUrl_ = doesHaveRedirectUrl;
@@ -167,16 +171,28 @@ void cfg::Location::setHasRedirectUrl(bool doesHaveRedirectUrl)
  *
  * @throws std::runtime_error If the method is not a supported HTTP method.
  */
-void cfg::Location::addAcceptedMethod(const ConfigValue<std::string>& method)
+void cfg::Location::addAcceptedMethod(const std::string& method)
 {
-    if (!isValidHttpMethod(method.getValue()))
+    if (!isValidHttpMethod(method))
     {
         std::ostringstream oss;
-        oss << "invalid method " << quote(method.getValue());
+        oss << "invalid method " << quote(method);
         throw std::runtime_error(oss.str());
     }
 
-    acceptedMethods_.push_back(method);
+    acceptedMethods_.getNonConstantValue().insert(method);
+}
+
+void cfg::Location::addCgiExtension(const ConfigValue<std::string>& extension)
+{
+    if (extension.getValue().empty())
+    {
+        std::ostringstream oss;
+        oss << "invalid CGI extension (empty string)";
+        throw std::runtime_error(oss.str());
+    }
+
+    cgiExtensions_.push_back(extension);
 }
 
 // ==================== Setting Defaults ====================
@@ -215,22 +231,22 @@ void cfg::Location::cascade(const cfg::Server & server)
 
 void cfg::Location::setDefaultAllowedMethods()
 {
-    if (!acceptedMethods_.empty()) return ;
+    if (!acceptedMethods_.getValue().empty())
+        return ;
 
     static const char* const DEFAULT_METHODS[] = {
-        "GET",
+        METHOD_GET,
     };
-    static const size_t DEFAULT_METHOD_COUNT = 1;
+
+    static const size_t DEFAULT_METHOD_COUNT =
+        sizeof(DEFAULT_METHODS) / sizeof(DEFAULT_METHODS[0]);
 
     for (size_t i = 0; i < DEFAULT_METHOD_COUNT; ++i)
     {
-        acceptedMethods_.push_back(
-            ConfigValue<std::string>(DEFAULT_METHODS[i])
-        );
+        acceptedMethods_.getNonConstantValue().insert(DEFAULT_METHODS[i]);
     }
 }
 
-// debug
 void cfg::Location::debugPrint() const
 {
     g_accessLog << "  Location {\n";
@@ -245,18 +261,33 @@ void cfg::Location::debugPrint() const
 
     g_accessLog << "    index: ";
     if (indexes_.empty())
+    {
         g_accessLog << "<empty>";
+    }
     else
+    {
         for (size_t i = 0; i < indexes_.size(); ++i)
+        {
             g_accessLog << indexes_[i].getValue() << " ";
+        }
+    }
     g_accessLog << "\n";
 
     g_accessLog << "    accepted_methods: ";
-    if (acceptedMethods_.empty())
+    const std::set<std::string>& acceptedMethods = acceptedMethods_.getValue();
+
+    if (acceptedMethods.empty())
+    {
         g_accessLog << "<empty>";
+    }
     else
-        for (size_t i = 0; i < acceptedMethods_.size(); ++i)
-            g_accessLog << acceptedMethods_[i].getValue() << " ";
+    {
+        for (std::set<std::string>::const_iterator it = acceptedMethods.begin();
+             it != acceptedMethods.end(); ++it)
+        {
+            g_accessLog << *it << " ";
+        }
+    }
     g_accessLog << "\n";
 
     g_accessLog << "    upload_path: "
@@ -265,16 +296,16 @@ void cfg::Location::debugPrint() const
                         : uploadPath_.getValue())
                 << "\n";
 
-    g_accessLog << "    cgi_script: "
-                << (cgiScript_.getValue().empty()
-                        ? "<empty>"
-                        : cgiScript_.getValue())
-                << "\n";
-
     g_accessLog << "    cgi_pass: "
                 << (cgiPass_.getValue().empty()
                         ? "<empty>"
                         : cgiPass_.getValue())
+                << "\n";
+
+    g_accessLog << "    cgi_pass_extension: "
+                << (cgiPassExtension_.getValue().empty()
+                        ? "<empty>"
+                        : cgiPassExtension_.getValue())
                 << "\n";
 
     g_accessLog << "    redirect_url: "

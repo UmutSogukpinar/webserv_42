@@ -1,19 +1,18 @@
 #ifndef CORE_SERVER_HPP
 # define CORE_SERVER_HPP
 
-// Standard Library Includes
+// ====== Standard Library Includes ======
 # include <csignal>
+# include <stdint.h>
+# include <deque>
+# include <map>
+# include <utility>
+# include <vector>
 
-// Custom includes
+// ====== Custom includes ======
 # include "../config/Config.hpp"
-# include "context/ASocketContext.hpp"
 
-// ======= Server & epoll constants =======
-
-# define INVALID_EPFD -1
-# define INVALID_FD -1
-
-# define MAX_EVENTS 1024
+class ASocketContext;
 
 extern volatile sig_atomic_t g_running;
 
@@ -22,44 +21,42 @@ namespace core {
 	class ListenerRuntime
 	{
 		private:
-			int listenFd_;
-			cfg::Server* defaultServer_;
-			std::map<std::string, cfg::Server*> nameMap_;
-			std::vector<cfg::Server*> servers_;
+			const cfg::Server* defaultServer_;
+			std::vector<const cfg::Server*> servers_;
 
 		public:
 
 			// ======= Constructors / Destructors =====
 
-			ListenerRuntime(int listenFd, cfg::Server* defaultServer);
 			ListenerRuntime();
 			~ListenerRuntime();
 
 			// ======= Getters =====
 
-			int getListenFd() const;
-			cfg::Server* getDefaultServer() const;
-			const std::map<std::string, cfg::Server*>& getNameMap() const;
-			const std::vector<cfg::Server*>& getServers() const;
+			const cfg::Server* getDefaultServer() const;
+			const std::vector<const cfg::Server*>& getServers() const;
 			size_t getMaxBodySize() const;
 
 			// ======= Setters =====
 
-			void setDefaultServer(cfg::Server* server);
-			void addServer(cfg::Server* server);
-			void addServerName(const std::string& name, cfg::Server* server);
-			void setListenFd(int listenFd);
+			void setDefaultServer(const cfg::Server* server);
+			void addServer(const cfg::Server* server);
 	};
 
 	class Server
 	{
 		private:
+			typedef std::map<
+				cfg::ListenDirective,
+				ListenerRuntime
+			> ListenerGroups;
+			typedef std::map<int, ListenerRuntime> ListenerRuntimeMap;
 
 			int epfd_;
 			const cfg::Config& config_;
 			std::vector<ASocketContext*> ownedCtx_;
-			std::map<int, ListenerRuntime*> fdToListener_;
-			std::map<cfg::ListenDirective, ListenerRuntime> listeners_;
+			ListenerRuntimeMap listenerRuntimes_;
+			std::deque<std::pair<ASocketContext*, uint32_t> > readyQueue_;
 
 		public:
 			// ===== Constructors / Destructors =====
@@ -75,12 +72,32 @@ namespace core {
 
 			// ========== Methods ==========
 
-            void buildListenerGroupsFromConfig();
-            void setupListeningSockets();
+			ListenerGroups buildListenerGroups();
+			void addServerListeners(
+				ListenerGroups& listenerGroups,
+				const cfg::Server& server
+			);
+			void initializeListeners(ListenerGroups& listenerGroups);
+			void initializeListener(
+				const cfg::ListenDirective& directive,
+				const ListenerRuntime& runtime
+			);
+			ListenerRuntimeMap::iterator storeListenerRuntime(
+				int listenFd,
+				const ListenerRuntime& runtime
+			);
+			void registerListenerContext(
+				int listenFd,
+				ListenerRuntime& runtime
+			);
             int  createListeningSocket(const std::string& ip, uint16_t port);
 
-            void registerListenSockets();
+			void cleanup();
             void serveLoop();
+			void handleReadyContext(ASocketContext* ctx, uint32_t events);
+			void enqueueContext(ASocketContext* ctx, uint32_t events);
+			void processReadyQueue();
+			bool isListenerContext(ASocketContext* ctx) const;
 
 	};
 }

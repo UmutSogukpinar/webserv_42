@@ -1,28 +1,35 @@
-// ===== Standard includes =====
-#include <set>
-#include <fstream>
+// ===== Built-in includes =====
 #include <iostream>
 #include <sys/epoll.h>
+#include <unistd.h>
 
 // ===== Custom includes =====
 #include "../../includes/server/Server.hpp"
+#include "../../includes/server/context/ASocketContext.hpp"
 #include "../../includes/server/exceptions/ServerError.hpp"
 #include "../../includes/utils/utils.hpp"
-#include "../../includes/config/ConfigValue.hpp"
-#include "../../includes/config/directives/ListenDirective.hpp"
 
 // ================== Constructor & Destructor ==================
 
 // ctor
 core::Server::Server(const cfg::Config &config)
-: epfd_(epoll_create1(EPOLL_CLOEXEC)), config_(config)
+: epfd_(fd::INVALID_EPFD), config_(config)
 {
-	if (epfd_ == INVALID_EPFD) throw core::ServerError("epoll_create1()");
-	ASocketContext::setEpollFd(epfd_);
+	try
+	{
+		epfd_ = epoll_create1(EPOLL_CLOEXEC);
+		if (epfd_ == fd::INVALID_EPFD)
+			throw core::ServerError("epoll_create1()");
+		ASocketContext::setEpollFd(epfd_);
 
-	buildListenerGroupsFromConfig();
-	setupListeningSockets();
-	registerListenSockets();
+		ListenerGroups listenerGroups = buildListenerGroups();
+		initializeListeners(listenerGroups);
+	}
+	catch (...)
+	{
+		cleanup();
+		throw ;
+	}
 
 	std::cout	<< BLUE << INFO << RESET << SPACE
 				<< "HTTP Server initialized" << std::endl;
@@ -31,33 +38,39 @@ core::Server::Server(const cfg::Config &config)
 // destructor
 core::Server::~Server()
 {
-	// Delete all owned socket contexts
-	std::vector<ASocketContext*>::iterator ctxIt = ownedCtx_.begin();
-	for (; ctxIt != ownedCtx_.end(); ++ctxIt)
-	{
-		delete *ctxIt;
-	}
-	ownedCtx_.clear();
-
-    // Close all listening sockets
-	std::map<cfg::ListenDirective, ListenerRuntime>::iterator listener = listeners_.begin();
-    for (; listener != listeners_.end(); ++listener)
-    {
-        int fd = listener->second.getListenFd();
-        if (fd >= 0) close(fd);
-        listener->second.setListenFd(INVALID_FD);
-    }
-
-    // Clear runtime indexes
-    fdToListener_.clear();
-    listeners_.clear();
-
-    // Close epoll fd
-    if (epfd_ >= 0) close(epfd_);
-    epfd_ = INVALID_EPFD;
+	cleanup();
 
     std::cout	<< RED << SHUTDOWN << RESET << SPACE
                 << "HTTP Server destroyed." << std::endl;
+}
+
+/**
+ * @brief Releases resources owned by the server initialization layer.
+ *
+ * Deletes listener contexts, closes listening sockets and the epoll
+ * descriptor, and clears runtime queues. The operation is idempotent so it
+ * can be used both for constructor rollback and normal destruction.
+ */
+void core::Server::cleanup()
+{
+	std::vector<ASocketContext*>::iterator ctxIt = ownedCtx_.begin();
+	for (; ctxIt != ownedCtx_.end(); ++ctxIt)
+		if (ASocketContext::isTracked(*ctxIt)) delete *ctxIt;
+	ownedCtx_.clear();
+
+	ListenerRuntimeMap::iterator listener = listenerRuntimes_.begin();
+    for (; listener != listenerRuntimes_.end(); ++listener)
+    {
+		const int listenFd = listener->first;
+		if (listenFd >= 0) close(listenFd);
+    }
+
+	listenerRuntimes_.clear();
+	readyQueue_.clear();
+
+    if (epfd_ >= 0) close(epfd_);
+    epfd_ = fd::INVALID_EPFD;
+	ASocketContext::setEpollFd(fd::INVALID_EPFD);
 }
 
 

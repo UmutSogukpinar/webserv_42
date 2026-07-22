@@ -1,4 +1,4 @@
-// ===== Standard includes =====
+// ===== Built-in includes =====
 #include <iostream>
 #include <fstream>
 #include <set>
@@ -6,9 +6,6 @@
 // ===== Custom includes =====
 #include "../../includes/config/Config.hpp"
 #include "../../includes/utils/utils.hpp"
-
-// ======= Extern global log(s) =======
-extern std::ofstream g_accessLog;
 
 // ================== Constructors & Destructor ==================
 
@@ -99,6 +96,12 @@ void cfg::Config::validate() const
                 << std::endl;
 }
 
+/**
+ * @brief Validates that each address-port pair has only one default server.
+ *
+ * @throws std::runtime_error If a duplicate default server is found for the
+ * same IP and port pair.
+ */
 void cfg::Config::validateDefaultServers() const
 {
     std::set<cfg::ListenDirective> defaultServers;

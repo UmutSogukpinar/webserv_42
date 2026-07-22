@@ -1,4 +1,4 @@
-// ===== Standard includes =====
+// ===== Built-in includes =====
 #include <vector>
 
 // ===== Custom includes =====
@@ -26,22 +26,39 @@ void http::Request::reset()
     isChunked_ = false;
     contentLength_ = 0;
 
-    target_.clear();
+    rawUri_.clear();
+    rawHeader_.clear();
     body_.clear();
 
     method_.clear();
     version_.clear();
+
+    rawUri_.clear();
     path_.clear();
+    queryString_.clear();
 
     cookies_.clear();
+    rawCookies_.clear();
     headers_.clear();
 }
 
+/**
+ * @brief Checks whether the HTTP request contains a message body.
+ *
+ * A request is considered to have a body when:
+ * - Transfer-Encoding is set to chunked.
+ * - Content-Length exists and its numeric value is greater than zero.
+ *
+ * If neither condition is met, the request is treated as bodyless.
+ *
+ * @return true if the request has a body, false otherwise.
+ */
 bool http::Request::hasBody() const
 {
-    if (hasHeader(TRANSFER_ENCODING_HEADER)) return (true);
-
+    const std::string transferEncoding = getHeader(TRANSFER_ENCODING_HEADER);
     const std::string contentLength = getHeader(CONTENT_LENGTH_HEADER);
+
+    if (transferEncoding == TRANSFER_ENCODING_CHUNKED) return (true);
 
     if (!contentLength.empty())
     {
@@ -52,6 +69,17 @@ bool http::Request::hasBody() const
     return (false);
 }
 
+/**
+ * @brief Checks whether a header exists in the request.
+ *
+ * The lookup is case-insensitive because HTTP header field names are
+ * case-insensitive. The given key is normalized to lowercase before
+ * searching in the internal header map.
+ *
+ * @param key Header name to search for.
+ *
+ * @return true if the header exists, false otherwise.
+ */
 bool http::Request::hasHeader(const std::string& key) const
 {
     return (headers_.find(toLower(key)) != headers_.end());
@@ -71,6 +99,8 @@ bool http::Request::hasHeader(const std::string& key) const
 bool http::Request:: parseHeaderBlock(const std::string &headerBlock, http_status &status)
 {
     reset();
+
+    rawHeader_ = headerBlock;
     const std::string LINE_ENDER = "\r\n";
 
     std::size_t lineEnd = headerBlock.find(LINE_ENDER);
@@ -83,7 +113,8 @@ bool http::Request:: parseHeaderBlock(const std::string &headerBlock, http_statu
     const std::string requestLine = headerBlock.substr(0, lineEnd);
     if (!parseRequestLine(requestLine, status)) return (false);
     std::size_t headersStartPos = lineEnd + LINE_ENDER.size();
-    if (!extractAndParseHeaders(headerBlock, headersStartPos)) return (false);
+    if (!parseHeaderDirectives(headerBlock, headersStartPos)) return (false);
+
     return (processHeaders(status));
 }
 
@@ -104,17 +135,27 @@ bool http::Request::parseRequestLine(const std::string &line, http_status &statu
     int NEXT_CHAR = 1;
 
     std::size_t methodIndex = line.find(SPACE_CHAR);
-    if (methodIndex == std::string::npos) return (false);
+    if (methodIndex == std::string::npos)
+	{
+		status = HTTP_BAD_REQUEST;
+		return (false);
+	}
 
     std::size_t targetIndex = line.find(SPACE_CHAR, methodIndex + NEXT_CHAR);
-    if (targetIndex == std::string::npos) return (false);
+    if (targetIndex == std::string::npos)
+	{
+		status = HTTP_BAD_REQUEST;
+		return (false);
+	}
 
     method_ = line.substr(0, methodIndex);
-    target_ = line.substr(
+    rawUri_ = line.substr(
         methodIndex + NEXT_CHAR, 
         targetIndex - (methodIndex + NEXT_CHAR)
     );
     version_ = line.substr(targetIndex + NEXT_CHAR);
+
+    parseRawUri();
 
     if (!isRequestLineValid(status)) return (false);
 
@@ -122,7 +163,7 @@ bool http::Request::parseRequestLine(const std::string &line, http_status &statu
 }
 
 /**
- * @brief Extracts and parses HTTP header lines from a header block.
+ * @brief Parses HTTP header lines from a header block.
  *
  * @param headerBlock The full header section of the HTTP request.
  * @param startPos The starting index within headerBlock where headers begin.
@@ -130,7 +171,7 @@ bool http::Request::parseRequestLine(const std::string &line, http_status &statu
  * @return true if all header lines are successfully parsed.
  * @return false if any header line is malformed or parsing fails.
  */
-bool http::Request::extractAndParseHeaders(
+bool http::Request::parseHeaderDirectives(
     const std::string& headerBlock, 
     std::size_t startPos
 ) 
@@ -147,7 +188,7 @@ bool http::Request::extractAndParseHeaders(
         const std::string headerLine = headerBlock.substr(pos, end - pos);
         pos = end + LINE_ENDER.size();
 
-        if (!parseHeaderLine(headerLine)) return (false);
+        if (!parseHeaderDirective(headerLine)) return (false);
     }
     
     return (true);
@@ -157,7 +198,7 @@ bool http::Request::extractAndParseHeaders(
  * @brief Parses a single HTTP header line and stores it in the header map.
  *
  * Special handling is applied for the "cookie" header which is delegated
- * to parseCookies().
+ * to processCookies().
  *
  * Example header line:
  *      "Content-Type: text/html"
@@ -167,7 +208,7 @@ bool http::Request::extractAndParseHeaders(
  * @return true if the header line is valid and successfully parsed.
  * @return false if the header line does not contain a valid ':' separator.
  */
-bool http::Request::parseHeaderLine(const std::string& headerLine)
+bool http::Request::parseHeaderDirective(const std::string& headerLine)
 {
     const char HEADER_SEPARATOR = ':';
     const std::size_t NEXT_CHAR = 1;
@@ -181,7 +222,17 @@ bool http::Request::parseHeaderLine(const std::string& headerLine)
     std::string key = toLower(trim(headerName));
     std::string value = trim(headerValue);
 
-    if (key == COOKIES_HEADER) parseCookies(value);
+    if (key.empty()) return (false);
+
+    const bool isFramingHeader =
+        key == HOST_HEADER ||
+        key == CONTENT_LENGTH_HEADER ||
+        key == TRANSFER_ENCODING_HEADER;
+
+    if (isFramingHeader && headers_.find(key) != headers_.end())
+        return (false);
+
+    if (key == COOKIES_HEADER) processCookies(value);
     else headers_[key] = value;
 
     return (true);
@@ -217,11 +268,14 @@ bool http::Request::processHeaders(http_status &status)
 }
 
 /**
- * @brief Parses the Cookie header value.
+ * @brief Stores and parses the Cookie header value.
+ *
+ * If multiple Cookie headers are received, their values are merged
+ * into a single raw cookie string separated by "; ".
  *
  * @param value The Cookie header value.
  */
-void http::Request::parseCookies(const std::string & value)
+void http::Request::processCookies(const std::string &value)
 {
     const char COOKIE_SEPARATOR = ';';
     const char COOKIE_ASSIGN = '=';
@@ -230,10 +284,18 @@ void http::Request::parseCookies(const std::string & value)
     std::string::size_type start = 0;
     std::string::size_type end = 0;
 
+    if (!value.empty())
+    {
+        if (!rawCookies_.empty())
+            rawCookies_ += "; ";
+        rawCookies_ += value;
+    }
+
     while (start < value.length())
     {
         end = value.find(COOKIE_SEPARATOR, start);
-        if (end == std::string::npos) end = value.length();
+        if (end == std::string::npos)
+            end = value.length();
 
         std::string pair = value.substr(start, end - start);
         std::string::size_type eqPos = pair.find(COOKIE_ASSIGN);
@@ -243,7 +305,8 @@ void http::Request::parseCookies(const std::string & value)
             std::string cookieName = trim(pair.substr(0, eqPos));
             std::string cookieValue = trim(pair.substr(eqPos + NEXT_CHAR));
 
-            if (!cookieName.empty()) cookies_[cookieName] = cookieValue;
+            if (!cookieName.empty())
+                cookies_[cookieName] = cookieValue;
         }
 
         start = end + NEXT_CHAR;
@@ -251,6 +314,26 @@ void http::Request::parseCookies(const std::string & value)
 }
 
 // ================== Utils of parseRequestLine() ==================
+
+/**
+ * @brief Parses the raw URI and extracts the path and query string.
+ */
+void http::Request::parseRawUri()
+{
+    const static char QUERY_SEPARATOR = '?';
+    const std::string::size_type QUERY_START = rawUri_.find(QUERY_SEPARATOR);
+
+    if (QUERY_START != std::string::npos)
+    {
+        path_ = rawUri_.substr(0, QUERY_START);
+        queryString_ = rawUri_.substr(QUERY_START + 1);
+    }
+    else
+    {
+        path_ = rawUri_;
+        queryString_.clear();
+    }
+}
 
 /**
  * @brief Validates the HTTP version string.
@@ -286,15 +369,31 @@ static bool isVersionValid(const std::string &version)
 static bool isMethodValid(const std::string &method)
 {
     if (method == "GET" || method == "POST" || method == "DELETE" ||
-        method == "PUT" || method == "HEAD")
+        method == "PUT" || method == "HEAD" || method == "OPTIONS")
         return (true);
 
     return (false);
 }
 
+/**
+ * @brief Validates the parsed HTTP request line.
+ *
+ * Checks whether the request method and HTTP version are valid.
+ * If the HTTP version is invalid, the given status is set to
+ * HTTP_VERSION_NOT_SUPPORTED.
+ *
+ * @param status Reference to the HTTP status code updated when validation fails.
+ *
+ * @return true if the request line is valid, false otherwise.
+ */
+
 bool http::Request::isRequestLineValid(http_status &status) const
 {
-    if (!isMethodValid(method_)) return (false);
+    if (!isMethodValid(method_)) 
+	{
+		status = HTTP_BAD_REQUEST;
+		return (false);
+	}
 
     if (!isVersionValid(version_))
     {
@@ -439,36 +538,162 @@ void http::Request::determineKeepAliveStatus()
 
 // ===================== Getters && Setters =====================
 
+/**
+ * @brief Returns the parsed Content-Length value.
+ *
+ * @return Content length in bytes.
+ */
 int http::Request::getContentLength() const
 {
     return (contentLength_);
 }
 
+/**
+ * @brief Checks whether the request uses chunked transfer encoding.
+ *
+ * @return true if Transfer-Encoding is chunked.
+ */
 bool http::Request::getIsChunked() const
 {
     return (isChunked_);
 }
 
+/**
+ * @brief Returns the request body.
+ *
+ * @return Const reference to the body buffer.
+ */
 const std::string & http::Request::getBody() const
 {
     return (body_);
 }
 
+/**
+ * @brief Returns the current body size.
+ *
+ * @return Body size in bytes.
+ */
 size_t http::Request::getBodySize() const
 {
     return (body_.size());
 }
 
+/**
+ * @brief Returns the normalized request path.
+ *
+ * @return Request path without query string.
+ */
 const std::string & http::Request::getPath() const
 {
     return (path_);
 }
 
+/**
+ * @brief Returns the HTTP protocol version.
+ *
+ * @return Version string from the request line.
+ */
 const std::string & http::Request::getVersion() const
 {
     return (version_);
 }
 
+/**
+ * @brief Returns the HTTP method.
+ *
+ * @return Method string from the request line.
+ */
+const std::string & http::Request::getMethod() const
+{
+    return (method_);
+}
+
+/**
+ * @brief Returns the URI query string.
+ *
+ * @return Query string without the leading question mark.
+ */
+const std::string & http::Request::getQueryString() const
+{
+    return (queryString_);
+}
+
+/**
+ * @brief Checks whether the connection should stay alive.
+ *
+ * @return true if keep-alive is enabled for this request.
+ */
+bool http::Request::getKeepAlive() const
+{
+    return (keepAlive_);
+}
+
+/**
+ * @brief Returns the raw Cookie header value.
+ *
+ * @return Raw cookie header string.
+ */
+const std::string & http::Request::getRawCookies() const
+{
+    return (rawCookies_);
+}
+
+/**
+ * @brief Returns one parsed cookie value.
+ *
+ * @param name Cookie name to look up.
+ *
+ * @return Cookie value, or an empty string if missing.
+ */
+std::string http::Request::getCookie(const std::string& name) const
+{
+    std::map<std::string, std::string>::const_iterator it = cookies_.find(name);
+
+    if (it == cookies_.end())
+        return ("");
+
+    return (it->second);
+}
+
+/**
+ * @brief Checks whether a parsed cookie exists.
+ *
+ * @param name Cookie name to look up.
+ *
+ * @return true if the cookie is present.
+ */
+bool http::Request::hasCookie(const std::string& name) const
+{
+    return (cookies_.find(name) != cookies_.end());
+}
+
+/**
+ * @brief Returns all parsed cookies.
+ *
+ * @return Const reference to the cookie map.
+ */
+const std::map<std::string, std::string> & http::Request::getCookies() const
+{
+    return (cookies_);
+}
+
+/**
+ * @brief Returns all parsed request headers.
+ *
+ * @return Const reference to the header map.
+ */
+const std::map<std::string, std::string> & http::Request::getHeaders() const
+{
+    return (headers_);
+}
+
+/**
+ * @brief Returns one parsed header value.
+ *
+ * @param key Lowercase header name to look up.
+ *
+ * @return Header value, or an empty string if missing.
+ */
 std::string http::Request::getHeader(const std::string& key) const
 {
     std::map<std::string, std::string>::
@@ -480,11 +705,21 @@ std::string http::Request::getHeader(const std::string& key) const
     return (it->second);
 }
 
+/**
+ * @brief Replaces the request body.
+ *
+ * @param body New body contents.
+ */
 void http::Request::setBody(const std::string & body)
 {
     body_ = body;
 }
 
+/**
+ * @brief Appends bytes to the request body.
+ *
+ * @param chunk Body chunk to append.
+ */
 void http::Request::appendBody(const std::string& chunk)
 {
     body_.append(chunk);
@@ -497,8 +732,9 @@ void http::Request::display(std::ostream& os) const
 {
     os << "----- Request Debug -----\n";
     os << "method_: " << method_ << "\n";
+    os << "rawUri_: " << rawUri_ << "\n";
     os << "path_: " << path_ << "\n";
-    os << "target_: " << target_ << "\n";
+    os << "queryString_: " << queryString_ << "\n";
     os << "version_: " << version_ << "\n";
     os << "keepAlive_: " << (keepAlive_ ? "true" : "false") << "\n";
     os << "isChunked_: " << (isChunked_ ? "true" : "false") << "\n";

@@ -1,11 +1,14 @@
 #ifndef PARSER_HPP
 # define PARSER_HPP
 
+// ===== Built-in includes =====
+# include <map>
+
 // ===== Custom includes =====
 # include "Token.hpp"
 # include "../Config.hpp"
 
-class Tokenizer; // ? is necessary
+class Tokenizer;
 
 namespace directive
 {
@@ -23,7 +26,7 @@ namespace directive
     // ===== Location directives =====
 
     static const char CGI_PASS[]        = "cgi_pass";
-    static const char CGI_SCRIPT[]      = "cgi_script";
+    static const char CGI_EXT[]         = "cgi_ext";
     static const char UPLOAD_PATH[]     = "upload_path";
     static const char ALLOWED_METHODS[] = "allowed_methods";
     static const char AUTOINDEX[]       = "autoindex";
@@ -43,6 +46,25 @@ namespace cfg
     {
         private:
 
+            typedef void (Parser::*ServerDirectiveHandler)(
+                Server&,
+                const std::vector<std::string>&,
+                const Token&
+            );
+            typedef std::map<
+                std::string,
+                ServerDirectiveHandler
+            > ServerDirectiveHandlerMap;
+            typedef void (Parser::*LocationDirectiveHandler)(
+                Location&,
+                const std::vector<std::string>&,
+                const Token&
+            );
+            typedef std::map<
+                std::string,
+                LocationDirectiveHandler
+            > LocationDirectiveHandlerMap;
+
             // ===== Attributes =====
 
             cfg::Config&                  config_;
@@ -50,6 +72,8 @@ namespace cfg
             const std::vector<Token>*     toks_;
             size_t                        pos_;
             std::string                   file_;
+            ServerDirectiveHandlerMap     handlerMap_;
+            LocationDirectiveHandlerMap   locationHandlerMap_;
 
         public:
 
@@ -70,6 +94,8 @@ namespace cfg
             // ===== Core parsing logic =====
 
             void parse();
+            void initServerDirectiveHandlers();
+            void initLocationDirectiveHandlers();
             void parseServerBlock();
             void parseServerDirective(cfg::Server& srv);
             void parseLocationBlock(
@@ -88,11 +114,68 @@ namespace cfg
                 const Token & token
             );
 
+            void parseServerRoot(
+                Server& server,
+                const std::vector<std::string>& values,
+                const Token& token
+            );
+            void parseServerIndexes(
+                Server& server,
+                const std::vector<std::string>& values,
+                const Token& token
+            );
+            void parseServerErrorPage(
+                Server& server,
+                const std::vector<std::string>& values,
+                const Token& token
+            );
+            void parseServerAutoIndex(
+                Server& server,
+                const std::vector<std::string>& values,
+                const Token& token
+            );
+            void parseServerLocation(
+                Server& server,
+                const std::vector<std::string>& values,
+                const Token& token
+            );
+
             void dispatchLocationDirective(
                 const std::string & key,
                 Location & location,
                 const std::vector<std::string> & values,
                 const Token & token
+            );
+
+            void parseLocationRoot(
+                Location& location,
+                const std::vector<std::string>& values,
+                const Token& token
+            );
+            void parseLocationIndexes(
+                Location& location,
+                const std::vector<std::string>& values,
+                const Token& token
+            );
+            void parseLocationErrorPage(
+                Location& location,
+                const std::vector<std::string>& values,
+                const Token& token
+            );
+            void parseLocationAutoIndex(
+                Location& location,
+                const std::vector<std::string>& values,
+                const Token& token
+            );
+            void parseLocationCgiPass(
+                Location& location,
+                const std::vector<std::string>& values,
+                const Token& token
+            );
+            void parseLocationCgiExt(
+                Location& location,
+                const std::vector<std::string>& values,
+                const Token& token
             );
 
             void parseListen(
@@ -187,13 +270,19 @@ namespace cfg
 
             void parseCgiPass(
                 Location& loc,
-                const std::string& value,
+                const std::vector<std::string>& values,
                 const Token& token
             );
 
             void parseCgiScript(
                 Location& loc,
                 const std::string& value,
+                const Token& token
+            );
+
+            void parseCgiExtensions(
+                Location& loc,
+                const std::vector<std::string>& values,
                 const Token& token
             );
 
