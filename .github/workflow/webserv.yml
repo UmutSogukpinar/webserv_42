@@ -1,0 +1,53 @@
+name: Webserv CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+      runs-on: ubuntu-24.04
+      timeout-minutes: 5
+
+      steps:
+        - name: Checkout repository
+          uses: actions/checkout@v7
+
+
+        - name: Install dependencies
+          run: |
+            sudo apt-get update
+            sudo apt-get install -y \
+              curl \
+              python3 \
+              nodejs npm \
+              netcat-openbsd \
+              siege
+
+
+        - name: Build webserv
+          run: |
+            make
+
+
+        - name: Check executable
+          run: |
+            test -x ./webserv
+
+
+        - name: Run siege tests
+          run: |
+            siege -c 500 -t 1M http://localhost:18080/ &
+            PID1=$!
+
+            siege -c 500 -t 1M http://localhost:18081/ &
+            PID2=$!
+
+            wait $PID1
+            wait $PID2
+
+
+        # - name: Run cgi tests
+        #   run: |
+        #     test/cgi_tester http://localhost:18080/
