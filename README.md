@@ -1,6 +1,20 @@
-# Webserv
+<div align="center">
+  <img src="https://raw.githubusercontent.com/ayogun/42-project-badges/main/badges/webservm.png" alt="webserv Banner" />
+</div>
 
-A non-blocking HTTP/1.1 server written from scratch in C++98, modeled after NGINX's architecture and configuration syntax. Runs single-threaded on a single `epoll` event loop — no external HTTP, socket, or CGI libraries — and parses a custom configuration file to serve static content, file uploads, and CGI scripts.
+<div align="center">
+
+# webserv
+
+**A non-blocking HTTP/1.1 server, written from scratch in C++98 and modeled after NGINX.**
+
+<img alt="42 badge" src="https://img.shields.io/badge/42-Project-black?style=for-the-badge" />
+<img alt="Language C++98" src="https://img.shields.io/badge/Language-C%2B%2B98-blue?style=for-the-badge&logo=cplusplus" />
+<img alt="Score" src="https://img.shields.io/badge/Score-125-success?style=for-the-badge" />
+
+</div>
+
+Runs single-threaded on a single `epoll` event loop — no external HTTP, socket, or CGI libraries — and parses a custom configuration file to serve static content, file uploads, and CGI scripts.
 
 **Tech:** C++98 · Linux `epoll` · raw POSIX sockets · no external dependencies
 
