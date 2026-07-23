@@ -1,10 +1,26 @@
 # Webserv
 
-## Description
+A non-blocking HTTP/1.1 server written from scratch in C++98, modeled after NGINX's architecture and configuration syntax. Runs single-threaded on a single `epoll` event loop — no external HTTP, socket, or CGI libraries — and parses a custom configuration file to serve static content, file uploads, and CGI scripts.
 
-Webserv is a non-blocking HTTP/1.1 server written from scratch in C++98, modeled after NGINX's architecture and configuration syntax. It runs single-threaded on a single `epoll` event loop — no external HTTP, socket, or CGI libraries — and parses a custom configuration file to serve static content, file uploads, and CGI scripts.
+**Tech:** C++98 · Linux `epoll` · raw POSIX sockets · no external dependencies
 
-Core capabilities:
+---
+
+## Table of contents
+
+- [Core capabilities](#core-capabilities)
+- [Architecture](#architecture)
+- [Build & run](#build--run)
+- [Configuration directives](#configuration-directives)
+- [Features](#features)
+- [Usage examples](#usage-examples)
+- [Project structure](#project-structure)
+- [Testing](#testing)
+- [Resources](#resources)
+
+---
+
+## Core capabilities
 
 - Configuration-driven server and location blocks, with `server` defaults cascading into `location` blocks
 - Multiple servers / virtual hosts, routed by `Host` header and `server_name`
@@ -20,6 +36,8 @@ Core capabilities:
 
 All behavior — ports, virtual hosts, routing, and limits — is defined declaratively in the configuration file.
 
+---
+
 ## Architecture
 
 ```
@@ -29,29 +47,28 @@ main.cpp → Config (tokenize/parse/validate) → Server → epoll event loop
                                                           └── CgiContext       (non-blocking pipe I/O)
 ```
 
-- **`config/`** — tokenizer, parser, directive tree (`Server`, `Location`, `ListenDirective`, …) and their validation/cascading rules.
-- **`http/`** — `Request` parsing (headers, chunked/fixed bodies) and `Response` building.
-- **`server/`** — the epoll-driven run loop, per-connection contexts, and request processing (static files, uploads, autoindex, redirects, CGI dispatch).
-- **`cgi/`** — CGI environment setup, forking, and non-blocking pipe I/O for script execution.
-- **`utils/`** — small string, numeric, epoll, and file-system helpers shared across modules.
+| Module | Responsibility |
+|---|---|
+| `config/` | Tokenizer, parser, directive tree (`Server`, `Location`, `ListenDirective`, …) and their validation/cascading rules |
+| `http/` | `Request` parsing (headers, chunked/fixed bodies) and `Response` building |
+| `server/` | The epoll-driven run loop, per-connection contexts, and request processing (static files, uploads, autoindex, redirects, CGI dispatch) |
+| `cgi/` | CGI environment setup, forking, and non-blocking pipe I/O for script execution |
+| `utils/` | Small string, numeric, epoll, and file-system helpers shared across modules |
 
 Every socket (listener, client, CGI pipe) is registered with `epoll` and driven purely by readiness events — the server never spawns a thread or blocks waiting on I/O.
 
-## Instructions
+---
 
-### Requirements
+## Build & run
 
-- Linux, a C++98-compatible compiler (`c++`), `make`
-
-### Build
+**Requirements:** Linux, a C++98-compatible compiler (`c++`), `make`
 
 ```bash
-make
+make              # build → produces ./webserv at the repo root
+make clean        # remove object files
+make fclean       # remove object files + binary
+make re           # fclean + build
 ```
-
-Produces the `webserv` executable at the repository root. Other targets: `make clean`, `make fclean`, `make re`.
-
-### Run
 
 ```bash
 ./webserv config/valid/full_feat.conf
@@ -59,7 +76,9 @@ Produces the `webserv` executable at the repository root. Other targets: `make c
 
 Any config under `config/valid/` can be substituted.
 
-### Configuration directives
+---
+
+## Configuration directives
 
 | Directive | Scope | Purpose |
 |---|---|---|
@@ -80,70 +99,100 @@ Any config under `config/valid/` can be substituted.
 
 For CGI locations, the script path is resolved by joining the location root with the request URI. CGI scripts must be regular, executable files.
 
+---
+
 ## Features
 
-**HTTP** — `GET`, `HEAD`, `POST`, `PUT`, `DELETE`, `OPTIONS` (where configured); status-line/reason-phrase generation; keep-alive; chunked body decoding; per-stage timeouts (header, body, write, idle); header parsing and forwarding.
+**HTTP**
+`GET`, `HEAD`, `POST`, `PUT`, `DELETE`, `OPTIONS` (where configured) · status-line/reason-phrase generation · keep-alive · chunked body decoding · per-stage timeouts (header, body, write, idle) · header parsing and forwarding
 
-**Static content** — `sendfile`-based streaming from configured roots, autoindex, index fallback, MIME-type detection.
+**Static content**
+`sendfile`-based streaming from configured roots · autoindex · index fallback · MIME-type detection
 
-**Uploads** — configurable upload locations, file creation/replacement via `POST` or `PUT`, removal via `DELETE`, directory validation and permission checks.
+**Uploads**
+Configurable upload locations · file creation/replacement via `POST` or `PUT` · removal via `DELETE` · directory validation and permission checks
 
-**CGI** — interpreter selection by extension (`.py`, `.js`, `.php`); scripts run as forked child processes wired over non-blocking pipes; standard CGI/1.1 environment variables (`REQUEST_METHOD`, `QUERY_STRING`, `PATH_INFO`, `SCRIPT_NAME`, `SCRIPT_FILENAME`, `CONTENT_LENGTH`, `CONTENT_TYPE`, `HTTP_COOKIE`); `Set-Cookie` forwarding from CGI output to the client. Sample scripts in multiple languages live in [`cgi-bin/`](cgi-bin).
+**CGI**
+Interpreter selection by extension (`.py`, `.js`, `.php`) · scripts run as forked child processes wired over non-blocking pipes · standard CGI/1.1 environment variables (`REQUEST_METHOD`, `QUERY_STRING`, `PATH_INFO`, `SCRIPT_NAME`, `SCRIPT_FILENAME`, `CONTENT_LENGTH`, `CONTENT_TYPE`, `HTTP_COOKIE`) · `Set-Cookie` forwarding from CGI output to the client
+Sample scripts in multiple languages live in [`cgi-bin/`](cgi-bin).
 
-**Cookie tester** — [`cgi-bin/cgi_cookie_test.py`](cgi-bin/cgi_cookie_test.py) sets two cookies, echoes the incoming `HTTP_COOKIE`, and verifies cookies persist and forward correctly through CGI.
+**Cookie tester**
+[`cgi-bin/cgi_cookie_test.py`](cgi-bin/cgi_cookie_test.py) sets two cookies, echoes the incoming `HTTP_COOKIE`, and verifies cookies persist and forward correctly through CGI.
 
-**Config validation** — invalid configs (unclosed braces, bad ports, directives outside their allowed scope, etc.) are rejected with source-location-aware error messages; sample broken configs live in [`config/invalid/`](config/invalid).
+**Config validation**
+Invalid configs (unclosed braces, bad ports, directives outside their allowed scope, etc.) are rejected with source-location-aware error messages. Sample broken configs live in [`config/invalid/`](config/invalid).
+
+---
 
 ## Usage examples
 
-Server assumed to be running on `127.0.0.1:18080`:
+Server assumed to be running on `127.0.0.1:18080`.
 
-```bash
-./webserv config/valid/full_feat.conf
-```
+<details>
+<summary><strong>Static content</strong></summary>
 
-**Static content**
 ```bash
 curl -i http://127.0.0.1:18080/
 curl -i http://127.0.0.1:18080/index.html
 ```
+</details>
 
-**Directory listing** (`/uploads/` has `autoindex on`)
+<details>
+<summary><strong>Directory listing</strong> (<code>/uploads/</code> has <code>autoindex on</code>)</summary>
+
 ```bash
 curl -i http://127.0.0.1:18080/uploads/
 ```
+</details>
 
-**HEAD request**
+<details>
+<summary><strong>HEAD request</strong></summary>
+
 ```bash
 curl -I http://127.0.0.1:18080/
 ```
+</details>
 
-**CGI (GET)**
+<details>
+<summary><strong>CGI — GET</strong></summary>
+
 ```bash
 curl -i http://127.0.0.1:18080/cgi-bin/cgi_python.py
 curl -i "http://127.0.0.1:18080/cgi-bin/cgi_python.py?name=webserv"
 ```
+</details>
 
-**CGI (POST)**
+<details>
+<summary><strong>CGI — POST</strong></summary>
+
 ```bash
 curl -i -X POST -d "name=webserv&project=42" \
      http://127.0.0.1:18080/cgi-bin/cgi_python.py
 ```
+</details>
 
-**File upload**
+<details>
+<summary><strong>File upload</strong></summary>
+
 ```bash
 echo "Webserv upload test" > /tmp/upload.txt
 curl -i -X PUT --upload-file /tmp/upload.txt \
      http://127.0.0.1:18080/uploads/upload.txt
 curl -i http://127.0.0.1:18080/uploads/upload.txt   # verify
 ```
+</details>
 
-**File deletion**
+<details>
+<summary><strong>File deletion</strong></summary>
+
 ```bash
 curl -i -X DELETE http://127.0.0.1:18080/uploads/upload.txt
 ```
+</details>
 
-**Redirects**
+<details>
+<summary><strong>Redirects</strong></summary>
+
 ```bash
 curl -i http://127.0.0.1:18080/r301/
 curl -i http://127.0.0.1:18080/r302/
@@ -152,18 +201,28 @@ curl -i http://127.0.0.1:18080/r307/
 curl -i http://127.0.0.1:18080/r308/
 curl -i -L http://127.0.0.1:18080/r301/   # follow automatically
 ```
+</details>
 
-**Error handling**
+<details>
+<summary><strong>Error handling</strong></summary>
+
 ```bash
 curl -i http://127.0.0.1:18080/does-not-exist
 ```
+</details>
 
-**CGI cookies**
+<details>
+<summary><strong>CGI cookies</strong></summary>
+
 ```bash
 curl -i -c cookies.txt http://127.0.0.1:18080/cgi-bin/cgi_cookie_test.py
 curl -i -b cookies.txt http://127.0.0.1:18080/cgi-bin/cgi_cookie_test.py
 ```
+
 Expected: the first response sets cookies, the second sends them back, and the CGI body echoes `HTTP_COOKIE`.
+</details>
+
+---
 
 ## Project structure
 
@@ -177,9 +236,13 @@ Expected: the first response sets cookies, the second sends them back, and the C
 └── .github/    # CI workflow (build + siege load test)
 ```
 
+---
+
 ## Testing
 
 CI ([`.github/workflow/webserv.yml`](.github/workflow/webserv.yml)) builds the project and load-tests it with [`siege`](https://github.com/JoeDog/siege) against concurrent connections on both configured ports to verify stability under load.
+
+---
 
 ## Resources
 
@@ -196,7 +259,3 @@ CI ([`.github/workflow/webserv.yml`](.github/workflow/webserv.yml)) builds the p
 
 **Behavioral reference**
 - [NGINX documentation](https://nginx.org/en/docs/) — used for location matching, resolution order, and redirect semantics
-
-## Tech
-
-C++98 · Linux `epoll` · raw POSIX sockets · no external dependencies
