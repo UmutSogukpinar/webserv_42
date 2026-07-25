@@ -40,7 +40,9 @@ jobs:
           echo $! > server.pid
 
           for i in {1..10}; do
-            if nc -z localhost 18080 && nc -z localhost 18081; then
+            if nc -z localhost 18080 && \
+               nc -z localhost 18081 && \
+               nc -z localhost 18082; then
               echo "Webserv is ready."
               exit 0
             fi
@@ -50,6 +52,14 @@ jobs:
           echo "Webserv failed to start."
           cat server_output.txt || true
           exit 1
+
+
+      - name: Reject oversized 10 GiB upload
+        run: ./tests/test_10gb_upload.sh
+
+
+      - name: CGI upload and GET when 10 GiB is allowed
+        run: ./tests/test_allowed_upload_get.sh
 
 
       - name: Run siege tests

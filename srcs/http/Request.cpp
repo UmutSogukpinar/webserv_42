@@ -1,9 +1,33 @@
 // ===== Built-in includes =====
 #include <vector>
+#include <limits>
 
 // ===== Custom includes =====
 #include "../../includes/http/Request.hpp"
 #include "../../includes/utils/utils.hpp"
+
+static bool parseContentLengthValue(
+    const std::string& value,
+    size_t& parsedLength
+)
+{
+    if (value.empty()) return (false);
+
+    parsedLength = 0;
+    const size_t maxValue = std::numeric_limits<size_t>::max();
+
+    for (std::string::size_type i = 0; i < value.length(); ++i)
+    {
+        const unsigned char c = static_cast<unsigned char>(value[i]);
+        if (!std::isdigit(c)) return (false);
+
+        const size_t digit = c - '0';
+        if (parsedLength > (maxValue - digit) / 10) return (false);
+        parsedLength = parsedLength * 10 + digit;
+    }
+
+    return (true);
+}
 
 // ========================== Ctor & Dtor ==========================
 
@@ -56,17 +80,9 @@ void http::Request::reset()
 bool http::Request::hasBody() const
 {
     const std::string transferEncoding = getHeader(TRANSFER_ENCODING_HEADER);
-    const std::string contentLength = getHeader(CONTENT_LENGTH_HEADER);
 
     if (transferEncoding == TRANSFER_ENCODING_CHUNKED) return (true);
-
-    if (!contentLength.empty())
-    {
-        size_t length = ft_stoi(contentLength);
-        return (length > 0);
-    }
-
-    return (false);
+    return (contentLength_ > 0);
 }
 
 /**
@@ -441,18 +457,10 @@ bool http::Request::extractContentLength(http_status &status)
 {
     if (headers_.find(CONTENT_LENGTH_HEADER) != headers_.end())
     {
-        try
-        {
-            long parsedLength = ft_stoi(headers_[CONTENT_LENGTH_HEADER]);
-
-            if (parsedLength < 0)
-            {
-                status = HTTP_BAD_REQUEST; 
-                return (false);
-            }
-            contentLength_ = static_cast<size_t>(parsedLength);
-        }
-        catch(const std::exception& e)
+        if (!parseContentLengthValue(
+                headers_[CONTENT_LENGTH_HEADER],
+                contentLength_
+            ))
         {
             status = HTTP_BAD_REQUEST;
             return (false);
@@ -543,7 +551,7 @@ void http::Request::determineKeepAliveStatus()
  *
  * @return Content length in bytes.
  */
-int http::Request::getContentLength() const
+size_t http::Request::getContentLength() const
 {
     return (contentLength_);
 }

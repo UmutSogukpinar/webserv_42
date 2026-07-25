@@ -56,7 +56,7 @@ namespace http
 			// ====== Getters & Setters ======
 
 			bool getIsChunked() const;
-			int getContentLength() const;
+			size_t getContentLength() const;
 			size_t getBodySize() const;
 			const std::string & getBody() const;
 			const std::string & getVersion() const;
